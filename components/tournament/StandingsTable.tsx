@@ -57,7 +57,7 @@ export const StandingsTable: React.FC<StandingsTableProps> = ({ rows, teams, ran
                         return (
                             <tr key={row.teamId} className={cn('border-b border-slate-100 last:border-0 dark:border-white/5', through && 'bg-emerald-500/[0.07]', row.withdrawn && 'opacity-50')}>
                                 <td className={cn(cell, 'text-center')}>
-                                    <span className={cn('inline-flex min-w-7 items-center justify-center rounded-full px-1.5 font-bold', large ? 'h-10 min-w-10' : 'h-7', started && row.rank <= 3 && !row.withdrawn && qualifiers === undefined ? MEDAL[row.rank - 1] : 'text-slate-600 dark:text-slate-300')}>
+                                    <span className={cn('inline-flex min-w-7 items-center justify-center rounded-full px-1.5 font-bold', large ? 'h-10 min-w-10' : 'h-7', started && row.played > 0 && row.rank <= 3 && !row.withdrawn && qualifiers === undefined ? MEDAL[row.rank - 1] : 'text-slate-600 dark:text-slate-300')}>
                                         {started ? row.rank : '–'}
                                     </span>
                                 </td>

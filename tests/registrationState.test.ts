@@ -69,6 +69,15 @@ describe('legacy copies of the base fields', () => {
         expect(duplicatesBaseField({ id: 'team', label: 'Nome da equipa' })).toBe(false);
     });
 
+    it('in a team event, also hides questions the team fields already ask', () => {
+        expect(duplicatesBaseField({ id: 'p', label: 'Nome do parceiro' }, 2)).toBe(true);
+        expect(duplicatesBaseField({ id: 'p', label: 'Nome do parceiro:' }, 2)).toBe(true);
+        expect(duplicatesBaseField({ id: 'team', label: 'Nome da equipa' }, 2)).toBe(true);
+        expect(duplicatesBaseField({ id: 'p', label: 'Nome do parceiro' })).toBe(false);
+        expect(duplicatesBaseField({ id: 'x', label: 'Escalão do parceiro' }, 2)).toBe(false);
+        expect(cleanAnswers({ teamSize: 2, registrationFields: [{ id: 'p', label: 'Nome do parceiro', type: 'text', required: true }] }, undefined)).toBeUndefined();
+    });
+
     it('does not require them on the server', () => {
         expect(cleanAnswers({ registrationFields: [{ id: 'email', label: 'Email', type: 'email', required: true }] }, undefined)).toBeUndefined();
     });

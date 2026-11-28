@@ -54,7 +54,7 @@ export function validateRegistration(values: RegistrationValues, event: Pick<Eve
         if (!(values.teamMembers[i] ?? '').trim()) errors[`member-${i}`] = 'Escreva o nome deste jogador.';
     }
     for (const field of event.registrationFields ?? []) {
-        if (duplicatesBaseField(field)) continue;
+        if (duplicatesBaseField(field, event.teamSize)) continue;
         if (field.required && !(values.extra[field.id] ?? '').trim()) errors[field.id] = `Preencha “${field.label}”.`;
     }
     return errors;

@@ -109,7 +109,7 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
 
             {teamSize >= 2 && <TeamFields formId={formId} teamSize={teamSize} values={values} errors={errors} onChange={onChange} onMemberChange={onMemberChange} />}
 
-            {(event.registrationFields ?? []).filter((field) => !duplicatesBaseField(field)).map((field) => (
+            {(event.registrationFields ?? []).filter((field) => !duplicatesBaseField(field, teamSize)).map((field) => (
                 <div key={field.id}>
                     <label htmlFor={`${formId}-f-${field.id}`} className={LABEL}>{field.label}{field.required && <Required />}</label>
                     {field.type === 'textarea' ? (

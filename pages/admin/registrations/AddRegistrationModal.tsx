@@ -6,6 +6,7 @@ import { Button, Modal } from '../../../components/ui/UIComponents';
 import { Field } from '../components/Field';
 import { STD_INPUT_CLASS } from '../constants';
 import { describeActionError } from '../errors';
+import { duplicatesBaseField } from '../../../convex/lib/registrationRules';
 import { api } from '../../../convex/_generated/api';
 import type { Id } from '../../../convex/_generated/dataModel';
 import type { Event, Registration } from '../../../types';
@@ -148,7 +149,7 @@ export const AddRegistrationModal: React.FC<AddRegistrationModalProps> = ({ even
                         </div>
                     </div>
                 )}
-                {(event.registrationFields ?? []).map(f => (
+                {(event.registrationFields ?? []).filter(f => !duplicatesBaseField(f, teamSize)).map(f => (
                     <Field key={f.id} label={f.label}>
                         <input maxLength={1000} value={draft.extra[f.id] ?? ''} onChange={e => set('extra', { ...draft.extra, [f.id]: e.target.value })} className={STD_INPUT_CLASS} placeholder={f.placeholder} />
                     </Field>

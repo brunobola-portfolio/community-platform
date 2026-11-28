@@ -4,11 +4,12 @@
  */
 
 import { TOURNAMENT_MANUAL } from './tournament';
+import { TOURNAMENT_PLAYERS_MANUAL } from './tournamentPlayers';
 import type { Manual } from './types';
 
-export const MANUALS: Manual[] = [TOURNAMENT_MANUAL];
+export const MANUALS: Manual[] = [TOURNAMENT_MANUAL, TOURNAMENT_PLAYERS_MANUAL];
 
 export const getManual = (id: string): Manual | undefined => MANUALS.find((m) => m.id === id);
 
-export { renderManual } from './render';
+export { manualShotNames, renderManual } from './render';
 export type * from './types';

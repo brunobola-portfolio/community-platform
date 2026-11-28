@@ -115,7 +115,7 @@ real.
 | **História** | Timeline vertical editável (milestones geridos no admin), galeria de fotos históricas, sócios fundadores |
 | **Sobre** | Geo-assistente IA, mapa interativo, pilares de valores, formulário de contacto |
 | **Equipa** | Corpos sociais por tabs, fotos, hierarquia |
-| **Eventos** | Página própria por evento com o cartaz inteiro; inscrição **sem conta**, por pessoa ou **por equipa**, com lugares, preço, prazo e perguntas do evento; confirmação **por email**; partilha no WhatsApp/Facebook com o cartaz na pré-visualização; export de calendário (Google + ICS); **página do torneio ao vivo** (classificação, jornadas, quadro, pódio) com modo ecrã para o televisor do pavilhão |
+| **Eventos** | Página própria por evento com o cartaz inteiro; inscrição **sem conta**, por pessoa ou **por equipa**, com lugares, preço, prazo e perguntas do evento; confirmação **por email**; partilha no WhatsApp/Facebook com o cartaz na pré-visualização; export de calendário (Google + ICS); **página do torneio ao vivo** (classificação, jornadas, quadro, pódio) com modo ecrã para o televisor do pavilhão e um **código QR** no televisor e nas folhas impressas que a abre em qualquer telemóvel |
 | **Blog** | Artigo destaque, filtros por categoria com contagem, pesquisa |
 | **Post** | Leitura imersiva, TTS "Ouvir Artigo", tags, bio do autor, recomendados |
 | **Galeria** | Álbuns com lightbox, navegação por setas/teclado |
@@ -189,8 +189,10 @@ partir das definições.
 
 Os mesmos guias alimentam **manuais para imprimir** (`npm run manual`): documentos A4 com capa,
 índice, capítulos, listas de verificação e cartão de bolso, com a marca de cada instância
-(logótipo, cores, letra). O primeiro é o manual de torneios, do evento ao pódio — ver
-[docs/MANUALS.md](docs/MANUALS.md).
+(logótipo, cores, letra) e as capturas dessa instância. A plataforma traz dois: o **manual de
+torneios** para a Direção, do evento ao pódio, incluindo o que o televisor do pavilhão e os
+telemóveis mostram em cada momento, e o **guia do jogador**, curto para enviar num grupo de
+WhatsApp — ver [docs/MANUALS.md](docs/MANUALS.md).
 
 ### Media Studio
 

@@ -1,13 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import { useMutation } from 'convex/react';
-import { ArrowRight, BadgeCheck, CircleDollarSign, Download, Undo2, UserMinus, UserPlus, Users } from 'lucide-react';
+import { AlertTriangle, ArrowRight, BadgeCheck, CircleDollarSign, Download, Undo2, UserMinus, UserPlus, Users } from 'lucide-react';
 import { Badge, Button } from '../../../components/ui/UIComponents';
 import { EntityList } from '../components/EntityList';
 import { DeleteConfirmDialog } from '../components/DeleteConfirmDialog';
 import { TeamModal } from './TeamModal';
+import { ConfirmAction } from './ConfirmAction';
 import { api } from '../../../convex/_generated/api';
 import type { Doc, Id } from '../../../convex/_generated/dataModel';
-import type { ViewTeam } from '../../../utils/tournamentView';
+import { eventFeePerPlayer, type ViewTeam } from '../../../utils/tournamentView';
 import type { ListFilter, ListSort } from '../../../hooks/useAdminList';
 import type { Event } from '../../../types';
 import { useRun, type Notify } from './useRun';
@@ -43,13 +44,18 @@ const euros = (value: number) => value.toLocaleString('pt-PT', { style: 'currenc
 export const TeamsView: React.FC<TeamsViewProps> = ({ event, tournament, teams, notify, onOpenRegistrations, onGoToDraw }) => {
     const importRegistrations = useMutation(api.tournamentTeams.importRegistrations);
     const updateTeam = useMutation(api.tournamentTeams.update);
+    const updateTournament = useMutation(api.tournaments.updateSettings);
     const removeTeam = useMutation(api.tournamentTeams.remove);
     const setWithdrawn = useMutation(api.tournamentTeams.setWithdrawn);
     const { busy, run } = useRun(notify);
     const [editing, setEditing] = useState<ViewTeam | 'new' | null>(null);
     const [toRemove, setToRemove] = useState<ViewTeam | null>(null);
+    const [toWithdraw, setToWithdraw] = useState<ViewTeam | null>(null);
     const setup = tournament.status === 'setup';
     const fee = tournament.feePerPlayer ?? 0;
+    // The event's price may change after the tournament was prepared; the box totals must not go stale silently
+    const eventFee = eventFeePerPlayer(event.entryPrice, event.teamSize, tournament.teamSize);
+    const feeMismatch = eventFee !== undefined && eventFee !== fee;
 
     const money = useMemo(() => {
         const active = teams.filter(t => !t.withdrawn);
@@ -83,7 +89,14 @@ export const TeamsView: React.FC<TeamsViewProps> = ({ event, tournament, teams, 
                     </div>
                 ))}
             </div>
-            {!fee && <p className="text-xs text-slate-500">Sem valor de inscrição definido: os totais aparecem quando o indicar em Regras (ou no preço do evento).</p>}
+            {feeMismatch && (
+                <div role="status" className="flex flex-col gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-100 md:flex-row md:items-center">
+                    <AlertTriangle size={18} aria-hidden="true" className="shrink-0 text-amber-300" />
+                    <p className="flex-1">O evento cobra <b>{euros(event.entryPrice ?? 0)}</b> por {(event.teamSize ?? 1) >= 2 ? 'equipa' : 'pessoa'}, mas os totais estão a contar <b>{euros(fee)}</b> por jogador.</p>
+                    <Button size="sm" variant="outline" disabled={busy} onClick={() => void run(() => updateTournament({ id: tournament._id, feePerPlayer: eventFee }), `Valor atualizado: ${euros(eventFee)} por jogador.`)}>Usar o preço do evento</Button>
+                </div>
+            )}
+            {!fee && !feeMismatch && <p className="text-xs text-slate-500">Sem valor de inscrição definido: os totais aparecem quando o indicar em Regras (ou no preço do evento).</p>}
 
             <div className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 md:flex-row md:items-center">
                 <p className="flex-1 text-sm text-slate-300">
@@ -122,7 +135,7 @@ export const TeamsView: React.FC<TeamsViewProps> = ({ event, tournament, teams, 
                             <CircleDollarSign size={16} /> {t.paid ? 'Tirar pago' : 'Pagou'}
                         </Button>
                         {!setup && (
-                            <Button size="sm" variant="ghost" disabled={busy} className="text-amber-300 hover:text-amber-200" onClick={() => void run(() => setWithdrawn({ id: t._id as Id<'tournamentTeams'>, withdrawn: !t.withdrawn }), t.withdrawn ? `${t.name} voltou ao torneio.` : `${t.name} desistiu: os jogos por disputar ficam anulados.`)}>
+                            <Button size="sm" variant="ghost" disabled={busy} className="text-amber-300 hover:text-amber-200" onClick={() => (t.withdrawn ? void run(() => setWithdrawn({ id: t._id as Id<'tournamentTeams'>, withdrawn: false }), `${t.name} voltou ao torneio.`) : setToWithdraw(t))}>
                                 {t.withdrawn ? <><Undo2 size={16} /> Voltou</> : <><UserMinus size={16} /> Desistiu</>}
                             </Button>
                         )}
@@ -144,6 +157,21 @@ export const TeamsView: React.FC<TeamsViewProps> = ({ event, tournament, teams, 
             )}
 
             {editing && <TeamModal tournament={tournament} team={editing === 'new' ? undefined : editing} notify={notify} onClose={() => setEditing(null)} />}
+            {toWithdraw && (
+                <ConfirmAction
+                    icon={<UserMinus size={20} />}
+                    eyebrow="Desistência"
+                    title={`A equipa ${toWithdraw.code} desistiu?`}
+                    description={`${toWithdraw.name}: os jogos que ainda não jogou ficam anulados${tournament.format === 'league' ? '' : ' e, nas eliminatórias, o adversário passa'}. Os resultados já lançados contam.`}
+                    confirmLabel="Registar desistência"
+                    tone="warning"
+                    busy={busy}
+                    onCancel={() => setToWithdraw(null)}
+                    onConfirm={() => { const team = toWithdraw; void run(() => setWithdrawn({ id: team._id as Id<'tournamentTeams'>, withdrawn: true }), `${team.name} desistiu: os jogos por disputar ficam anulados.`).then(r => { if (r.ok) setToWithdraw(null); }); }}
+                >
+                    <p className="text-sm text-slate-400">Se foi engano, <b className="text-slate-200">Voltou</b> repõe os jogos enquanto a fase final não estiver gerada.</p>
+                </ConfirmAction>
+            )}
             {toRemove && (
                 <DeleteConfirmDialog
                     deleteConfirm={{ type: 'team', id: toRemove._id, title: `a equipa ${toRemove.code} · ${toRemove.name}` }}

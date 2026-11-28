@@ -4,7 +4,7 @@ import { Button } from '../../../components/ui/UIComponents';
 import { useData } from '../../../context/DataContext';
 import { printDoorList } from '../../../utils/doorList';
 import { roundSheetsHtml, standingsHtml, teamsHtml, type PrintContext } from '../../../utils/tournamentPrint';
-import { formatEventDate } from '../../../utils/share';
+import { absoluteUrl, formatEventDate, tournamentPath } from '../../../utils/share';
 import type { Doc } from '../../../convex/_generated/dataModel';
 import type { ViewMatch, ViewTeam } from '../../../utils/tournamentView';
 import type { Event } from '../../../types';
@@ -46,6 +46,7 @@ export const PrintMenu: React.FC<PrintMenuProps> = ({ event, tournament, teams, 
         tournament,
         teams,
         matches,
+        liveUrl: tournament.publicResults && event.status !== 'draft' ? absoluteUrl(tournamentPath(event.slug)) : undefined,
     });
 
     const print = (html: string) => {

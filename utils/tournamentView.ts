@@ -160,6 +160,20 @@ export function statusLabel(match: Pick<ViewMatch, 'status' | 'winner'>): string
     return match.status === 'void' && match.winner ? 'Desistência' : STATUS_LABEL[match.status];
 }
 
+/**
+ * The fee per player the event's price means, worked out like the tournament
+ * does when it is prepared: a team price is split between the players.
+ */
+export function eventFeePerPlayer(entryPrice: number | undefined, eventTeamSize: number | undefined, teamSize: number): number | undefined {
+    if (!entryPrice) return undefined;
+    return Math.round((entryPrice / ((eventTeamSize ?? 1) >= 2 ? teamSize : 1)) * 100) / 100;
+}
+
+/** "B · Os Ases", or just "Equipa B" when the name is only the letter again. */
+export function teamLabel(team: Pick<ViewTeam, 'code' | 'name'>): string {
+    return team.name === `Equipa ${team.code}` ? team.name : `${team.code} · ${team.name}`;
+}
+
 export type PublicPhase = 'setup' | 'drawn' | 'live' | 'finished';
 
 /**

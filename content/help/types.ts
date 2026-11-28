@@ -24,6 +24,7 @@ export type HelpCategoryId =
     | 'boas-praticas'
     | 'suporte'
     | 'inscricoes-publico'
+    | 'torneios-publico'
     | 'area-socio'
     | 'conta';
 

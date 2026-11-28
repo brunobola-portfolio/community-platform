@@ -7,7 +7,13 @@ imprimir em A4. São gerados a partir de dados, com a marca de cada instância.
 npm run manual                       # lista os manuais
 npm run manual -- torneios           # marca fictícia da demo, sem capturas
 npm run manual -- torneios --brand ../<instancia>/brand/manual.json --shots <pasta> --out <ficheiro.html>
+npm run manual -- torneios-jogadores --brand ../<instancia>/brand/manual.json --shots <pasta> --out <ficheiro.html>
 ```
+
+| Manual | Para quem | O que cobre |
+|---|---|---|
+| `torneios` | Direção e voluntários | Evento, divulgação, inscrições, equipas e pagamentos, sorteio, resultados, televisor e telemóveis, fecho, listas de verificação e problemas. |
+| `torneios-jogadores` | Jogadores, sócios e público | Inscrever a equipa, o dia do torneio, seguir no telemóvel (QR) e o que o televisor mostra. Curto para partilhar no WhatsApp. |
 
 O resultado é um único ficheiro HTML (imagens e logótipo embutidos; só as fontes vêm do Google
 Fonts). Para PDF: abrir no Chrome ou no Edge › **Imprimir** › **Guardar como PDF**, papel A4,
@@ -37,7 +43,9 @@ nome, corrige-se o guia e todos os manuais que o usam ficam certos na próxima g
    - `{ kind: 'text', text }`, `{ kind: 'callout', tone, title, text }`;
    - `{ kind: 'table', head, rows }`, `{ kind: 'checklist', title, items }`;
    - `{ kind: 'flow', steps }`: etapas numeradas em grelha;
-   - `{ kind: 'image', shot, caption, device }`: captura por nome (`desktop`, `phone`, `screen`).
+   - `{ kind: 'image', shot, caption, device }`: captura por nome (`desktop`, `phone`, `screen`);
+   - `{ kind: 'gallery', device, items: [{ shot, caption }] }`: duas a quatro capturas lado a lado
+     (por exemplo, o mesmo momento em três telemóveis).
 3. Acrescente-o a `MANUALS` em `content/manuals/index.ts`.
 4. Se precisar de passos novos, escreva-os como guia em `content/help/` (aparecem também no site).
 5. `npm test` confirma que todos os guias referidos existem e que nenhum manual nomeia um cliente.
@@ -73,7 +81,15 @@ As capturas também são da instância. Guarde-as numa pasta com os nomes que o 
 parte nada: a figura fica de fora e o gerador avisa. Capturas para o repositório público só da
 instância demo fictícia (como as de `public/help/`).
 
-Manual de Torneios, nomes usados: `evento-formulario`, `evento-publico`, `inscricao-formulario`,
-`inscricoes-direcao`, `torneio-preparar`, `torneio-equipas`, `torneio-sorteio`,
-`impressao-jornadas`, `torneio-resultados`, `torneio-resultados-telemovel`, `torneio-ecra`,
-`publico-classificacao`, `torneio-classificacao`, `torneio-quadro`.
+Nomes usados pelos dois manuais de torneios:
+
+| Momento | Capturas |
+|---|---|
+| Evento e inscrições | `evento-formulario`, `evento-publico` (telemóvel), `inscricao-formulario`, `inscricao-recebida` (telemóvel), `inscricoes-direcao`, `inscricoes-adicionar` |
+| Preparar, equipas, sorteio | `torneio-preparar`, `torneio-equipas`, `torneio-preco-aviso`, `torneio-sorteio`, `impressao-jornadas` |
+| No dia | `torneio-resultados`, `torneio-resultados-telemovel`, `torneio-anular`, `torneio-desistencia` |
+| Televisor (1920×1080) | `ecra-boas-vindas`, `torneio-ecra`, `ecra-jornada`, `ecra-telemovel`, `ecra-podio` |
+| Telemóvel do público (390×844) | `publico-sorteio-feito`, `publico-classificacao`, `publico-jornadas`, `publico-podio` |
+| Fecho | `torneio-terminar`, `torneio-classificacao`, `torneio-quadro` |
+
+O gerador procura as capturas das imagens e das galerias (`manualShotNames`) e avisa das que faltam.

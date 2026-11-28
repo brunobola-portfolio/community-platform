@@ -1,7 +1,7 @@
 import React from 'react';
 import { Medal } from 'lucide-react';
 import { cn } from '../../utils/cn';
-import type { ViewTeam } from '../../utils/tournamentView';
+import { teamLabel, type ViewTeam } from '../../utils/tournamentView';
 
 interface PodiumStripProps {
     top: (ViewTeam | undefined)[];
@@ -23,7 +23,7 @@ export const PodiumStrip: React.FC<PodiumStripProps> = ({ top, large = false, cl
                 <Medal size={large ? 44 : 30} className={PLACES[i].medal} aria-hidden="true" />
                 <div className="min-w-0">
                     <div className={cn('font-bold uppercase tracking-widest text-slate-600 dark:text-slate-300', large ? 'text-base' : 'text-xs')}>{PLACES[i].label}</div>
-                    <div className={cn('truncate font-semibold text-slate-900 dark:text-white', large ? 'text-3xl' : 'text-lg')}>{team.code} · {team.name}</div>
+                    <div className={cn('truncate font-semibold text-slate-900 dark:text-white', large ? 'text-3xl' : 'text-lg')}>{teamLabel(team)}</div>
                     {team.players.length > 0 && <div className="truncate text-sm text-slate-600 dark:text-slate-400">{team.players.join(' · ')}</div>}
                 </div>
             </div>

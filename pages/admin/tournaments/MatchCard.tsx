@@ -7,6 +7,7 @@ import type { Doc, Id } from '../../../convex/_generated/dataModel';
 import { complementScore, resultError } from '../../../convex/lib/tournament/rules';
 import { formatScore, statusLabel, type ViewMatch, type ViewTeam } from '../../../utils/tournamentView';
 import { cn } from '../../../utils/cn';
+import { ConfirmAction } from './ConfirmAction';
 import { useRun, type Notify } from './useRun';
 
 interface MatchCardProps {
@@ -60,6 +61,7 @@ export const MatchCard: React.FC<MatchCardProps> = ({ match, tournament, byId, n
     const [b, setB] = useState('');
     const [autoSide, setAutoSide] = useState<'A' | 'B' | null>(null);
     const [winner, setWinner] = useState<'A' | 'B' | undefined>(undefined);
+    const [confirmClear, setConfirmClear] = useState(false);
     const id = match._id as Id<'tournamentMatches'>;
     const teamA = match.teamA ? byId.get(match.teamA) : undefined;
     const teamB = match.teamB ? byId.get(match.teamB) : undefined;
@@ -168,7 +170,7 @@ export const MatchCard: React.FC<MatchCardProps> = ({ match, tournament, byId, n
                 {match.status === 'played' && !editing && (
                     <>
                         <Button size="sm" variant="ghost" disabled={busy} onClick={startEdit}><Pencil size={14} /> Corrigir</Button>
-                        <Button size="sm" variant="ghost" disabled={busy} className="text-amber-300 hover:text-amber-200" onClick={() => void run(() => clear({ id }), 'Resultado anulado: o jogo volta a estar por jogar.')}><Undo2 size={14} /> Anular resultado</Button>
+                        <Button size="sm" variant="ghost" disabled={busy} className="text-amber-300 hover:text-amber-200" onClick={() => setConfirmClear(true)}><Undo2 size={14} /> Anular resultado</Button>
                     </>
                 )}
                 {match.status === 'scheduled' && !editing && teamA && teamB && (
@@ -178,6 +180,21 @@ export const MatchCard: React.FC<MatchCardProps> = ({ match, tournament, byId, n
                     <Button size="sm" variant="outline" disabled={busy} onClick={() => void run(() => postpone({ id, postponed: false }), 'Jogo retomado: já pode lançar o resultado.')}><Play size={14} /> Retomar jogo</Button>
                 )}
             </footer>
+            {confirmClear && (
+                <ConfirmAction
+                    icon={<Undo2 size={20} />}
+                    eyebrow={match.table ? `Mesa ${match.table}` : 'Resultado'}
+                    title="Anular este resultado?"
+                    description={`${teamA?.name} ${formatScore(match.scoreA)} – ${formatScore(match.scoreB)} ${teamB?.name}. O jogo volta a «Por jogar» e sai da classificação, no site e no televisor.`}
+                    confirmLabel="Anular resultado"
+                    tone="warning"
+                    busy={busy}
+                    onCancel={() => setConfirmClear(false)}
+                    onConfirm={() => void run(() => clear({ id }), 'Resultado anulado: o jogo volta a estar por jogar.').then(r => { if (r.ok) setConfirmClear(false); })}
+                >
+                    <p className="text-sm text-slate-400">Para trocar só os números, feche e use <b className="text-slate-200">Corrigir</b>.</p>
+                </ConfirmAction>
+            )}
         </article>
     );
 };

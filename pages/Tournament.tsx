@@ -10,7 +10,7 @@ import { BracketView } from '../components/tournament/BracketView';
 import { PublicRounds } from '../components/tournament/PublicRounds';
 import { PodiumStrip } from '../components/tournament/PodiumStrip';
 import { VenueScreen } from '../components/tournament/VenueScreen';
-import { eventPath, formatEventDate, tournamentPath } from '../utils/share';
+import { absoluteUrl, eventPath, formatEventDate, tournamentPath } from '../utils/share';
 import { podium, progress, publicPhase, tables, teamIndex, type PublicPhase } from '../utils/tournamentView';
 import { cn } from '../utils/cn';
 
@@ -71,7 +71,7 @@ export const TournamentPage: React.FC = () => {
 
     const { tournament, teams, matches } = data;
     if (screen) {
-        return <VenueScreen title={event.title} tournament={tournament} teams={teams} matches={matches} onExit={() => { params.delete('ecra'); setParams(params, { replace: true }); }} />;
+        return <VenueScreen title={event.title} when={formatEventDate(event.date)} location={event.location} url={absoluteUrl(tournamentPath(event.slug))} tournament={tournament} teams={teams} matches={matches} onExit={() => { params.delete('ecra'); setParams(params, { replace: true }); }} />;
     }
 
     const hasBracket = matches.some(m => m.stage === 'knockout');

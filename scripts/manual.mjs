@@ -53,11 +53,10 @@ function loadBrand(file) {
   return { brand, from: source };
 }
 
-function loadShots(manual, dir) {
+function loadShots(manual, dir, manualShotNames) {
   if (!dir) return {};
-  const names = manual.chapters.flatMap((c) => c.blocks.filter((b) => b.kind === 'image').map((b) => b.shot));
   const shots = {};
-  for (const name of names) {
+  for (const name of manualShotNames(manual)) {
     const file = SHOT_EXTENSIONS.map((ext) => path.join(dir, name + ext)).find(existsSync);
     if (file) shots[name] = dataUri(file);
     else console.warn(`  aviso: sem captura "${name}" em ${dir} (a figura fica de fora)`);
@@ -69,18 +68,18 @@ const opts = args();
 // Vite loads the TypeScript content as-is, so the manuals and the help center stay one source
 const vite = await createServer({ configFile: false, logLevel: 'error', server: { middlewareMode: true, hmr: false }, appType: 'custom', optimizeDeps: { noDiscovery: true, include: [] } });
 try {
-  const { MANUALS, getManual, renderManual } = await vite.ssrLoadModule('/content/manuals/index.ts');
+  const { MANUALS, getManual, manualShotNames, renderManual } = await vite.ssrLoadModule('/content/manuals/index.ts');
   const { HELP_TUTORIALS } = await vite.ssrLoadModule('/content/help/index.ts');
   if (!opts.id) {
     console.log('\n  Manuais disponíveis:');
-    for (const m of MANUALS) console.log(`    ${m.id.padEnd(14)} ${m.title} (v${m.version})`);
+    for (const m of MANUALS) console.log(`    ${m.id.padEnd(20)} ${m.title} (v${m.version})`);
     console.log('\n  Uso: npm run manual -- <id> [--brand marca.json] [--shots pasta] [--out ficheiro.html]\n');
   } else {
     const manual = getManual(opts.id);
     if (!manual) fail(`Não há nenhum manual "${opts.id}". Corra npm run manual para ver a lista.`);
     const { brand, from } = loadBrand(opts.brand);
     const date = new Date().toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' });
-    const html = renderManual(manual, { brand, tutorials: HELP_TUTORIALS, shots: loadShots(manual, opts.shots), date });
+    const html = renderManual(manual, { brand, tutorials: HELP_TUTORIALS, shots: loadShots(manual, opts.shots, manualShotNames), date });
     const out = opts.out ?? path.join('.artifacts', 'docs', `manual-${manual.id}.html`);
     mkdirSync(path.dirname(out), { recursive: true });
     writeFileSync(out, html);

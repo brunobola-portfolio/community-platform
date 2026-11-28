@@ -1,6 +1,6 @@
 {
   "name": "community-platform",
-  "version": "2.23.1",
+  "version": "2.24.0",
   "description": "White-label community platform for associations, communities and institutions — realtime backend, AI assistant with RAG, and a full self-service backoffice. Self-hosted or hosted and operated by BolaLabs.",
   "type": "module",
   "author": {
@@ -67,6 +67,7 @@
     "dompurify": "^3.4.14",
     "lucide-react": "^1.59.0",
     "nodemailer": "^10.1.2",
+    "qrcode-generator": "^2.0.4",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-router-dom": "^7.18.3",

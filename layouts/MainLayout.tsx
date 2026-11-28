@@ -99,6 +99,8 @@ export const MainLayout: React.FC = () => {
 
   // Determine if footer should be hidden
   const hideFooter = location.pathname.startsWith('/blog/') || location.pathname === '/member';
+  // A live scoreboard: the floating chat button would sit on top of the points column on a phone
+  const hideChatButton = /\/torneio\/?$/.test(location.pathname);
 
   if (isBackendDown) {
     return (
@@ -174,7 +176,7 @@ export const MainLayout: React.FC = () => {
         </main>
 
         {/* Floating AI Action Button */}
-        {!showAI && settings.enableChatbot && (
+        {!showAI && settings.enableChatbot && !hideChatButton && (
           <button
             data-chatbot-trigger
             onClick={() => openAI()}

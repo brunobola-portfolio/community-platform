@@ -93,7 +93,7 @@ export const MatchesView: React.FC<MatchesViewProps> = ({ tournament, teams, mat
                     icon={<RotateCcw size={20} />}
                     eyebrow="Sorteio"
                     title="Refazer o sorteio?"
-                    description={results ? `Há ${results} ${results === 1 ? 'resultado lançado' : 'resultados lançados'}: são todos apagados. Imprima a classificação antes, se precisar.` : 'Os jogos são apagados e volta ao passo das equipas. Ainda não há resultados.'}
+                    description={results ? `Há ${results} ${results === 1 ? 'resultado lançado' : 'resultados lançados'}: são todos apagados. Imprima a classificação antes, se precisar.` : 'Os jogos são apagados e volta ao passo das equipas. Ainda não há resultados, mas as folhas das jornadas já impressas deixam de valer.'}
                     size="sm"
                     footer={
                         <div className="flex gap-3">

@@ -28,6 +28,9 @@ export interface ManualBrand {
 
 export type ManualTone = 'tip' | 'warning' | 'info';
 
+/** Frame drawn around a screenshot: a browser window, a phone or a TV. */
+export type ManualDevice = 'desktop' | 'phone' | 'screen';
+
 /**
  * Text fields accept **bold** and {siteName}. A "guide" block embeds a help
  * tutorial by id; an "image" block names a screenshot the generator looks up
@@ -39,7 +42,9 @@ export type ManualBlock =
     | { kind: 'checklist'; title: string; items: string[] }
     | { kind: 'table'; title?: string; head: string[]; rows: string[][] }
     | { kind: 'callout'; tone: ManualTone; title?: string; text: string }
-    | { kind: 'image'; shot: string; caption: string; device?: 'desktop' | 'phone' | 'screen' }
+    | { kind: 'image'; shot: string; caption: string; device?: ManualDevice }
+    /** Two to four screenshots side by side, e.g. the same moment on three phones. */
+    | { kind: 'gallery'; device?: ManualDevice; items: { shot: string; caption: string }[] }
     | { kind: 'flow'; steps: { title: string; text: string }[] };
 
 export interface ManualChapter {

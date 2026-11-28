@@ -17,6 +17,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
     { id: 'suporte', title: 'Quando algo corre mal', description: 'Problemas comuns, saber se o site está atualizado e a quem pedir ajuda.', icon: 'life-buoy', audience: 'direcao' },
     { id: 'boas-praticas', title: 'Boas práticas', description: 'Imagens leves, partilhas no WhatsApp e dados pessoais.', icon: 'shield', audience: 'direcao' },
     { id: 'inscricoes-publico', title: 'Inscrições em eventos', description: 'Inscrever-se num evento, com ou sem conta, e o que acontece a seguir.', icon: 'ticket', audience: 'socio' },
+    { id: 'torneios-publico', title: 'Torneios', description: 'Inscrever a equipa e seguir os jogos e a classificação ao vivo no telemóvel.', icon: 'trophy', audience: 'socio' },
     { id: 'area-socio', title: 'Área de sócio', description: 'Cartão, quotas, pagamento, documentos e avisos.', icon: 'id-card', audience: 'socio' },
     { id: 'conta', title: 'Conta e contactos', description: 'Entrar, mudar ou recuperar a palavra-passe e falar com a direção.', icon: 'user', audience: 'socio' },
 ];

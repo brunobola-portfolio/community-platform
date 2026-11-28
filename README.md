@@ -114,7 +114,7 @@ in production for a real community first.
 | **History** | Editable vertical timeline (admin-managed milestones), historical photo gallery, founding members |
 | **About** | AI geo-assistant, interactive map, values pillars, contact form |
 | **Team** | Governing bodies by tabs, photos, hierarchy |
-| **Events** | A page per event with its full poster; registration **without an account**, per person or **per team**, with places, price, deadline and the event's own questions; confirmation **by email**; WhatsApp/Facebook sharing with the poster in the preview; calendar export (Google + ICS); a **live tournament page** (table, rounds, bracket, podium) with a big-screen mode for the venue TV |
+| **Events** | A page per event with its full poster; registration **without an account**, per person or **per team**, with places, price, deadline and the event's own questions; confirmation **by email**; WhatsApp/Facebook sharing with the poster in the preview; calendar export (Google + ICS); a **live tournament page** (table, rounds, bracket, podium) with a big-screen mode for the venue TV and a **QR code** on the TV and on the printed sheets that opens it on any phone |
 | **Blog** | Featured article, category filters with counts, search |
 | **Post** | Immersive reading, "Listen to article" TTS, tags, author bio, recommendations |
 | **Gallery** | Albums with lightbox, arrow/keyboard navigation |
@@ -186,8 +186,10 @@ are typed data in `content/help/` and name the association from the settings.
 
 The same guides feed **printable manuals** (`npm run manual`): A4 documents with cover,
 contents, chapters, checklists and a pocket card, rendered with each instance's brand (logo,
-colours, fonts). The first one is the tournament manual, from the event to the podium — see
-[docs/MANUALS.md](docs/MANUALS.md).
+colours, fonts) and the screenshots of that instance. Two come with the platform: the
+**tournament manual** for the board, from the event to the podium, including what the venue TV
+and the phones show at each moment, and the **player's guide**, short enough to send to a
+WhatsApp group — see [docs/MANUALS.md](docs/MANUALS.md).
 
 ### Media Studio
 

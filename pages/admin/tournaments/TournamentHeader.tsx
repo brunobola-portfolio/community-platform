@@ -1,17 +1,18 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useMutation } from 'convex/react';
-import { ArrowRight, CheckCircle2, ExternalLink, Flag, MonitorPlay, RotateCcw } from 'lucide-react';
+import { ArrowRight, CheckCircle2, ExternalLink, Flag, MessageCircle, MonitorPlay, RotateCcw } from 'lucide-react';
 import { Button } from '../../../components/ui/UIComponents';
 import { PrintMenu } from './PrintMenu';
 import { api } from '../../../convex/_generated/api';
 import type { Doc } from '../../../convex/_generated/dataModel';
 import { FORMAT_LABELS, findPreset } from '../../../convex/lib/tournament/rules';
 import { currentRound, progress, roundsOf, type ViewMatch, type ViewTeam } from '../../../utils/tournamentView';
-import { formatEventDate, tournamentPath } from '../../../utils/share';
+import { absoluteUrl, formatEventDate, tournamentPath, whatsappShareUrl } from '../../../utils/share';
 import { progressWidthClass } from '../../../utils/text';
 import { cn } from '../../../utils/cn';
 import type { Event } from '../../../types';
 import type { WorkspaceView } from './TournamentWorkspace';
+import { ConfirmAction } from './ConfirmAction';
 import { useRun, type Notify } from './useRun';
 
 interface TournamentHeaderProps {
@@ -55,6 +56,7 @@ function nextStep(tournament: Doc<'tournaments'>, teams: ViewTeam[], matches: Vi
 export const TournamentHeader: React.FC<TournamentHeaderProps> = ({ event, tournament, teams, matches, view, onGo, notify }) => {
     const setFinished = useMutation(api.tournaments.setFinished);
     const { busy, run } = useRun(notify);
+    const [confirmFinish, setConfirmFinish] = useState(false);
     const next = nextStep(tournament, teams, matches);
     const { played, total, percent } = progress(matches);
     const preset = findPreset(tournament.preset);
@@ -76,10 +78,22 @@ export const TournamentHeader: React.FC<TournamentHeaderProps> = ({ event, tourn
                     <Button size="sm" variant="outline" onClick={() => window.open(`${publicUrl}?ecra=1`, '_blank', 'noopener')} title="Classificação em letra grande para o televisor ou projetor">
                         <MonitorPlay size={14} /> Ecrã do pavilhão
                     </Button>
+                    {tournament.publicResults && (
+                        <Button size="sm" variant="outline" onClick={() => window.open(whatsappShareUrl(`Jogos e classificação ao vivo: ${event.title}`, absoluteUrl(publicUrl)), '_blank', 'noopener')} title="Enviar o link da classificação para um grupo do WhatsApp">
+                            <MessageCircle size={14} /> WhatsApp
+                        </Button>
+                    )}
                     <PrintMenu event={event} tournament={tournament} teams={teams} matches={matches} notify={notify} />
                 </div>
             </div>
 
+            {(event.status === 'draft' || !tournament.publicResults) && (
+                <p role="status" className="mx-5 mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-100 md:mx-6">
+                    {event.status === 'draft'
+                        ? <>O evento está em <b>rascunho</b>: a página pública, o ecrã do pavilhão e o link do WhatsApp só funcionam depois de o publicar em <b>Eventos</b>.</>
+                        : <>A classificação ao vivo está escondida do site. Para o ecrã do pavilhão e os telemóveis, ative-a em <b>Regras</b>.</>}
+                </p>
+            )}
             <ol className="grid grid-cols-4 border-y border-white/10 bg-black/20" aria-label="Etapas do torneio">
                 {STEPS.map((label, i) => {
                     const done = i < next.step || tournament.status === 'finished';
@@ -108,7 +122,7 @@ export const TournamentHeader: React.FC<TournamentHeaderProps> = ({ event, tourn
                 <div className="flex flex-wrap gap-2">
                     {next.action && next.action.view !== view && <Button size="sm" onClick={() => onGo(next.action!.view)}>{next.action.label} <ArrowRight size={14} /></Button>}
                     {tournament.status === 'running' && !pending && total > 0 && !(tournament.format === 'groups' && !matches.some(m => m.stage === 'knockout')) && (
-                        <Button size="sm" disabled={busy} onClick={() => void run(() => setFinished({ id: tournament._id, finished: true }), 'Torneio terminado. O pódio já aparece na página pública.')}>
+                        <Button size="sm" disabled={busy} onClick={() => setConfirmFinish(true)}>
                             <Flag size={14} /> Terminar torneio
                         </Button>
                     )}
@@ -119,6 +133,20 @@ export const TournamentHeader: React.FC<TournamentHeaderProps> = ({ event, tourn
                     )}
                 </div>
             </div>
+            {confirmFinish && (
+                <ConfirmAction
+                    icon={<Flag size={20} />}
+                    eyebrow="Fecho"
+                    title="Terminar o torneio?"
+                    description="A classificação fica final e o pódio aparece na página pública e no televisor."
+                    confirmLabel="Terminar e mostrar o pódio"
+                    busy={busy}
+                    onCancel={() => setConfirmFinish(false)}
+                    onConfirm={() => void run(() => setFinished({ id: tournament._id, finished: true }), 'Torneio terminado. O pódio já aparece na página pública.').then(r => { if (r.ok) setConfirmFinish(false); })}
+                >
+                    <p className="text-sm text-slate-400">Se faltar corrigir alguma coisa, <b className="text-slate-200">Reabrir</b> volta atrás.</p>
+                </ConfirmAction>
+            )}
         </section>
     );
 };

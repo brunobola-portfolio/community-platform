@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MANUALS, renderManual } from '../content/manuals';
+import { MANUALS, manualShotNames, renderManual } from '../content/manuals';
 import { inline } from '../content/manuals/render';
 import { manualCss } from '../content/manuals/styles';
 import { HELP_TUTORIALS } from '../content/help';
@@ -41,6 +41,17 @@ describe('manual rendering', () => {
         const html = renderManual(manual, { ...ctx, shots: { yes: 'data:image/png;base64,AA' } });
         expect(html).not.toContain('Figura ausente');
         expect(html).toContain('data:image/png;base64,AA');
+    });
+
+    it('lays a gallery out with the screenshots it has, and drops it when it has none', () => {
+        const gallery = (shots: Record<string, string>) => renderManual({ id: 't', title: 'T', subtitle: 's', audience: 'a', version: '1', chapters: [{ id: 'c', title: 'C', lead: 'l', blocks: [{ kind: 'gallery', device: 'phone', items: [{ shot: 'a', caption: 'A' }, { shot: 'b', caption: 'B' }, { shot: 'c', caption: 'C' }] }] }] }, { ...ctx, shots });
+        expect(gallery({ a: 'data:image/png;base64,AA', b: 'data:image/png;base64,BB' })).toContain('class="gallery n2"');
+        expect(gallery({})).not.toContain('class="gallery');
+    });
+
+    it('asks the generator for the screenshots of images and galleries, once each', () => {
+        const manual: Manual = { id: 't', title: 'T', subtitle: 's', audience: 'a', version: '1', chapters: [{ id: 'c', title: 'C', lead: 'l', blocks: [{ kind: 'image', shot: 'a', caption: 'A' }, { kind: 'gallery', items: [{ shot: 'b', caption: 'B' }, { shot: 'a', caption: 'A' }] }] }] };
+        expect(manualShotNames(manual)).toEqual(['a', 'b']);
     });
 
     it('refuses a guide id that does not exist', () => {

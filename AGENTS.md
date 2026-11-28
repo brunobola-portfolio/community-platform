@@ -124,6 +124,9 @@ npm run manual       # Manuais A4 com a marca de uma instância (docs/MANUALS.md
   resultados. Corrigir no quadro recusa-se se a ronda seguinte já tiver resultado (`propagate`).
   As equipas importam-se das inscrições confirmadas (`registrationId`); `registrationEdits`
   corrige uma inscrição e a equipa ligada. O público só vê nomes de jogadores com `showPlayers`.
+  O ecrã do pavilhão e as folhas das jornadas levam um QR da página ao vivo (`utils/qr.ts`, um
+  só `<path>` SVG, sem imagens); a etiqueta pública vem de `publicPhase` (só fica «Ao vivo» com o
+  primeiro resultado). Anular, desistência, refazer sorteio e terminar pedem `ConfirmAction`.
 - **Manuais impressos são dados**: `content/manuals/` junta guias de `content/help/` por id com
   capítulos próprios; `npm run manual -- <id> --brand <json> --shots <pasta>` gera HTML A4 com a
   marca da instância (`brand/manual.json` no repositório da instância). Ver `docs/MANUALS.md`.

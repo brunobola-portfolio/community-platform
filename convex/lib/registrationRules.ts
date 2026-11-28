@@ -143,26 +143,29 @@ export function cleanTeam(
     return { teamName: name, teamMembers: others.length ? others : undefined };
 }
 
-const BASE_FIELD_WORDS = new Set(["nome", "nome completo", "name", "email", "e-mail", "telemovel", "telefone", "phone", "contacto telefonico"]);
+const BASE_FIELD_WORDS = new Set(["nome", "nome completo", "nome do jogador", "name", "email", "e-mail", "telemovel", "telefone", "phone", "contacto telefonico"]);
+/** Asked by the team fields themselves (team name, "Jogador 2"\u2026) whenever teamSize is 2 or more. */
+const TEAM_FIELD_WORDS = new Set(["parceiro", "parceira", "nome do parceiro", "nome da parceira", "colega", "nome do colega", "jogador 2", "nome do jogador 2", "segundo jogador", "nome do segundo jogador", "equipa", "nome da equipa"]);
 
 /**
- * Events made before name and email were always asked carry their own copies
- * of them. The form hides those and the server does not require them: asking
- * twice is how people give up halfway.
+ * Events made before name, email and the team fields were always asked carry
+ * their own copies of them. The form hides those and the server does not
+ * require them: asking twice is how people give up halfway.
  */
-export function duplicatesBaseField(field: { id: string; label: string }): boolean {
-    const plain = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-    return BASE_FIELD_WORDS.has(plain(field.id)) || BASE_FIELD_WORDS.has(plain(field.label));
+export function duplicatesBaseField(field: { id: string; label: string }, teamSize = 1): boolean {
+    const plain = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[:?*]/g, "").trim();
+    const asked = (words: Set<string>) => words.has(plain(field.id)) || words.has(plain(field.label));
+    return asked(BASE_FIELD_WORDS) || (teamSize >= 2 && asked(TEAM_FIELD_WORDS));
 }
 
 /**
  * Keeps only answers to questions the event actually asks, and checks the
  * required ones here too: the browser's checks are a convenience, not a gate.
  */
-export function cleanAnswers(event: Pick<Doc<"events">, "registrationFields">, answers: CustomData | undefined, lenient = false): CustomData | undefined {
+export function cleanAnswers(event: Pick<Doc<"events">, "registrationFields" | "teamSize">, answers: CustomData | undefined, lenient = false): CustomData | undefined {
     const kept: CustomData = {};
     for (const field of event.registrationFields ?? []) {
-        if (duplicatesBaseField(field)) continue;
+        if (duplicatesBaseField(field, event.teamSize)) continue;
         const raw = answers?.[field.id];
         const value = typeof raw === "string" ? raw.trim() : raw;
         if (value === undefined || value === "") {

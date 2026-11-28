@@ -65,6 +65,11 @@ function blockHtml(block: ManualBlock, ctx: RenderContext): string {
             if (!src) return '';
             return `<figure class="${block.device ?? 'desktop'}"><img src="${escape(src)}" alt="${inline(block.caption, b)}"><figcaption>${inline(block.caption, b)}</figcaption></figure>`;
         }
+        case 'gallery': {
+            const figures = block.items.filter((i) => ctx.shots[i.shot])
+                .map((i) => `<figure class="${block.device ?? 'desktop'}"><img src="${escape(ctx.shots[i.shot])}" alt="${inline(i.caption, b)}"><figcaption>${inline(i.caption, b)}</figcaption></figure>`);
+            return figures.length ? `<div class="gallery n${Math.min(figures.length, 4)}">${figures.join('')}</div>` : '';
+        }
         case 'flow':
             return `<div class="flow">${block.steps.map((s) => `<div><b>${inline(s.title, b)}</b><span>${inline(s.text, b)}</span></div>`).join('')}</div>`;
     }
@@ -91,6 +96,16 @@ function cardHtml(manual: Manual, ctx: RenderContext): string {
     const contact = [b.website, b.contact?.email, b.contact?.phone].filter(Boolean).map((v) => escape(v as string)).join(' · ');
     return `<section class="sheet chapter"><div class="card"><div class="eyebrow">${escape(b.name)}</div><h2>${inline(manual.quickCard.title, b)}</h2><dl>${items}</dl></div>`
         + `<p class="colophon">${escape(manual.title)} · versão ${escape(manual.version)} · ${escape(ctx.date)}${contact ? `<br>${contact}` : ''}</p></section>`;
+}
+
+/** Every screenshot a manual asks for, in order and once each: the generator loads these. */
+export function manualShotNames(manual: Manual): string[] {
+    const names = manual.chapters.flatMap((c) => c.blocks.flatMap((block) => {
+        if (block.kind === 'image') return [block.shot];
+        if (block.kind === 'gallery') return block.items.map((i) => i.shot);
+        return [];
+    }));
+    return [...new Set(names)];
 }
 
 export function renderManual(manual: Manual, ctx: RenderContext): string {

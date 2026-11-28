@@ -1,4 +1,5 @@
 import { roundsOf, tables, formatScore, type ViewMatch, type ViewTeam, type ViewTournament } from './tournamentView';
+import { qrSvg, shortUrl } from './qr';
 
 /**
  * Printable sheets for the day: one page per round to stick on the wall and
@@ -20,6 +21,8 @@ export interface PrintContext {
     tournament: ViewTournament & { feePerPlayer?: number; teamSize: number };
     teams: ViewTeam[];
     matches: ViewMatch[];
+    /** Absolute link to the live page; printed as a QR code when the page is public. */
+    liveUrl?: string;
 }
 
 const escape = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -50,6 +53,8 @@ table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:6p
 th{background:#f2f4f8;font-size:11px;text-transform:uppercase;letter-spacing:.05em}td.n{text-align:right;font-variant-numeric:tabular-nums}
 tr.top3 td{font-weight:700}caption{text-align:left;font-weight:700;padding:8px 0;color:var(--c)}
 footer{margin-top:16px;font-size:10px;color:#777;text-align:center}
+.live{margin-top:14px;display:flex;align-items:center;gap:12px;border:1.5px dashed #bbb;border-radius:8px;padding:8px 12px;break-inside:avoid}
+.live svg{width:26mm;height:26mm;flex:none}.live b{display:block;font-size:14px;color:var(--c)}.live .url{font-size:11px;color:#555;word-break:break-all}
 @media print{.sheet{padding:10mm}}
 </style></head><body>${body}</body></html>`;
 }
@@ -64,6 +69,12 @@ const teamCell = (team: ViewTeam | undefined, score?: number) => team
     ? `<div class="side"><span class="code">${escape(team.code)}</span><span class="name">${escape(team.name)}<span class="players">${escape(team.players.join(' · '))}</span></span><span class="box">${score === undefined ? '' : escape(formatScore(score))}</span></div>`
     : `<div class="side"><span class="code">?</span><span class="name">A definir</span><span class="box"></span></div>`;
 
+/** "Follow it on your phone": a QR code to the live page, on every round sheet on the wall. */
+function liveBox(ctx: PrintContext): string {
+    if (!ctx.liveUrl) return '';
+    return `<div class="live">${qrSvg(ctx.liveUrl, 'Código QR da classificação ao vivo')}<div><b>Classificação ao vivo no telemóvel</b>Aponte a câmara do telemóvel ao código, ou abra <span class="url">${escape(shortUrl(ctx.liveUrl))}</span></div></div>`;
+}
+
 /** One page per round: match boxes with empty score boxes, who rests, and the wall-chart legend. */
 export function roundSheetsHtml(ctx: PrintContext): string {
     const byId = new Map(ctx.teams.map((t) => [t._id, t]));
@@ -72,7 +83,7 @@ export function roundSheetsHtml(ctx: PrintContext): string {
         const boxes = round.matches.map((m) => `<div class="match"><div class="top"><span>${m.table ? `Mesa ${m.table}` : '&nbsp;'}</span><span>${m.group ? `Grupo ${escape(m.group)}` : m.thirdPlace ? '3.º e 4.º lugar' : ''}</span></div>${teamCell(m.teamA ? byId.get(m.teamA) : undefined, m.scoreA)}<div class="vs">contra</div>${teamCell(m.teamB ? byId.get(m.teamB) : undefined, m.scoreB)}</div>`).join('');
         const rest = round.resting.length ? `<div class="rest"><b>Folga:</b> ${round.resting.map((t) => `${escape(t.code)} ${escape(t.name)}`).join(', ')}</div>` : '';
         const total = ctx.tournament.scoring.fixedTotal ? `<div class="rest">Cada encontro soma <b>${ctx.tournament.scoring.fixedTotal}</b> ${escape(ctx.tournament.scoreLabel.toLowerCase())}${ctx.tournament.gamesPerMatch ? ` (${ctx.tournament.gamesPerMatch} jogos × 120)` : ''}.</div>` : '';
-        return `<section class="sheet">${header(ctx)}<h2>${escape(round.label)}</h2><div class="grid">${boxes}</div>${rest}${total}<div class="legend">Legenda: <span class="yellow">Jogo adiado</span><span class="green">Jogo em atraso</span></div></section>`;
+        return `<section class="sheet">${header(ctx)}<h2>${escape(round.label)}</h2><div class="grid">${boxes}</div>${rest}${total}<div class="legend">Legenda: <span class="yellow">Jogo adiado</span><span class="green">Jogo em atraso</span></div>${liveBox(ctx)}</section>`;
     });
     return page(ctx, 'jornadas', sheets.join('') || `<section class="sheet">${header(ctx)}<p>Ainda não há jogos sorteados.</p></section>`);
 }
@@ -83,7 +94,7 @@ export function standingsHtml(ctx: PrintContext, printedAt: string): string {
     const scored = ctx.tournament.scoring.rankBy === 'scored';
     const body = tables(ctx.tournament, ctx.teams, ctx.matches).map((t) => {
         const started = t.rows.some((r) => r.played > 0);
-        const rows = t.rows.map((r) => `<tr class="${started && r.rank <= 3 ? 'top3' : ''}"><td class="n">${started ? r.rank : '–'}</td><td>${escape(byId.get(r.teamId)?.code ?? '')}</td><td>${escape(r.name)}${r.withdrawn ? ' (desistiu)' : ''}</td><td class="n">${r.played}</td><td class="n">${r.won}</td><td class="n">${r.drawn}</td><td class="n">${r.lost}</td><td class="n">${r.scored}</td><td class="n">${r.conceded}</td><td class="n">${r.diff > 0 ? '+' : ''}${r.diff}</td>${scored ? '' : `<td class="n"><b>${r.points}</b></td>`}</tr>`).join('');
+        const rows = t.rows.map((r) => `<tr class="${started && r.played > 0 && r.rank <= 3 ? 'top3' : ''}"><td class="n">${started ? r.rank : '–'}</td><td>${escape(byId.get(r.teamId)?.code ?? '')}</td><td>${escape(r.name)}${r.withdrawn ? ' (desistiu)' : ''}</td><td class="n">${r.played}</td><td class="n">${r.won}</td><td class="n">${r.drawn}</td><td class="n">${r.lost}</td><td class="n">${r.scored}</td><td class="n">${r.conceded}</td><td class="n">${r.diff > 0 ? '+' : ''}${r.diff}</td>${scored ? '' : `<td class="n"><b>${r.points}</b></td>`}</tr>`).join('');
         return `<table>${t.group ? `<caption>Grupo ${escape(t.group)}</caption>` : ''}<thead><tr><th>#</th><th></th><th>Equipa</th><th>J</th><th>V</th><th>E</th><th>D</th><th>${escape(ctx.tournament.scoreLabel)}</th><th>Sofridos</th><th>Dif.</th>${scored ? '' : '<th>Pts</th>'}</tr></thead><tbody>${rows}</tbody></table>`;
     }).join('<br>');
     return page(ctx, 'classificação', `<section class="sheet">${header(ctx)}<h2>Classificação</h2>${body}<footer>Impressa em ${escape(printedAt)}</footer></section>`);

@@ -6,6 +6,59 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.24.0] - 2026-11-28
+
+The venue TV and the phones join the tournament, actions that change what everyone sees ask
+first, and the manuals now cover every audience with screens of each moment.
+
+### Added
+
+- **QR code to the live page** on the venue screen and on every printed round sheet: the room
+  points a phone camera at it and follows the table, with nothing to type
+- **Venue screen, start to finish.** Before the draw it welcomes the room with the date, the
+  place and a big QR code; during the tournament a slide explains how to follow on the phone;
+  at the end a real podium (second, first, third) with each team's points fills the screen
+- **WhatsApp button** in the tournament header sends the live link to a group
+- **Player's guide** (`npm run manual -- torneios-jogadores`): sign up the team, the day itself,
+  following on the phone and what the TV shows, short enough for a WhatsApp group. Two help
+  guides for the public site («Seguir um torneio no telemóvel», «Inscrever a sua equipa num
+  torneio») and one for the board («Ligar o televisor do pavilhão»)
+- **Gallery block** for manuals: two to four screenshots side by side
+
+### Changed
+
+- **Confirmation before** taking back a result (it names the result), registering a withdrawal
+  (it says what happens to the matches) and finishing the tournament; redrawing now warns that
+  printed sheets stop being valid
+- **Warnings in the tournament header** when the event is still a draft or live results are
+  hidden, the two cases where the public page, the TV and the WhatsApp link show nothing
+- **Price warning in Equipas** when the event's price changed after the tournament was prepared,
+  with one button to use it; the box totals no longer go stale silently
+- **Medals only for teams that have played**, on screen and in print
+- **Tournament manual 1.1**: a chapter on the TV and the phones with every moment side by side,
+  the new confirmations, updated checklists, problems and pocket card
+
+### Fixed
+
+- A team event with an old custom question for the partner ("Nome do parceiro") asked for the
+  partner twice; questions the team fields already ask are hidden and not required, on the site
+  and in the board's Adicionar
+- The floating chat button covered the points column of the live table on a phone; it is hidden
+  on the tournament page
+- The manual generator left out screenshots used only in galleries
+- The venue screen restarted its 20-second rotation on every saved result, so on a busy
+  afternoon the TV could stay on the table and never show the round or the podium
+
+### Verified
+
+- On a development deployment with the instance brand, as the board and as a guest on a phone:
+  event edited to pairs, a guest sign-up, seven pairs added by hand, confirm, import, price
+  warning fixed, draw, printed sheets, 28 results, take-back and withdrawal dialogs (cancelled),
+  redraw, finish and podium on the TV and the phone. The QR codes on the TV, the phone slide and
+  the printed sheet decode to the live page; the TV keeps rotating while results come in. An
+  independent code review's findings are fixed (dialogs stay open when an action is refused, no
+  QR to a draft event). Type-check, lint, 397 tests and build pass
+
 ## [2.23.1] - 2026-11-28
 
 Fixes found while setting up a real tournament in production the day before.
