@@ -30,6 +30,8 @@ export const StandingsTable: React.FC<StandingsTableProps> = ({ rows, teams, ran
     const cell = large ? 'px-3 py-3 text-lg md:text-2xl' : 'px-1.5 py-2.5 text-sm sm:px-2';
     const head = cn('font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400', large ? 'px-3 py-2 text-sm md:text-base' : 'px-2 py-2 text-[11px]');
     const scored = rankBy === 'scored';
+    // Before the first result everyone is level: eleven gold "1"s would read as a podium
+    const started = rows.some(r => r.played > 0);
     return (
         <div className="custom-scrollbar overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-white/10 dark:bg-white/[0.03]">
             <table className="w-full border-collapse tabular-nums">
@@ -55,8 +57,8 @@ export const StandingsTable: React.FC<StandingsTableProps> = ({ rows, teams, ran
                         return (
                             <tr key={row.teamId} className={cn('border-b border-slate-100 last:border-0 dark:border-white/5', through && 'bg-emerald-500/[0.07]', row.withdrawn && 'opacity-50')}>
                                 <td className={cn(cell, 'text-center')}>
-                                    <span className={cn('inline-flex min-w-7 items-center justify-center rounded-full px-1.5 font-bold', large ? 'h-10 min-w-10' : 'h-7', row.rank <= 3 && !row.withdrawn && qualifiers === undefined ? MEDAL[row.rank - 1] : 'text-slate-600 dark:text-slate-300')}>
-                                        {row.rank}
+                                    <span className={cn('inline-flex min-w-7 items-center justify-center rounded-full px-1.5 font-bold', large ? 'h-10 min-w-10' : 'h-7', started && row.rank <= 3 && !row.withdrawn && qualifiers === undefined ? MEDAL[row.rank - 1] : 'text-slate-600 dark:text-slate-300')}>
+                                        {started ? row.rank : '–'}
                                     </span>
                                 </td>
                                 <th scope="row" className={cn(cell, 'text-left font-normal')}>

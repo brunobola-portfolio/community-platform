@@ -11,16 +11,17 @@ import { PublicRounds } from '../components/tournament/PublicRounds';
 import { PodiumStrip } from '../components/tournament/PodiumStrip';
 import { VenueScreen } from '../components/tournament/VenueScreen';
 import { eventPath, formatEventDate, tournamentPath } from '../utils/share';
-import { podium, progress, tables, teamIndex } from '../utils/tournamentView';
+import { podium, progress, publicPhase, tables, teamIndex, type PublicPhase } from '../utils/tournamentView';
 import { cn } from '../utils/cn';
 
 type View = 'table' | 'rounds' | 'bracket';
 
-const STATUS = {
+const STATUS: Record<PublicPhase, { label: string; className: string }> = {
     setup: { label: 'Inscrições e sorteio', className: 'bg-slate-500/15 text-slate-700 dark:text-slate-300' },
-    running: { label: 'Ao vivo', className: 'bg-red-500/15 text-red-700 dark:text-red-300' },
+    drawn: { label: 'Sorteio feito', className: 'bg-brand-500/15 text-brand-700 dark:text-brand-300' },
+    live: { label: 'Ao vivo', className: 'bg-red-500/15 text-red-700 dark:text-red-300' },
     finished: { label: 'Terminado', className: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' },
-} as const;
+};
 
 /**
  * The live tournament page: table, rounds and bracket, refreshed by itself
@@ -80,6 +81,7 @@ export const TournamentPage: React.FC = () => {
         ...(hasBracket ? [{ id: 'bracket' as const, label: 'Quadro' }] : []),
     ];
     const active = views.some(v => v.id === view) ? view : views[0].id;
+    const phase = publicPhase(tournament.status, derived.progress.played);
 
     return (
         <div className="mx-auto max-w-5xl px-4 pb-24 pt-28 md:pt-32">
@@ -88,9 +90,9 @@ export const TournamentPage: React.FC = () => {
 
             <header className="mt-4 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
                 <div>
-                    <span className={cn('inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider', STATUS[tournament.status].className)}>
-                        {tournament.status === 'running' && <span className="h-2 w-2 animate-pulse rounded-full bg-red-500" aria-hidden="true" />}
-                        {STATUS[tournament.status].label}
+                    <span className={cn('inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider', STATUS[phase].className)}>
+                        {phase === 'live' && <span className="h-2 w-2 animate-pulse rounded-full bg-red-500" aria-hidden="true" />}
+                        {STATUS[phase].label}
                     </span>
                     <h1 className="mt-3 font-serif text-3xl font-bold text-slate-900 md:text-5xl dark:text-white">{event.title}</h1>
                     <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-600 dark:text-slate-400">

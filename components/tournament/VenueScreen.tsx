@@ -4,7 +4,7 @@ import { StandingsTable } from './StandingsTable';
 import { PublicRounds } from './PublicRounds';
 import { PodiumStrip } from './PodiumStrip';
 import { BracketView } from './BracketView';
-import { currentRound, podium, progress, roundsOf, tables, teamIndex, type ViewMatch, type ViewTeam, type ViewTournament } from '../../utils/tournamentView';
+import { currentRound, podium, progress, publicPhase, roundsOf, tables, teamIndex, type PublicPhase, type ViewMatch, type ViewTeam, type ViewTournament } from '../../utils/tournamentView';
 
 interface VenueScreenProps {
     title: string;
@@ -13,6 +13,8 @@ interface VenueScreenProps {
     matches: ViewMatch[];
     onExit: () => void;
 }
+
+const PHASE_LABEL: Record<PublicPhase, string> = { setup: 'Sorteio', drawn: 'Sorteio feito', live: 'Ao vivo', finished: 'Resultado final' };
 
 /** Seconds each slide stays up: long enough to find your team from the back of the room. */
 const SLIDE_SECONDS = 20;
@@ -58,7 +60,7 @@ export const VenueScreen: React.FC<VenueScreenProps> = ({ title, tournament, tea
         <div className="dark fixed inset-0 z-[100] flex flex-col overflow-hidden bg-dark-bg text-white">
             <header className="flex items-center gap-6 border-b border-white/10 px-8 py-5">
                 <div className="min-w-0 flex-1">
-                    <p className="text-sm font-bold uppercase tracking-[0.3em] text-brand-300">{tournament.status === 'finished' ? 'Resultado final' : 'Ao vivo'} · {played}/{total} jogos</p>
+                    <p className="text-sm font-bold uppercase tracking-[0.3em] text-brand-300">{PHASE_LABEL[publicPhase(tournament.status, played)]} · {played}/{total} jogos</p>
                     <h1 className="truncate font-serif text-4xl font-bold md:text-5xl">{title}</h1>
                 </div>
                 <div className="text-right">

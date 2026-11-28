@@ -82,7 +82,8 @@ export function standingsHtml(ctx: PrintContext, printedAt: string): string {
     const byId = new Map(ctx.teams.map((t) => [t._id, t]));
     const scored = ctx.tournament.scoring.rankBy === 'scored';
     const body = tables(ctx.tournament, ctx.teams, ctx.matches).map((t) => {
-        const rows = t.rows.map((r) => `<tr class="${r.rank <= 3 ? 'top3' : ''}"><td class="n">${r.rank}</td><td>${escape(byId.get(r.teamId)?.code ?? '')}</td><td>${escape(r.name)}${r.withdrawn ? ' (desistiu)' : ''}</td><td class="n">${r.played}</td><td class="n">${r.won}</td><td class="n">${r.drawn}</td><td class="n">${r.lost}</td><td class="n">${r.scored}</td><td class="n">${r.conceded}</td><td class="n">${r.diff > 0 ? '+' : ''}${r.diff}</td>${scored ? '' : `<td class="n"><b>${r.points}</b></td>`}</tr>`).join('');
+        const started = t.rows.some((r) => r.played > 0);
+        const rows = t.rows.map((r) => `<tr class="${started && r.rank <= 3 ? 'top3' : ''}"><td class="n">${started ? r.rank : '–'}</td><td>${escape(byId.get(r.teamId)?.code ?? '')}</td><td>${escape(r.name)}${r.withdrawn ? ' (desistiu)' : ''}</td><td class="n">${r.played}</td><td class="n">${r.won}</td><td class="n">${r.drawn}</td><td class="n">${r.lost}</td><td class="n">${r.scored}</td><td class="n">${r.conceded}</td><td class="n">${r.diff > 0 ? '+' : ''}${r.diff}</td>${scored ? '' : `<td class="n"><b>${r.points}</b></td>`}</tr>`).join('');
         return `<table>${t.group ? `<caption>Grupo ${escape(t.group)}</caption>` : ''}<thead><tr><th>#</th><th></th><th>Equipa</th><th>J</th><th>V</th><th>E</th><th>D</th><th>${escape(ctx.tournament.scoreLabel)}</th><th>Sofridos</th><th>Dif.</th>${scored ? '' : '<th>Pts</th>'}</tr></thead><tbody>${rows}</tbody></table>`;
     }).join('<br>');
     return page(ctx, 'classificação', `<section class="sheet">${header(ctx)}<h2>Classificação</h2>${body}<footer>Impressa em ${escape(printedAt)}</footer></section>`);

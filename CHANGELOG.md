@@ -6,6 +6,30 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.23.1] - 2026-11-28
+
+Fixes found while setting up a real tournament in production the day before.
+
+### Fixed
+
+- **Inscrições lists every upcoming event.** An event with online registrations still closed was
+  missing from the event picker, so the board could not write down people who signed up in person
+  until the site opened them, although the header says it can. Opened from Torneios, the picker
+  said "Todos os eventos" while adding to the right event. With nothing open online, the tab now
+  starts on the next event
+- **No "live" badge on the eve.** A draw made in advance turned the public tournament page and
+  the venue screen "Ao vivo" before any game; they now say "Sorteio feito" until the first result
+- **No podium before the first result.** With everyone level at zero, the table, the venue screen
+  and the printed table showed every team 1st with a gold medal; the place now shows "–" until a
+  game is played
+
+### Verified
+
+- In production: eleven pairs written down as the board in Inscrições with "Guardar e outra",
+  imported in Torneios (a second import adds nobody), drawn (11 rounds, 55 matches, 5 tables, one
+  rest per team) and printed (round sheets, table, teams and payments). Type-check, lint, 388
+  tests and build pass
+
 ## [2.23.0] - 2026-11-28
 
 Tournaments run from the backoffice, from the draw to the podium, and printable manuals with each

@@ -4,6 +4,7 @@ import { autoTeamName, isAutoName } from '../convex/lib/tournament/teamNames';
 import { buildBracket, nextPosition, roundName, seedFromGroups, seedOrder } from '../convex/lib/tournament/bracket';
 import { computeStandings } from '../convex/lib/tournament/standings';
 import { complementScore, findPreset, presetForModality, resultError, resultSide, validateScoring, type ScoringRules } from '../convex/lib/tournament/rules';
+import { publicPhase } from '../utils/tournamentView';
 
 const ids = (n: number) => Array.from({ length: n }, (_, i) => teamCode(i));
 const pairKey = (a: string, b: string) => [a, b].sort().join('-');
@@ -198,5 +199,14 @@ describe('result rules', () => {
     expect(presetForModality('Sueca').id).toBe('sueca');
     expect(presetForModality('Torneio de Chinquilho').id).toBe('chinquilho');
     expect(presetForModality('Xadrez').id).toBe('outro');
+  });
+});
+
+describe('public phase', () => {
+  it('stays off "live" until the first result after a draw made in advance', () => {
+    expect(publicPhase('setup', 0)).toBe('setup');
+    expect(publicPhase('running', 0)).toBe('drawn');
+    expect(publicPhase('running', 1)).toBe('live');
+    expect(publicPhase('finished', 55)).toBe('finished');
   });
 });

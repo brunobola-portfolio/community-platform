@@ -160,6 +160,17 @@ export function statusLabel(match: Pick<ViewMatch, 'status' | 'winner'>): string
     return match.status === 'void' && match.winner ? 'Desistência' : STATUS_LABEL[match.status];
 }
 
+export type PublicPhase = 'setup' | 'drawn' | 'live' | 'finished';
+
+/**
+ * What the public sees: a draw made the day before is not "live" yet, so a
+ * running tournament only goes live with its first result.
+ */
+export function publicPhase(status: 'setup' | 'running' | 'finished', played: number): PublicPhase {
+    if (status !== 'running') return status;
+    return played > 0 ? 'live' : 'drawn';
+}
+
 export function formatScore(value: number | undefined): string {
     return value === undefined ? '–' : value.toLocaleString('pt-PT');
 }

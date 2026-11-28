@@ -49,14 +49,24 @@ const SORTS: ListSort<Row>[] = [
     { key: 'name', label: 'Nome A–Z', compare: (a, b) => (a.name ?? '').localeCompare(b.name ?? '', 'pt') },
 ];
 
-/** The event the board is most likely handling now: the next one taking registrations. */
+/**
+ * The event the board is most likely handling now: the next one taking
+ * registrations, else the next one at all, since the board also writes people
+ * down while the site is still closed.
+ */
 function defaultEvent(events: Event[], registrations: Registration[]): string {
-    const open = events
-        .filter(e => e.registrationOpen && isEventUpcoming(e.date))
-        .sort((a, b) => a.date.localeCompare(b.date));
-    if (open[0]) return open[0].id;
+    const upcoming = events.filter(e => isEventUpcoming(e.date)).sort((a, b) => a.date.localeCompare(b.date));
+    const next = upcoming.find(e => e.registrationOpen) ?? upcoming[0];
+    if (next) return next.id;
     const withRegistrations = events.find(e => registrations.some(r => r.eventId === e.id));
     return withRegistrations?.id ?? ALL_EVENTS;
+}
+
+/** Events worth picking: every upcoming one, and past ones that still have registrations. */
+function pickableEvents(events: Event[], registrations: Registration[]): Event[] {
+    return events
+        .filter(e => e.registrationOpen || isEventUpcoming(e.date) || registrations.some(r => r.eventId === e.id))
+        .sort((a, b) => b.date.localeCompare(a.date));
 }
 
 const StatusBadge: React.FC<{ row: Row }> = ({ row }) => (
@@ -84,9 +94,7 @@ export const RegistrationsTab: React.FC<RegistrationsTabProps> = ({ events, regi
     const titles = useMemo(() => new Map(events.map(e => [e.id, e.title])), [events]);
     const event = events.find(e => e.id === eventId);
     const team = event ? isTeamEvent(event) : registrations.some(r => r.teamMembers?.length);
-    const pickable = useMemo(() => events
-        .filter(e => e.registrationOpen || registrations.some(r => r.eventId === e.id))
-        .sort((a, b) => b.date.localeCompare(a.date)), [events, registrations]);
+    const pickable = useMemo(() => pickableEvents(events, registrations), [events, registrations]);
 
     const rows: Row[] = useMemo(() => registrations
         .filter(r => eventId === ALL_EVENTS || r.eventId === eventId)
