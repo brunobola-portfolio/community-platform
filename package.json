@@ -1,6 +1,6 @@
 {
   "name": "community-platform",
-  "version": "2.22.0",
+  "version": "2.23.0",
   "description": "White-label community platform for associations, communities and institutions — realtime backend, AI assistant with RAG, and a full self-service backoffice. Self-hosted or hosted and operated by BolaLabs.",
   "type": "module",
   "author": {
@@ -51,6 +51,7 @@
     "dev:kill": "node scripts/dev.mjs --kill",
     "build": "tsc && vite build",
     "dist": "node scripts/dist.mjs",
+    "manual": "node scripts/manual.mjs",
     "lint": "eslint . --report-unused-disable-directives --max-warnings 0",
     "test": "vitest run",
     "test:watch": "vitest",

@@ -8,10 +8,12 @@ import { STD_INPUT_CLASS } from '../constants';
 import { describeActionError } from '../errors';
 import { api } from '../../../convex/_generated/api';
 import type { Id } from '../../../convex/_generated/dataModel';
-import type { Event } from '../../../types';
+import type { Event, Registration } from '../../../types';
 
 interface AddRegistrationModalProps {
     event: Event;
+    /** Given: the window corrects this registration instead of adding one. */
+    registration?: Registration;
     onClose: () => void;
     notify: (message: string, type?: 'success' | 'error' | 'info') => void;
 }
@@ -30,14 +32,28 @@ interface Draft {
 
 const EMPTY: Draft = { name: '', email: '', phone: '', teamName: '', teamMembers: [], extra: {} };
 
+/** Answers the board actually changed; untouched ones keep their stored type (a number stays a number). */
+function changedAnswers(extra: Record<string, string>, stored: Registration['customData']): Record<string, string> | undefined {
+    const changed = Object.fromEntries(Object.entries(extra).filter(([key, value]) => value !== String(stored?.[key] ?? '')));
+    return Object.keys(changed).length ? changed : undefined;
+}
+
 /**
  * For the call to the bar or the name given at a meeting: the board writes the
  * registration here, so the site's list, the door list and the places left stay
  * the one source. It is confirmed at once and allowed after the deadline.
  */
-export const AddRegistrationModal: React.FC<AddRegistrationModalProps> = ({ event, onClose, notify }) => {
+export const AddRegistrationModal: React.FC<AddRegistrationModalProps> = ({ event, registration, onClose, notify }) => {
     const add = useMutation(api.registrations.addByAdmin);
-    const [draft, setDraft] = useState<Draft>(EMPTY);
+    const edit = useMutation(api.registrationEdits.updateByAdmin);
+    const [draft, setDraft] = useState<Draft>(() => registration ? {
+        name: registration.name ?? '',
+        email: registration.email ?? '',
+        phone: registration.phone ?? '',
+        teamName: registration.teamName ?? '',
+        teamMembers: registration.teamMembers ?? [],
+        extra: Object.fromEntries(Object.entries(registration.customData ?? {}).map(([k, val]) => [k, String(val)])),
+    } : EMPTY);
     const [error, setError] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
     const [count, setCount] = useState(0);
@@ -49,6 +65,19 @@ export const AddRegistrationModal: React.FC<AddRegistrationModalProps> = ({ even
         if (draft.email.trim() && !EMAIL.test(draft.email.trim())) { setError('Este email não parece válido. Deixe vazio se não o souber.'); return; }
         setSaving(true);
         try {
+            if (registration) {
+                await edit({
+                    id: registration.id as Id<'registrations'>,
+                    name: draft.name.trim(),
+                    email: draft.email.trim(),
+                    phone: draft.phone.trim(),
+                    customData: changedAnswers(draft.extra, registration.customData),
+                    ...(teamSize >= 2 ? { teamName: draft.teamName.trim() || undefined, teamMembers: draft.teamMembers.map(m => m.trim()) } : {}),
+                });
+                notify(`Inscrição de ${draft.name.trim()} corrigida.`);
+                onClose();
+                return;
+            }
             await add({
                 eventId: event.id as Id<'events'>,
                 name: draft.name.trim(),
@@ -79,14 +108,14 @@ export const AddRegistrationModal: React.FC<AddRegistrationModalProps> = ({ even
             onClose={onClose}
             icon={<UserPlus size={20} />}
             eyebrow={event.title}
-            title={teamSize >= 2 ? 'Adicionar equipa' : 'Adicionar inscrição'}
-            description="Para quem se inscreveu por telefone ou em pessoa. Fica logo confirmada e conta para os lugares."
+            title={registration ? 'Corrigir inscrição' : teamSize >= 2 ? 'Adicionar equipa' : 'Adicionar inscrição'}
+            description={registration ? 'Corrija nomes, contactos ou colegas de equipa. O estado da inscrição não muda.' : 'Para quem se inscreveu por telefone ou em pessoa. Fica logo confirmada e conta para os lugares.'}
             size="md"
             footer={
                 <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
                     {count > 0 && <span className="text-xs text-emerald-400 sm:mr-auto">{count} {count === 1 ? 'adicionada' : 'adicionadas'} nesta janela</span>}
                     <Button type="button" variant="ghost" onClick={onClose} disabled={saving}>Fechar</Button>
-                    <Button type="button" variant="outline" onClick={() => void submit(true)} disabled={saving} className="whitespace-nowrap">Guardar e outra</Button>
+                    {!registration && <Button type="button" variant="outline" onClick={() => void submit(true)} disabled={saving} className="whitespace-nowrap">Guardar e outra</Button>}
                     <Button type="submit" form={FORM_ID} disabled={saving} className="min-w-[120px]">
                         {saving ? <Loader2 size={16} className="animate-spin" /> : 'Guardar'}
                     </Button>

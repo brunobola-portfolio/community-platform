@@ -44,6 +44,8 @@ Copy [`templates/instance/`](../templates/instance/) into a new **private** repo
 - `brand/public/` — `logo.svg`, `favicon.svg`, `og-image.png` (1200x630), `manifest.json`,
   `images/**` for team photos, posters and partner logos (referenced from the database as
   `/images/...`).
+- `brand/manual.json` (optional) — name, logo, colours and fonts for the printable manuals
+  (`npm run manual -- <id> --brand ../<instance>/brand/manual.json`); see `docs/MANUALS.md`.
 - `platform.lock` — the released tag to run (start with the latest).
 - `deploy/install.ps1` defaults (`$SiteUrl`, `$SitePath`) or the `SITE_URL`/`SITE_PATH`
   repository variables.

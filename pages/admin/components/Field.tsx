@@ -16,7 +16,9 @@ interface FieldProps {
  * bare label/input siblings never did.
  */
 export const Field: React.FC<FieldProps> = ({ label, hint, className, children }) => {
-    const id = useId();
+    const generated = useId();
+    // A control that names itself keeps its id: callers focus it by id ("Guardar e outra")
+    const id = children.props.id ?? generated;
     const hintId = hint ? `${id}-hint` : undefined;
     const required = Boolean(children.props.required);
     return (

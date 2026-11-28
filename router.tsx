@@ -21,6 +21,7 @@ const AboutPageWrapper = React.lazy(() => import('./pages/About').then(m => ({ d
 const HistoryPage = React.lazy(() => import('./pages/History').then(m => ({ default: m.HistoryPage })));
 const TeamPage = React.lazy(() => import('./pages/Team').then(m => ({ default: m.TeamPage })));
 const EventsPage = React.lazy(() => import('./pages/Events').then(m => ({ default: m.EventsPage })));
+const TournamentPage = React.lazy(() => import('./pages/Tournament').then(m => ({ default: m.TournamentPage })));
 const PrivacyPage = React.lazy(() => import('./pages/Privacy').then(m => ({ default: m.PrivacyPage })));
 const HelpPage = React.lazy(() => import('./pages/Help').then(m => ({ default: m.HelpPage })));
 const BlogPageWrapper = React.lazy(() => import('./pages/Blog').then(m => ({ default: m.BlogPageWrapper })));
@@ -72,6 +73,7 @@ export const router = createBrowserRouter([
           { path: 'team', element: <PageErrorBoundary>{suspended(<TeamPage />)}</PageErrorBoundary> },
           { path: 'events', element: <PageErrorBoundary>{suspended(<EventsPage />)}</PageErrorBoundary> },
           { path: 'events/:slug', element: <PageErrorBoundary>{suspended(<EventsPage />)}</PageErrorBoundary> },
+          { path: 'events/:slug/torneio', element: <PageErrorBoundary>{suspended(<TournamentPage />)}</PageErrorBoundary> },
           { path: 'blog', element: <PageErrorBoundary>{suspended(<BlogPageWrapper />)}</PageErrorBoundary> },
           { path: 'blog/:slug', element: <PageErrorBoundary>{suspended(<PostDetailsPageWrapper />)}</PageErrorBoundary> },
           { path: 'gallery', element: <PageErrorBoundary>{suspended(<GalleryPageWrapper />)}</PageErrorBoundary> },

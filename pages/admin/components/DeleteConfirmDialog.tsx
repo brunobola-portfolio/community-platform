@@ -21,7 +21,9 @@ export interface DeleteConfirmDialogProps {
  */
 const CASCADE_NOTES: Record<string, string> = {
     album: 'As fotografias do álbum são apagadas do armazenamento e desaparecem da galeria pública.',
-    event: 'As inscrições associadas a este evento são apagadas com ele.',
+    event: 'As inscrições e o torneio (equipas e resultados) associados a este evento são apagados com ele.',
+    tournament: 'As equipas, o sorteio e os resultados são apagados. O evento e as inscrições ficam.',
+    team: 'A equipa sai do torneio. A inscrição no site, se existir, não é apagada.',
     category: 'Os eventos e notícias desta categoria passam a ficar sem categoria.',
     member: 'O membro deixa de aparecer na página Equipa.',
     tier: 'Os parceiros neste nível mantêm-se, mas o nível deixa de estar disponível no formulário.',

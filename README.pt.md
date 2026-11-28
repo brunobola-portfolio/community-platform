@@ -115,7 +115,7 @@ real.
 | **História** | Timeline vertical editável (milestones geridos no admin), galeria de fotos históricas, sócios fundadores |
 | **Sobre** | Geo-assistente IA, mapa interativo, pilares de valores, formulário de contacto |
 | **Equipa** | Corpos sociais por tabs, fotos, hierarquia |
-| **Eventos** | Página própria por evento com o cartaz inteiro; inscrição **sem conta**, por pessoa ou **por equipa**, com lugares, preço, prazo e perguntas do evento; confirmação **por email**; partilha no WhatsApp/Facebook com o cartaz na pré-visualização; export de calendário (Google + ICS) |
+| **Eventos** | Página própria por evento com o cartaz inteiro; inscrição **sem conta**, por pessoa ou **por equipa**, com lugares, preço, prazo e perguntas do evento; confirmação **por email**; partilha no WhatsApp/Facebook com o cartaz na pré-visualização; export de calendário (Google + ICS); **página do torneio ao vivo** (classificação, jornadas, quadro, pódio) com modo ecrã para o televisor do pavilhão |
 | **Blog** | Artigo destaque, filtros por categoria com contagem, pesquisa |
 | **Post** | Leitura imersiva, TTS "Ouvir Artigo", tags, bio do autor, recomendados |
 | **Galeria** | Álbuns com lightbox, navegação por setas/teclado |
@@ -130,14 +130,19 @@ real.
 - TTS em português (Gemini TTS); guardrails, persona e modelos configuráveis pelo admin
 - **Identidade dinâmica**: o assistente apresenta-se com o nome do site vindo das settings
 
-### Painel de administração — 19 separadores, com os nomes que uma direção usa
+### Painel de administração — 20 separadores, com os nomes que uma direção usa
 
 Todas as listas têm pesquisa (`/`), filtros com contagens ao vivo, ordenação e contador de resultados.
 
 Início (o que está por tratar) · Página inicial · Eventos (editor visual, cartaz otimizado no
 browser, inscrições por pessoa ou por equipa, prazo, torneios) · **Inscrições** (confirmar todas
 as pendentes de uma vez, acrescentar quem ligou, abrir ou fechar inscrições, lista para a porta
-pronta a imprimir, Excel com as equipas e as perguntas do evento, copiar emails) · Notícias ·
+pronta a imprimir, Excel com as equipas e as perguntas do evento, copiar emails, corrigir uma
+inscrição) · **Torneios** (Sueca, futsal, chinquilho, petanca, snooker, matraquilhos ou outro:
+liga, grupos e eliminatórias ou eliminatória direta; equipas a partir das inscrições confirmadas
+num clique, pagamentos, sorteio com mesas e folgas, resultados mesa a mesa — na Sueca a outra
+dupla completa-se até 600 —, adiamentos, desistências, desempates, folhas das jornadas para
+imprimir e classificação ao vivo) · Notícias ·
 Membros · Parceiros · Galeria (upload múltiplo por arrastar, legendas, ordenação, capa, apagar
 em lote) · História · Mensagens recebidas (responder por email) · Sócios & Quotas · Documentos ·
 Avisos aos sócios · Categorias · Níveis de Parceria · Acessos (contas e tipos, palavras-passe
@@ -181,6 +186,11 @@ certo), um botão **Como funciona** em cada separador que abre os guias dessa se
 página pública `/ajuda` para sócios e visitantes (inscrever-se num evento, área de sócio,
 quotas, palavra-passe). Os guias são dados tipados em `content/help/` e nomeiam a associação a
 partir das definições.
+
+Os mesmos guias alimentam **manuais para imprimir** (`npm run manual`): documentos A4 com capa,
+índice, capítulos, listas de verificação e cartão de bolso, com a marca de cada instância
+(logótipo, cores, letra). O primeiro é o manual de torneios, do evento ao pódio — ver
+[docs/MANUALS.md](docs/MANUALS.md).
 
 ### Media Studio
 
@@ -295,8 +305,10 @@ dígito) e entras no `/admin`.
 | `npm run type-check` | Verificação TypeScript |
 | `npm run lint` | ESLint (zero warnings) |
 | `npm run preview` | Preview do build local |
+| `npm test` | Vitest: a lógica pura e subtil (rate limit, CSP, sorteios e classificações, manuais) |
+| `npm run manual` | Manuais para imprimir com a marca de uma instância ([docs/MANUALS.md](docs/MANUALS.md)) |
 
-Não existe suite de testes; `type-check` + `lint` + `build` são os gates de verificação.
+`type-check` + `lint` + `test` (+ `build`) são os gates de verificação.
 
 ## Assistente IA
 

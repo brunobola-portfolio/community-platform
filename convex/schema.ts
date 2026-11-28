@@ -459,6 +459,68 @@ export default defineSchema({
     .index("by_url", ["url"])
     .index("by_refs_created", ["refs", "createdAt"]),
 
+  // Tournament run on top of an event: rules, teams and matches (convex/tournaments*.ts)
+  tournaments: defineTable({
+    eventId: v.id("events"),
+    preset: v.string(),
+    format: v.union(v.literal("league"), v.literal("groups"), v.literal("knockout")),
+    legs: v.number(), // 1 = single round robin, 2 = home and away
+    teamSize: v.number(),
+    scoreLabel: v.string(),
+    gamesPerMatch: v.optional(v.number()), // Sueca: games per match; the fixed total is games x 120
+    scoring: v.object({
+      fixedTotal: v.optional(v.number()),
+      rankBy: v.union(v.literal("scored"), v.literal("points")),
+      winPoints: v.number(),
+      drawPoints: v.number(),
+      lossPoints: v.number(),
+      allowDraws: v.boolean(),
+    }),
+    groupCount: v.optional(v.number()),
+    qualifiersPerGroup: v.optional(v.number()),
+    thirdPlace: v.boolean(),
+    tables: v.optional(v.number()), // tables, courts or pitches at the venue
+    feePerPlayer: v.optional(v.number()),
+    status: v.union(v.literal("setup"), v.literal("running"), v.literal("finished")),
+    publicResults: v.boolean(),
+    showPlayers: v.boolean(),
+    notes: v.optional(v.string()),
+    updatedAt: v.number(),
+  }).index("by_event", ["eventId"]),
+
+  tournamentTeams: defineTable({
+    tournamentId: v.id("tournaments"),
+    code: v.string(), // A, B, ... printed on the round sheets
+    name: v.string(),
+    players: v.array(v.string()),
+    registrationId: v.optional(v.id("registrations")),
+    phone: v.optional(v.string()),
+    paid: v.boolean(),
+    seed: v.optional(v.number()),
+    group: v.optional(v.string()),
+    withdrawn: v.optional(v.boolean()),
+    createdAt: v.number(),
+  })
+    .index("by_tournament", ["tournamentId"])
+    .index("by_registration", ["registrationId"]),
+
+  tournamentMatches: defineTable({
+    tournamentId: v.id("tournaments"),
+    stage: v.union(v.literal("league"), v.literal("group"), v.literal("knockout")),
+    round: v.number(),
+    group: v.optional(v.string()),
+    slot: v.number(), // order inside the round; knockout: bracket position
+    table: v.optional(v.number()),
+    teamA: v.optional(v.id("tournamentTeams")),
+    teamB: v.optional(v.id("tournamentTeams")),
+    scoreA: v.optional(v.number()),
+    scoreB: v.optional(v.number()),
+    winner: v.optional(v.id("tournamentTeams")), // set for knockout; a level match names who goes through
+    status: v.union(v.literal("scheduled"), v.literal("played"), v.literal("postponed"), v.literal("void"), v.literal("bye")),
+    thirdPlace: v.optional(v.boolean()),
+    updatedAt: v.number(),
+  }).index("by_tournament", ["tournamentId", "stage", "round"]),
+
   // Newest platform release seen on GitHub (convex/platform.ts), one row, refreshed by a cron
   platformRelease: defineTable({
     version: v.string(),

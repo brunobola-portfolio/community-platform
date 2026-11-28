@@ -114,7 +114,7 @@ in production for a real community first.
 | **History** | Editable vertical timeline (admin-managed milestones), historical photo gallery, founding members |
 | **About** | AI geo-assistant, interactive map, values pillars, contact form |
 | **Team** | Governing bodies by tabs, photos, hierarchy |
-| **Events** | A page per event with its full poster; registration **without an account**, per person or **per team**, with places, price, deadline and the event's own questions; confirmation **by email**; WhatsApp/Facebook sharing with the poster in the preview; calendar export (Google + ICS) |
+| **Events** | A page per event with its full poster; registration **without an account**, per person or **per team**, with places, price, deadline and the event's own questions; confirmation **by email**; WhatsApp/Facebook sharing with the poster in the preview; calendar export (Google + ICS); a **live tournament page** (table, rounds, bracket, podium) with a big-screen mode for the venue TV |
 | **Blog** | Featured article, category filters with counts, search |
 | **Post** | Immersive reading, "Listen to article" TTS, tags, author bio, recommendations |
 | **Gallery** | Albums with lightbox, arrow/keyboard navigation |
@@ -129,14 +129,19 @@ in production for a real community first.
 - Portuguese TTS (Gemini TTS); guardrails, persona and models configurable by the admin
 - **Identity is dynamic**: the assistant introduces itself with the site name from settings
 
-### Admin panel — 19 management tabs, named the way a board speaks
+### Admin panel — 20 management tabs, named the way a board speaks
 
 Every list has search (`/`), filter chips with live counts, sort and a result counter.
 
 Início (what needs attention) · Página inicial · Eventos (visual editor, poster optimised in the
 browser, registrations per person or team, deadline, tournaments) · **Inscrições** (confirm all
 pending at once, add phone-ins, open or close registrations, a list for the door to print, Excel
-export with the teams and the event's own questions, copy every email) · Notícias · Membros ·
+export with the teams and the event's own questions, copy every email, correct a registration) ·
+**Torneios** (Sueca, futsal, chinquilho, petanca, snooker, matraquilhos or any game: league,
+groups and knockout, or straight knockout; teams from confirmed registrations in one click,
+payments, a fair draw with tables and byes, results typed table by table — Sueca fills the other
+side up to 600 — postponements, withdrawals, tie-breaks, round sheets to print and a live table)
+· Notícias · Membros ·
 Parceiros · Galeria (drag-and-drop multi-upload, captions, ordering, cover pick, bulk delete) ·
 História · Mensagens recebidas (reply by email) · Sócios & Quotas · Documentos · Avisos aos
 sócios · Categorias · Níveis de Parceria · Acessos (accounts and roles, temporary passwords) ·
@@ -178,6 +183,11 @@ aqui", screenshots and short silent videos, an "Ir para" button that opens the r
 **Como funciona** button on every tab that opens its guides in a dialog, and a public `/ajuda`
 page for members and visitors (registering for an event, member area, dues, password). Guides
 are typed data in `content/help/` and name the association from the settings.
+
+The same guides feed **printable manuals** (`npm run manual`): A4 documents with cover,
+contents, chapters, checklists and a pocket card, rendered with each instance's brand (logo,
+colours, fonts). The first one is the tournament manual, from the event to the podium — see
+[docs/MANUALS.md](docs/MANUALS.md).
 
 ### Media Studio
 
@@ -335,8 +345,10 @@ lowercase letter and a digit) and you land in `/admin`.
 | `npm run type-check` | TypeScript check |
 | `npm run lint` | ESLint (zero warnings) |
 | `npm run preview` | Preview the local build |
+| `npm test` | Vitest: the subtle pure logic (rate limit, CSP, tournament draws and tables, manuals) |
+| `npm run manual` | Printable manuals with an instance's brand ([docs/MANUALS.md](docs/MANUALS.md)) |
 
-There is no test suite; `type-check` + `lint` + `build` are the verification gates.
+`type-check` + `lint` + `test` (+ `build`) are the verification gates.
 
 ## AI Assistant
 

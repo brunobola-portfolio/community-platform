@@ -25,6 +25,7 @@ import { DeleteConfirmDialog } from './admin/components/DeleteConfirmDialog';
 import type { DeleteConfirmState } from './admin/components/DeleteConfirmDialog';
 import { RegistrationModal } from './admin/components/RegistrationModal';
 import { RegistrationsTab } from './admin/tabs/RegistrationsTab';
+import { TournamentsTab } from './admin/tournaments/TournamentsTab';
 import { AdminDashboard } from './admin/AdminDashboard';
 import { AdminSettingsTab } from './admin/AdminSettingsTab';
 import { AdminAITab } from './admin/AdminAITab';
@@ -140,6 +141,7 @@ export const AdminPage: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
     const [viewRegistration, setViewRegistration] = useState<Registration | null>(null);
     // Set when Eventos sends the board to one event's registrations
     const [registrationsEventId, setRegistrationsEventId] = useState<string | undefined>();
+    const [tournamentEventId, setTournamentEventId] = useState<string | undefined>();
     const [studioKind, setStudioKind] = useState<'event' | 'post' | null>(null);
 
     useEffect(() => { setSettingsForm(settings); }, [settings]);
@@ -458,7 +460,8 @@ export const AdminPage: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
                     {activeTab === 'email' && <AdminEmailTab adminEmail={me?.email ?? undefined} notify={notify} />}
                     {activeTab === 'access' && <AdminAccessTab siteName={settings.siteName} notify={notify} />}
                     {activeTab === 'homepage' && <HomepageTab actionAreas={actionAreas} stats={stats} {...handlers} onNewStat={() => openModalFor('stat')} />}
-                    {activeTab === 'events' && <EventsTab events={events} registrations={registrations} onOpenRegistrations={id => { setRegistrationsEventId(id); setActiveTab('registrations'); }} {...handlers} />}
+                    {activeTab === 'events' && <EventsTab events={events} registrations={registrations} onOpenRegistrations={id => { setRegistrationsEventId(id); setActiveTab('registrations'); }} onOpenTournament={id => { setTournamentEventId(id); setActiveTab('tournaments'); }} {...handlers} />}
+                    {activeTab === 'tournaments' && <TournamentsTab key={tournamentEventId} initialEventId={tournamentEventId} events={events} notify={notify} onOpenRegistrations={id => { setRegistrationsEventId(id); setActiveTab('registrations'); }} onNewEvent={() => { setActiveTab('events'); openModalFor('event'); }} />}
                     {activeTab === 'registrations' && <RegistrationsTab key={registrationsEventId} initialEventId={registrationsEventId} events={events} registrations={registrations} onView={setViewRegistration} onSetStatus={(id, status) => updateRegistrationStatus(id, status)} onBulkStatus={bulkUpdateRegistrationStatus} onRemove={removeRegistration} notify={notify} />}
                     {activeTab === 'news' && <NewsTab posts={posts} {...handlers} />}
                     {activeTab === 'members' && <MembersTab members={members} {...handlers} />}

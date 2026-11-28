@@ -11,6 +11,7 @@ export type HelpAudience = 'direcao' | 'socio';
 export type HelpCategoryId =
     | 'comecar'
     | 'eventos'
+    | 'torneios'
     | 'noticias'
     | 'ia'
     | 'equipa'
@@ -29,7 +30,7 @@ export type HelpCategoryId =
 /** Icon keys resolved to lucide icons by the UI, so the content stays free of React. */
 export type HelpIconKey =
     | 'rocket' | 'calendar' | 'newspaper' | 'sparkles' | 'users' | 'image' | 'wallet'
-    | 'key' | 'palette' | 'bot' | 'shield' | 'ticket' | 'id-card' | 'user' | 'life-buoy' | 'mail';
+    | 'key' | 'palette' | 'bot' | 'shield' | 'ticket' | 'id-card' | 'user' | 'life-buoy' | 'mail' | 'trophy';
 
 export interface HelpCategory {
     id: HelpCategoryId;

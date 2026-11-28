@@ -16,7 +16,8 @@ npm run dev          # Frontend em http://localhost:3000 (deteta porta ocupada e
 npm run dev:kill     # Igual, mas mata logo o processo que estiver na porta
 npx convex dev       # Backend Convex (terminal separado) — regenera convex/_generated
 npm run dist         # build + validação + community-platform-dist.zip pronto para o servidor
-npm test             # Vitest (lógica pura: rate limit, excertos, CSP, release)
+npm test             # Vitest (lógica pura: rate limit, excertos, CSP, release, torneios, manuais)
+npm run manual       # Manuais A4 com a marca de uma instância (docs/MANUALS.md)
 ```
 
 - **Testes: só lógica pura e subtil** (`npm test`, Vitest, em `tests/`). Cobrem o token
@@ -112,6 +113,20 @@ npm test             # Vitest (lógica pura: rate limit, excertos, CSP, release)
   sócios, convidados e a Direção (`addByAdmin`: confirmada, email opcional, ignora fecho/prazo mas
   não a lotação). Equipas (`teamSize` ≥ 2) contam como uma vaga; prazo em `registrationDeadline`.
   O cliente decide botões com `utils/registrationState.ts`, que espelha `closedReason`.
+- **Torneios vivem por cima de um evento** (`tournaments`, `tournamentTeams`, `tournamentMatches`;
+  um por evento). Regras, sorteio, quadro e classificação são lógica pura em
+  `convex/lib/tournament/` (`rules`, `schedule`, `bracket`, `standings`), partilhada pelo servidor,
+  pelo backoffice (`pages/admin/tournaments/`), pela página pública `/events/:slug/torneio`
+  (`pages/Tournament.tsx`, modo `?ecra=1`) e pelas impressões (`utils/tournamentPrint.ts`); as
+  derivações de vista estão em `utils/tournamentView.ts`. A Sueca da ARCVA ordena pelo total de
+  pontos e cada encontro soma jogos × 120 (`fixedTotal`). Formato e pontuação só mudam antes do
+  sorteio; `generate` só corre com o calendário vazio e `reset` exige `discardResults` se houver
+  resultados. Corrigir no quadro recusa-se se a ronda seguinte já tiver resultado (`propagate`).
+  As equipas importam-se das inscrições confirmadas (`registrationId`); `registrationEdits`
+  corrige uma inscrição e a equipa ligada. O público só vê nomes de jogadores com `showPlayers`.
+- **Manuais impressos são dados**: `content/manuals/` junta guias de `content/help/` por id com
+  capítulos próprios; `npm run manual -- <id> --brand <json> --shots <pasta>` gera HTML A4 com a
+  marca da instância (`brand/manual.json` no repositório da instância). Ver `docs/MANUALS.md`.
 - **Datas de eventos** guardam-se sem fuso (hora da sede). No servidor lêem-se com
   `parseEventDate` (`convex/lib/time.ts`, `Europe/Lisbon`); no cliente, "próximo/realizado"
   vem só de `utils/eventTime.ts`. Nunca `new Date(event.date)` para decidir prazos no servidor.
@@ -235,4 +250,5 @@ npm test             # Vitest (lógica pura: rate limit, excertos, CSP, release)
 - [docs/WHITE-LABEL.md](docs/WHITE-LABEL.md) — checklist para lançar uma nova associação
 - [docs/INSTANCE-REPO.md](docs/INSTANCE-REPO.md) — lançar e operar uma instância (repo privado + deploy automático)
 - [docs/DESIGN-SYSTEM.md](docs/DESIGN-SYSTEM.md) — tokens, tipografia, padrões de UI
+- [docs/MANUALS.md](docs/MANUALS.md) — gerar manuais impressos e acrescentar novos
 - [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [CHANGELOG.md](CHANGELOG.md)

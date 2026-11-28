@@ -18,6 +18,12 @@ export async function cascadeDeleteEvent(ctx: MutationCtx, eventId: Id<"events">
     await ctx.db.delete(reg._id);
   }
 
+  const tournament = await ctx.db
+    .query("tournaments")
+    .withIndex("by_event", (q) => q.eq("eventId", eventId))
+    .first();
+  if (tournament) await cascadeDeleteTournament(ctx, tournament._id);
+
   // Clean up storage
   await releaseUrl(ctx, event.externalImage);
   if (event.image) {
@@ -25,6 +31,21 @@ export async function cascadeDeleteEvent(ctx: MutationCtx, eventId: Id<"events">
   }
 
   await ctx.db.delete(eventId);
+}
+
+/** Delete a tournament with its teams and matches; the event and its registrations stay. */
+export async function cascadeDeleteTournament(ctx: MutationCtx, tournamentId: Id<"tournaments">) {
+  const matches = await ctx.db
+    .query("tournamentMatches")
+    .withIndex("by_tournament", (q) => q.eq("tournamentId", tournamentId))
+    .collect();
+  for (const match of matches) await ctx.db.delete(match._id);
+  const teams = await ctx.db
+    .query("tournamentTeams")
+    .withIndex("by_tournament", (q) => q.eq("tournamentId", tournamentId))
+    .collect();
+  for (const team of teams) await ctx.db.delete(team._id);
+  await ctx.db.delete(tournamentId);
 }
 
 /**

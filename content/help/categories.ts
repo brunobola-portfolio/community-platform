@@ -4,6 +4,7 @@ import type { HelpCategory } from './types';
 export const HELP_CATEGORIES: HelpCategory[] = [
     { id: 'comecar', title: 'Começar', description: 'Primeiro acesso, palavra-passe e uma volta pelo painel.', icon: 'rocket', audience: 'direcao' },
     { id: 'eventos', title: 'Eventos e inscrições', description: 'Publicar a agenda, receber inscrições e levar a lista para a porta.', icon: 'calendar', audience: 'direcao' },
+    { id: 'torneios', title: 'Torneios', description: 'Equipas, sorteio, resultados no dia, classificação ao vivo e pódio.', icon: 'trophy', audience: 'direcao' },
     { id: 'noticias', title: 'Notícias', description: 'Escrever, ilustrar e publicar notícias no site.', icon: 'newspaper', audience: 'direcao' },
     { id: 'ia', title: 'Criar com IA', description: 'Rascunhos e cartazes feitos a partir de duas linhas de texto.', icon: 'sparkles', audience: 'direcao' },
     { id: 'equipa', title: 'Equipa e parceiros', description: 'Corpos sociais, parceiros, níveis de parceria e mensagens recebidas.', icon: 'users', audience: 'direcao' },

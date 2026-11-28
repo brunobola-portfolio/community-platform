@@ -72,6 +72,7 @@ export const EVENT_TUTORIALS: HelpTutorial[] = [
             { text: 'Carregue em **Confirmar pendentes** para confirmar todas de uma vez.', tip: 'Também pode usar **Confirmar** ou **Cancelar** em cada linha. Com o **Email** ligado, cada pessoa recebe a confirmação ou o cancelamento por email.' },
             { text: 'Alguém desistiu? Carregue em **Cancelar** nessa linha.', why: 'Cancelar liberta o lugar. Se for engano, **Reativar** volta a pôr a inscrição.' },
             { text: 'Alguém se inscreveu por telefone ou no bar? Carregue em **Adicionar** e escreva o nome.', why: 'Fica logo confirmada e conta para os lugares: o site, a lista e o Excel são uma só lista. O email é opcional.' },
+            { text: 'Um nome ou contacto errado? Carregue no lápis da linha e corrija.', tip: 'Numa inscrição já levada para um torneio, a equipa fica corrigida também.' },
             { text: 'Para parar de receber inscrições, carregue em **Fechar inscrições**.', tip: 'Em **Eventos**, a coluna **Inscrições** mostra quantas há e leva diretamente a este separador.' },
             { text: 'No dia, carregue em **Lista para a porta** e imprima.', why: 'A lista vem por ordem alfabética e sem as inscrições canceladas.' },
             { text: 'Para guardar ou partilhar com a equipa, carregue em **Exportar (Excel)**.', tip: 'O ficheiro abre no Excel ou no Google Sheets e leva as respostas às perguntas extra.' },

@@ -10,6 +10,7 @@ export type Tab =
     | 'homepage'
     | 'events'
     | 'registrations'
+    | 'tournaments'
     | 'news'
     | 'members'
     | 'sponsors'

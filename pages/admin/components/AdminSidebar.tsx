@@ -3,7 +3,7 @@ import React from 'react';
 import {
     LogOut, LayoutDashboard, Calendar, FileText, Users, Image as ImageIcon,
     Settings as SettingsIcon, Handshake, Bell, Layers, Award, ChevronRight,
-    Shield, FileBox, PenTool, Bot, Inbox, Landmark, Wallet, X, ClipboardCheck, KeyRound, LifeBuoy, Mail } from 'lucide-react';
+    Shield, FileBox, PenTool, Bot, Inbox, Landmark, Wallet, X, ClipboardCheck, KeyRound, LifeBuoy, Mail, Trophy } from 'lucide-react';
 import { ChangePasswordModal } from '../../../components/ChangePasswordModal';
 import { Button, cn } from '../../../components/ui/UIComponents';
 import type { Tab } from '../types';
@@ -101,6 +101,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ activeTab, mobileMen
                 <div className="space-y-1">
                     <SidebarItem id="events" icon={Calendar} label="Eventos" activeTab={activeTab} onSelect={onTabSelect} />
                     <SidebarItem id="registrations" icon={ClipboardCheck} label="Inscrições" activeTab={activeTab} onSelect={onTabSelect} badge={pendingRegistrations} />
+                    <SidebarItem id="tournaments" icon={Trophy} label="Torneios" activeTab={activeTab} onSelect={onTabSelect} />
                     <SidebarItem id="news" icon={FileText} label="Notícias" activeTab={activeTab} onSelect={onTabSelect} />
                     <SidebarItem id="members" icon={Users} label="Membros" activeTab={activeTab} onSelect={onTabSelect} />
                     <SidebarItem id="sponsors" icon={Handshake} label="Parceiros" activeTab={activeTab} onSelect={onTabSelect} />

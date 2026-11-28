@@ -6,6 +6,64 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.23.0] - 2026-11-28
+
+Tournaments run from the backoffice, from the draw to the podium, and printable manuals with each
+association's brand.
+
+### Added
+
+- **Torneios tab.** A tournament sits on top of an event: pick the game (Sueca, Sueca by wins,
+  futsal, chinquilho, petanca, snooker, matraquilhos or another) and the format and scoring come
+  with it — league (one or two legs), groups and knockout, or straight knockout, with an optional
+  3rd place match. A header says the next step at every moment
+- **Teams and payments.** Confirmed registrations become teams in one click (running it again
+  adds nobody twice); people who sign up at the bar are added by hand. Each team gets a letter
+  for the printed sheets; "Pagou" ticks payments and the totals say what should be in the box.
+  Teams missing a player are flagged
+- **Draw.** A preview of rounds, matches and tables before confirming; random or by seeds. Odd
+  counts give every team one rest; groups are dealt in a snake; knockout byes go to the top seeds
+  and group winners never meet a runner-up of their own group in the first knockout round
+- **Results on the day.** Typed table by table on a phone or a computer; Enter saves and jumps to
+  the next table. With Sueca's fixed total (games × 120) the other side fills itself. Impossible
+  scores are refused with the reason. Correct, take back, postpone and resume matches; withdraw
+  a team (its remaining matches are void) and bring it back; level knockout matches ask who won
+  the tie-break; a bracket correction is refused while a later round already has a result
+- **Table and tie-breaks.** Traditional Sueca ranks by total points (then wins, difference,
+  head-to-head); other games by 3/1/0 (configurable). Teams level on everything share the place
+- **Live tournament page** at `/events/<event>/torneio`: table, rounds, bracket and podium,
+  refreshed by itself; `?ecra=1` is a big-type screen for the venue TV that cycles on its own.
+  The agenda links to it after the draw. Player names stay off the site unless the board turns
+  them on
+- **Printouts** with the association's logo and colour: one sheet per round with tables and score
+  boxes, the table, and the team list with payments
+- **Correct a registration** (pencil on each row in Inscrições): names, partner, phone, email; a
+  team already in a tournament follows
+- **Printable manuals** (`npm run manual`): A4 documents built from the help center guides plus
+  their own chapters, tables, checklists and a pocket card, rendered with an instance's brand
+  file (`brand/manual.json`) and screenshots. First manual: tournaments, from the event to the
+  podium. See `docs/MANUALS.md`
+- Eight help guides for tournaments in a new "Torneios" category
+
+### Fixed
+
+- "Guardar e outra" in the backoffice put the cursor nowhere: the field wrapper replaced the
+  input's id that the window focuses
+- On an event's own page the menu highlighted "Início" instead of "Eventos"
+
+### Verified
+
+- A whole Sueca tournament run end to end in the browser on a development deployment: event
+  created and published, a guest registration from a phone, nine registrations written down by
+  the board, teams imported, payments, a draw of 9 rounds and 45 results typed at the keyboard,
+  postponement, correction, take-back, a 300–300 draw, a withdrawal and its return, the live
+  page on a phone in both themes, the venue screen at 1920×1080, the podium and the printouts
+- Groups and knockout (futsal, 8 teams, a level semi-final decided by tie-break) and straight
+  knockout (snooker, 5 players with byes and a walkover in the semi-final)
+- An independent code review of the whole change; its ten findings (3rd place with three
+  teams, a withdrawal in a semi-final, finishing a group stage before the final stage, players'
+  first names on the public page before the draw, among others) are fixed and covered
+
 ## [2.22.0] - 2026-10-18
 
 Tailwind CSS 4, with the sites looking the same.

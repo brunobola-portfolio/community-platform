@@ -71,9 +71,10 @@ interface EventsTabProps extends EntityHandlers {
     events: AdminEvent[];
     registrations?: Registration[];
     onOpenRegistrations?: (eventId: string) => void;
+    onOpenTournament?: (eventId: string) => void;
 }
 
-export const EventsTab: React.FC<EventsTabProps> = ({ events, registrations = [], onOpenRegistrations, ...h }) => {
+export const EventsTab: React.FC<EventsTabProps> = ({ events, registrations = [], onOpenRegistrations, onOpenTournament, ...h }) => {
     const tallies = useMemo(() => {
         const map = new Map<string, RegistrationTally>();
         for (const r of registrations) {
@@ -116,7 +117,11 @@ export const EventsTab: React.FC<EventsTabProps> = ({ events, registrations = []
             {
                 header: 'Tipo',
                 cell: e => (e.isTournament
-                    ? <Badge className="border-amber-500/20 bg-amber-500/10 text-amber-400">Torneio{e.entryPrice ? ` · ${e.entryPrice}€` : ''}</Badge>
+                    ? (
+                        <button type="button" onClick={ev => { ev.stopPropagation(); onOpenTournament?.(e.id); }} aria-label={`Gerir o torneio ${e.title}`} className="rounded-full focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500">
+                            <Badge className="border-amber-500/20 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20">Torneio{e.entryPrice ? ` · ${e.entryPrice}€` : ''} · gerir</Badge>
+                        </button>
+                    )
                     : <Badge>{e.category}</Badge>),
             },
         ]}

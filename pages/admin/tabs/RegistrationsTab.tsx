@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useQuery } from 'convex/react';
 import { api } from '../../../convex/_generated/api';
-import { Check, ClipboardCheck, UserX, X } from 'lucide-react';
+import { Check, ClipboardCheck, Pencil, UserX, X } from 'lucide-react';
 import { Badge, Button } from '../../../components/ui/UIComponents';
 import { EntityList } from '../components/EntityList';
 import { DeleteConfirmDialog } from '../components/DeleteConfirmDialog';
@@ -76,6 +76,7 @@ export const RegistrationsTab: React.FC<RegistrationsTabProps> = ({ events, regi
     const [busy, setBusy] = useState(false);
     const [toRemove, setToRemove] = useState<Row | null>(null);
     const [adding, setAdding] = useState(false);
+    const [editing, setEditing] = useState<Row | null>(null);
     const emailStatus = useQuery(api.email.publicStatus);
     // Said in the toast, so the board knows whether it still has to phone anyone
     const mailed = emailStatus?.participantsNotified ? ' Foi enviado um email.' : '';
@@ -174,6 +175,9 @@ export const RegistrationsTab: React.FC<RegistrationsTabProps> = ({ events, regi
                 ]}
                 extraActions={r => (
                     <>
+                        <Button size="sm" variant="ghost" aria-label={`Corrigir a inscrição de ${r.name}`} title="Corrigir dados" disabled={busy} onClick={() => setEditing(r)}>
+                            <Pencil size={16} />
+                        </Button>
                         {/* Words, not icons: cancel sat next to delete and the two were easy to confuse */}
                         {r.status !== 'confirmed' && (
                             <Button size="sm" variant="ghost" aria-label={`Confirmar a inscrição de ${r.name}`} disabled={busy} className="text-emerald-400 hover:text-emerald-300" onClick={() => void run(() => onSetStatus(r.id, 'confirmed'), `Inscrição confirmada.${r.email ? mailed : ''}`)}>
@@ -198,6 +202,9 @@ export const RegistrationsTab: React.FC<RegistrationsTabProps> = ({ events, regi
             />
 
             {adding && event && <AddRegistrationModal event={event} onClose={() => setAdding(false)} notify={notify} />}
+            {editing && events.find(e => e.id === editing.eventId) && (
+                <AddRegistrationModal event={events.find(e => e.id === editing.eventId) as Event} registration={editing} onClose={() => setEditing(null)} notify={notify} />
+            )}
 
             {toRemove && (
                 <DeleteConfirmDialog

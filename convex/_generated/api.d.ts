@@ -63,6 +63,12 @@ import type * as lib_shareHtml from "../lib/shareHtml.js";
 import type * as lib_text from "../lib/text.js";
 import type * as lib_time from "../lib/time.js";
 import type * as lib_tokenBucket from "../lib/tokenBucket.js";
+import type * as lib_tournament_bracket from "../lib/tournament/bracket.js";
+import type * as lib_tournament_rules from "../lib/tournament/rules.js";
+import type * as lib_tournament_schedule from "../lib/tournament/schedule.js";
+import type * as lib_tournament_standings from "../lib/tournament/standings.js";
+import type * as lib_tournament_store from "../lib/tournament/store.js";
+import type * as lib_tournament_teamNames from "../lib/tournament/teamNames.js";
 import type * as lib_uploads from "../lib/uploads.js";
 import type * as lib_validation from "../lib/validation.js";
 import type * as maintenance from "../maintenance.js";
@@ -73,6 +79,7 @@ import type * as mockData from "../mockData.js";
 import type * as notifications from "../notifications.js";
 import type * as platform from "../platform.js";
 import type * as posts from "../posts.js";
+import type * as registrationEdits from "../registrationEdits.js";
 import type * as registrations from "../registrations.js";
 import type * as seed from "../seed.js";
 import type * as seedHelpers from "../seedHelpers.js";
@@ -83,6 +90,10 @@ import type * as sponsorTiers from "../sponsorTiers.js";
 import type * as sponsors from "../sponsors.js";
 import type * as sponsorshipRequests from "../sponsorshipRequests.js";
 import type * as stats from "../stats.js";
+import type * as tournamentMatches from "../tournamentMatches.js";
+import type * as tournamentPublic from "../tournamentPublic.js";
+import type * as tournamentTeams from "../tournamentTeams.js";
+import type * as tournaments from "../tournaments.js";
 import type * as users from "../users.js";
 
 import type {
@@ -147,6 +158,12 @@ declare const fullApi: ApiFromModules<{
   "lib/text": typeof lib_text;
   "lib/time": typeof lib_time;
   "lib/tokenBucket": typeof lib_tokenBucket;
+  "lib/tournament/bracket": typeof lib_tournament_bracket;
+  "lib/tournament/rules": typeof lib_tournament_rules;
+  "lib/tournament/schedule": typeof lib_tournament_schedule;
+  "lib/tournament/standings": typeof lib_tournament_standings;
+  "lib/tournament/store": typeof lib_tournament_store;
+  "lib/tournament/teamNames": typeof lib_tournament_teamNames;
   "lib/uploads": typeof lib_uploads;
   "lib/validation": typeof lib_validation;
   maintenance: typeof maintenance;
@@ -157,6 +174,7 @@ declare const fullApi: ApiFromModules<{
   notifications: typeof notifications;
   platform: typeof platform;
   posts: typeof posts;
+  registrationEdits: typeof registrationEdits;
   registrations: typeof registrations;
   seed: typeof seed;
   seedHelpers: typeof seedHelpers;
@@ -167,6 +185,10 @@ declare const fullApi: ApiFromModules<{
   sponsors: typeof sponsors;
   sponsorshipRequests: typeof sponsorshipRequests;
   stats: typeof stats;
+  tournamentMatches: typeof tournamentMatches;
+  tournamentPublic: typeof tournamentPublic;
+  tournamentTeams: typeof tournamentTeams;
+  tournaments: typeof tournaments;
   users: typeof users;
 }>;
 

@@ -237,7 +237,7 @@ function deriveCurrentPage(pathname: string): string {
   if (pathname === '/about') return PAGES.ABOUT;
   if (pathname === '/history') return 'history';
   if (pathname === '/team') return 'team';
-  if (pathname === '/events') return PAGES.EVENTS;
+  if (pathname === '/events' || pathname.startsWith('/events/')) return PAGES.EVENTS;
   if (pathname === '/blog') return PAGES.BLOG;
   if (pathname.startsWith('/blog/')) return PAGES.BLOG;
   if (pathname === '/gallery') return PAGES.GALLERY;

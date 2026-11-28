@@ -1,0 +1,57 @@
+import { describe, expect, it } from 'vitest';
+import { MANUALS, renderManual } from '../content/manuals';
+import { inline } from '../content/manuals/render';
+import { manualCss } from '../content/manuals/styles';
+import { HELP_TUTORIALS } from '../content/help';
+import type { Manual, ManualBrand } from '../content/manuals';
+
+const brand: ManualBrand = { name: 'ACR Vila Nova', colors: { primary: '#4f46e5' } };
+const ctx = { brand, tutorials: HELP_TUTORIALS, shots: {}, date: '1 de janeiro de 2027' };
+
+describe('manuals', () => {
+    it('only point at guides that exist', () => {
+        const missing = MANUALS.flatMap(m => m.chapters.flatMap(c => c.blocks
+            .filter((b): b is { kind: 'guide'; id: string } => b.kind === 'guide')
+            .filter(b => !HELP_TUTORIALS.some(t => t.id === b.id))
+            .map(b => `${m.id}/${c.id}: ${b.id}`)));
+        expect(missing).toEqual([]);
+    });
+
+    it('have unique ids and render every chapter', () => {
+        expect(new Set(MANUALS.map(m => m.id)).size).toBe(MANUALS.length);
+        for (const manual of MANUALS) {
+            const html = renderManual(manual, ctx);
+            expect(html.match(/class="sheet chapter" id=/g)).toHaveLength(manual.chapters.length);
+            expect(html).toContain(manual.title);
+        }
+    });
+
+    it('never names a real association', () => {
+        expect(JSON.stringify(MANUALS).toLowerCase()).not.toContain('arcva');
+    });
+});
+
+describe('manual rendering', () => {
+    it('escapes text, fills the name and keeps only bold', () => {
+        expect(inline('<script>x</script> **{siteName}**', brand)).toBe('&lt;script&gt;x&lt;/script&gt; <b>ACR Vila Nova</b>');
+    });
+
+    it('leaves out screenshots the instance does not have, and embeds the ones it has', () => {
+        const manual: Manual = { id: 't', title: 'T', subtitle: 's', audience: 'a', version: '1', chapters: [{ id: 'c', title: 'C', lead: 'l', blocks: [{ kind: 'image', shot: 'nope', caption: 'Figura ausente' }, { kind: 'image', shot: 'yes', caption: 'Sim' }] }] };
+        const html = renderManual(manual, { ...ctx, shots: { yes: 'data:image/png;base64,AA' } });
+        expect(html).not.toContain('Figura ausente');
+        expect(html).toContain('data:image/png;base64,AA');
+    });
+
+    it('refuses a guide id that does not exist', () => {
+        const manual: Manual = { id: 't', title: 'T', subtitle: 's', audience: 'a', version: '1', chapters: [{ id: 'c', title: 'C', lead: 'l', blocks: [{ kind: 'guide', id: 'nao-existe' }] }] };
+        expect(() => renderManual(manual, ctx)).toThrow(/nao-existe/);
+    });
+
+    it('keeps brand values that are not colours or font names out of the stylesheet', () => {
+        const css = manualCss({ name: 'X', colors: { primary: 'red;}</style><script>' }, fonts: { heading: 'x;}body{display:none' } }, 'X');
+        expect(css).not.toContain('<script>');
+        expect(css).not.toContain('display:none');
+        expect(css).toContain('--brand:#1d4ed8');
+    });
+});
