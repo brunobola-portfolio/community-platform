@@ -4,7 +4,7 @@ import { autoTeamName, isAutoName } from '../convex/lib/tournament/teamNames';
 import { buildBracket, nextPosition, roundName, seedFromGroups, seedOrder } from '../convex/lib/tournament/bracket';
 import { computeStandings } from '../convex/lib/tournament/standings';
 import { complementScore, findPreset, presetForModality, resultError, resultSide, validateScoring, type ScoringRules } from '../convex/lib/tournament/rules';
-import { publicPhase } from '../utils/tournamentView';
+import { playerKey, publicPhase, teamWarnings, type ViewTeam } from '../utils/tournamentView';
 
 const ids = (n: number) => Array.from({ length: n }, (_, i) => teamCode(i));
 const pairKey = (a: string, b: string) => [a, b].sort().join('-');
@@ -209,4 +209,27 @@ describe('public phase', () => {
     expect(publicPhase('running', 1)).toBe('live');
     expect(publicPhase('finished', 55)).toBe('finished');
   });
+});
+
+describe('teamWarnings', () => {
+    const team = (code: string, players: string[], extra: Partial<ViewTeam> = {}): ViewTeam => ({ _id: code, code, name: `Equipa ${code}`, players, ...extra });
+
+    it('treats case, spacing and accents as the same person', () => {
+        expect(playerKey('  Âna   SILVA ')).toBe('ana silva');
+    });
+
+    it('finds a player written down in two teams', () => {
+        const { shared } = teamWarnings([team('A', ['Ana Silva', 'Rui Costa']), team('B', ['ana silva', 'Zé Pires']), team('C', ['Maria'])]);
+        expect(shared).toEqual([{ name: 'Ana Silva', codes: ['A', 'B'] }]);
+    });
+
+    it('ignores withdrawn teams and repeats inside one team', () => {
+        const { shared } = teamWarnings([team('A', ['Ana', 'Ana']), team('B', ['Ana'], { withdrawn: true })]);
+        expect(shared).toEqual([]);
+    });
+
+    it('lists teams whose registration was cancelled or removed', () => {
+        const { gone } = teamWarnings([team('A', ['X'], { registrationGone: 'cancelled' }), team('B', ['Y']), team('C', ['Z'], { registrationGone: 'removed', withdrawn: true })]);
+        expect(gone.map(t => t.code)).toEqual(['A']);
+    });
 });

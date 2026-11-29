@@ -38,10 +38,10 @@ export const StandingsTable: React.FC<StandingsTableProps> = ({ rows, teams, ran
                 {caption && <caption className="px-4 pt-3 text-left text-sm font-semibold text-slate-700 dark:text-slate-200">{caption}</caption>}
                 <thead>
                     <tr className="border-b border-slate-200 dark:border-white/10">
-                        <th scope="col" className={cn(head, 'w-12 text-center')}>#</th>
+                        <th scope="col" className={cn(head, 'w-10 text-center sm:w-12')}>#</th>
                         <th scope="col" className={cn(head, 'text-left')}>Equipa</th>
                         <th scope="col" className={cn(head, 'text-center')} title="Jogos">J</th>
-                        <th scope="col" className={cn(head, 'text-center')} title="Vitórias">V</th>
+                        <th scope="col" className={cn(head, 'text-center', scored && 'hidden sm:table-cell')} title="Vitórias">V</th>
                         <th scope="col" className={cn(head, 'hidden text-center sm:table-cell')} title="Empates">E</th>
                         <th scope="col" className={cn(head, 'hidden text-center sm:table-cell')} title="Derrotas">D</th>
                         <th scope="col" className={cn(head, 'text-right', scored ? '' : 'hidden md:table-cell')}>{scored ? scoreLabel : 'Marc.'}</th>
@@ -64,14 +64,14 @@ export const StandingsTable: React.FC<StandingsTableProps> = ({ rows, teams, ran
                                 <th scope="row" className={cn(cell, 'text-left font-normal')}>
                                     <div className="flex items-center gap-2">
                                         {team && <span className={cn('shrink-0 rounded-md bg-brand-600/15 font-mono font-bold text-brand-700 dark:text-brand-300', large ? 'px-2 py-0.5 text-base md:text-xl' : 'px-1.5 text-xs')}>{team.code}</span>}
-                                        <div className={cn('min-w-0', !large && 'max-w-[11rem] sm:max-w-none')}>
+                                        <div className={cn('min-w-0', !large && 'max-w-[10rem] sm:max-w-none')}>
                                             <div className="truncate font-semibold text-slate-900 dark:text-white">{row.name}{row.withdrawn && <span className="ml-2 text-xs font-normal text-slate-500">(desistiu)</span>}</div>
                                             {team && team.players.length > 0 && <div className={cn('truncate text-slate-500 dark:text-slate-400', large ? 'text-sm md:text-base' : 'text-xs')}>{team.players.join(' · ')}</div>}
                                         </div>
                                     </div>
                                 </th>
                                 <td className={cn(cell, 'text-center text-slate-700 dark:text-slate-300')}>{row.played}</td>
-                                <td className={cn(cell, 'text-center text-slate-700 dark:text-slate-300')}>{row.won}</td>
+                                <td className={cn(cell, 'text-center text-slate-700 dark:text-slate-300', scored && 'hidden sm:table-cell')}>{row.won}</td>
                                 <td className={cn(cell, 'hidden text-center text-slate-700 sm:table-cell dark:text-slate-300')}>{row.drawn}</td>
                                 <td className={cn(cell, 'hidden text-center text-slate-700 sm:table-cell dark:text-slate-300')}>{row.lost}</td>
                                 <td className={cn(cell, 'text-right', scored ? 'font-bold text-slate-900 dark:text-white' : 'hidden text-slate-700 md:table-cell dark:text-slate-300')}>{num(row.scored)}</td>

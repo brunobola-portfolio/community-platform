@@ -1,4 +1,5 @@
 import { computeStandings, type StandingRow } from '../convex/lib/tournament/standings';
+import { playerKey } from '../convex/lib/tournament/teamNames';
 import { knockoutRoundTotal, roundName } from '../convex/lib/tournament/bracket';
 import type { ScoringRules, TournamentFormat } from '../convex/lib/tournament/rules';
 
@@ -22,6 +23,8 @@ export interface ViewTeam {
     phone?: string;
     registrationId?: string;
     seed?: number;
+    /** The registration this team came from was cancelled or deleted after the import. */
+    registrationGone?: 'cancelled' | 'removed';
 }
 
 export interface ViewMatch {
@@ -187,4 +190,31 @@ export function publicPhase(status: 'setup' | 'running' | 'finished', played: nu
 
 export function formatScore(value: number | undefined): string {
     return value === undefined ? '–' : value.toLocaleString('pt-PT');
+}
+
+export interface TeamWarnings {
+    /** Teams whose registration was cancelled or deleted: they would still be drawn. */
+    gone: ViewTeam[];
+    /** The same player in more than one team still in the tournament. */
+    shared: { name: string; codes: string[] }[];
+}
+
+export { playerKey };
+
+/** What the board should look at before the draw; withdrawn teams are left out. */
+export function teamWarnings(teams: ViewTeam[]): TeamWarnings {
+    const active = teams.filter((t) => !t.withdrawn);
+    const seen = new Map<string, { name: string; codes: string[] }>();
+    for (const t of active) {
+        for (const p of new Set(t.players.map(playerKey))) {
+            if (!p) continue;
+            const entry = seen.get(p) ?? { name: t.players.find((n) => playerKey(n) === p) ?? p, codes: [] };
+            entry.codes.push(t.code);
+            seen.set(p, entry);
+        }
+    }
+    return {
+        gone: active.filter((t) => t.registrationGone),
+        shared: [...seen.values()].filter((e) => e.codes.length > 1),
+    };
 }

@@ -135,7 +135,8 @@ export const recordResult = mutation({
         const match = await ctx.db.get(args.id);
         if (!match) throw new ConvexError("Jogo não encontrado.");
         const tournament = await getTournament(ctx, match.tournamentId);
-        if (match.status === "bye" || match.status === "void") throw new ConvexError("Este jogo não se disputa (folga ou desistência).");
+        if (tournament.status === "finished") throw new ConvexError("O torneio está terminado. Carregue em «Reabrir» para corrigir.");
+        if (match.status === "bye" || match.status === "void") throw new ConvexError("Este jogo não se disputa (folga, desistência ou «Não se joga»).");
         if (!match.teamA || !match.teamB) throw new ConvexError("Ainda não se sabe quem joga este jogo.");
         const knockout = match.stage === "knockout";
         if (!knockout) await assertGroupsOpen(ctx, match);
@@ -168,9 +169,38 @@ export const clearResult = mutation({
         const match = await ctx.db.get(args.id);
         if (!match || match.status !== "played") return;
         const tournament = await getTournament(ctx, match.tournamentId);
+        if (tournament.status === "finished") throw new ConvexError("O torneio está terminado. Carregue em «Reabrir» para corrigir.");
         if (match.stage !== "knockout") await assertGroupsOpen(ctx, match);
         if (match.stage === "knockout") await propagate(ctx, await matchesOf(ctx, tournament._id, "knockout"), match, undefined, undefined);
         await ctx.db.patch(args.id, { scoreA: undefined, scoreB: undefined, winner: undefined, status: "scheduled", updatedAt: Date.now() });
+        await touch(ctx, tournament);
+    },
+});
+
+/**
+ * "Não se joga": a league or group match that will not take place counts for
+ * nobody, so the tournament can still be finished. A knockout match always
+ * needs a winner (a result or a withdrawal), so it cannot be skipped.
+ */
+export const setVoid = mutation({
+    args: { id: v.id("tournamentMatches"), voided: v.boolean() },
+    handler: async (ctx, args) => {
+        await requireAdmin(ctx);
+        const match = await ctx.db.get(args.id);
+        if (!match) throw new ConvexError("Jogo não encontrado.");
+        const tournament = await getTournament(ctx, match.tournamentId);
+        if (tournament.status === "finished") throw new ConvexError("O torneio está terminado. Carregue em «Reabrir» para corrigir.");
+        if (match.stage === "knockout") throw new ConvexError("Um jogo da fase final precisa de um vencedor: lance o resultado ou registe a desistência.");
+        await assertGroupsOpen(ctx, match);
+        if (args.voided) {
+            if (match.status !== "scheduled" && match.status !== "postponed") throw new ConvexError("Só um jogo por disputar pode ficar como «Não se joga».");
+            await ctx.db.patch(args.id, { status: "void", updatedAt: Date.now() });
+        } else {
+            if (match.status !== "void") return;
+            const teams = await Promise.all([match.teamA, match.teamB].map((t) => (t ? ctx.db.get(t) : null)));
+            if (teams.some((t) => t?.withdrawn)) throw new ConvexError("Uma das equipas desistiu. Para repor o jogo, desfaça primeiro a desistência em Equipas.");
+            await ctx.db.patch(args.id, { status: "scheduled", updatedAt: Date.now() });
+        }
         await touch(ctx, tournament);
     },
 });

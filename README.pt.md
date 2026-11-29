@@ -53,6 +53,18 @@ plataforma tu próprio, ou pedes à BolaLabs para a correr por ti.
 | A alterar UI / design visual | **[docs/DESIGN-SYSTEM.md](docs/DESIGN-SYSTEM.md)** |
 | Um agente de IA | **[AGENTS.md](AGENTS.md)** (guia canónico) + [CLAUDE.md](CLAUDE.md) |
 
+## Veja: um torneio do evento ao pódio
+
+[![Community Platform: veja o filme, do evento ao pódio](media/poster.png)](media/community-platform-film.mp4)
+
+[Ver o filme](media/community-platform-film.mp4) (2 minutos, com som). Um torneio do princípio ao
+fim: a Direção cria o evento e a notícia, um convidado inscreve a dupla no telemóvel, a Direção
+confirma, acrescenta uma dupla que se inscreveu por telefone e marca quem pagou, escolhe o formato,
+sorteia, imprime as folhas, lança os resultados, e o televisor do pavilhão e os telemóveis seguem a
+classificação até ao pódio. Cada imagem é a plataforma verdadeira com a associação fictícia da
+demonstração; a música é sintetizada de raiz. Gera-se de novo com os scripts em
+[`media/src`](media/src/README.md).
+
 ## Screenshots
 
 Todos os ecrãs abaixo são da associação de demonstração que vem no repositório (`npx convex

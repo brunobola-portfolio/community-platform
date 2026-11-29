@@ -6,6 +6,7 @@ import { EntityList } from '../components/EntityList';
 import { DeleteConfirmDialog } from '../components/DeleteConfirmDialog';
 import { TeamModal } from './TeamModal';
 import { ConfirmAction } from './ConfirmAction';
+import { TeamWarnings } from './TeamWarnings';
 import { api } from '../../../convex/_generated/api';
 import type { Doc, Id } from '../../../convex/_generated/dataModel';
 import { eventFeePerPlayer, type ViewTeam } from '../../../utils/tournamentView';
@@ -64,7 +65,8 @@ export const TeamsView: React.FC<TeamsViewProps> = ({ event, tournament, teams, 
         return {
             active: active.length,
             paid: active.filter(t => t.paid).length,
-            expected: active.reduce((sum, t) => sum + perTeam(t), 0),
+            // A team that paid and then withdrew still counts: the money is in the box
+            expected: teams.filter(t => !t.withdrawn || t.paid).reduce((sum, t) => sum + perTeam(t), 0),
             received: teams.filter(t => t.paid).reduce((sum, t) => sum + perTeam(t), 0),
         };
     }, [teams, fee, tournament.teamSize]);
@@ -96,6 +98,7 @@ export const TeamsView: React.FC<TeamsViewProps> = ({ event, tournament, teams, 
                     <Button size="sm" variant="outline" disabled={busy} onClick={() => void run(() => updateTournament({ id: tournament._id, feePerPlayer: eventFee }), `Valor atualizado: ${euros(eventFee)} por jogador.`)}>Usar o preço do evento</Button>
                 </div>
             )}
+            <TeamWarnings teams={teams} setup={setup} />
             {!fee && !feeMismatch && <p className="text-xs text-slate-500">Sem valor de inscrição definido: os totais aparecem quando o indicar em Regras (ou no preço do evento).</p>}
 
             <div className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 md:flex-row md:items-center">

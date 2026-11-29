@@ -147,6 +147,7 @@ export const setWithdrawn = mutation({
         if (!team) throw new ConvexError("Equipa não encontrada.");
         const tournament = await getTournament(ctx, team.tournamentId);
         if (tournament.status === "setup") throw new ConvexError("Antes do sorteio, apague a equipa em vez de registar a desistência.");
+        if (tournament.status === "finished") throw new ConvexError("O torneio está terminado. Carregue em «Reabrir» para corrigir.");
         const matches = await matchesOf(ctx, tournament._id);
         const mine = matches.filter((m) => m.teamA === args.id || m.teamB === args.id);
         const knockout = matches.filter((m) => m.stage === "knockout");

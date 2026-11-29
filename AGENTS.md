@@ -130,6 +130,10 @@ npm run manual       # Manuais A4 com a marca de uma instância (docs/MANUALS.md
 - **Manuais impressos são dados**: `content/manuals/` junta guias de `content/help/` por id com
   capítulos próprios; `npm run manual -- <id> --brand <json> --shots <pasta>` gera HTML A4 com a
   marca da instância (`brand/manual.json` no repositório da instância). Ver `docs/MANUALS.md`.
+- **O filme do produto é código**: `media/src` captura a instância demo com Playwright (`stages.mjs`,
+  uma etapa por momento), compõe em HTML (`film.html`, `timeline.mjs`) e sintetiza a música
+  (`audio.mjs`); sai `media/community-platform-film.mp4` e `media/poster.png`. Só com a associação
+  fictícia e um deployment dev: a primeira etapa apaga o evento do filme. Ver `media/src/README.md`.
 - **Datas de eventos** guardam-se sem fuso (hora da sede). No servidor lêem-se com
   `parseEventDate` (`convex/lib/time.ts`, `Europe/Lisbon`); no cliente, "próximo/realizado"
   vem só de `utils/eventTime.ts`. Nunca `new Date(event.date)` para decidir prazos no servidor.

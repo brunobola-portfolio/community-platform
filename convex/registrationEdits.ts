@@ -1,9 +1,9 @@
-import { mutation } from "./_generated/server";
+import { mutation, query } from "./_generated/server";
 import { ConvexError, v } from "convex/values";
-import { requireAdmin } from "./lib/auth";
+import { isAdmin, requireAdmin } from "./lib/auth";
 import { validateEmail, validateMaxLength } from "./lib/validation";
 import { cleanAnswers, cleanTeam, normalizeEmail } from "./lib/registrationRules";
-import { autoTeamName, cleanPlayers, isAutoName } from "./lib/tournament/teamNames";
+import { autoTeamName, cleanPlayers, isAutoName, playerKey } from "./lib/tournament/teamNames";
 
 type Answers = Record<string, string | number | boolean>;
 
@@ -78,5 +78,31 @@ export const updateByAdmin = mutation({
             const nextName = followed ? team.teamName ?? autoTeamName(players, linked.code) : linked.name;
             await ctx.db.patch(linked._id, { players, phone, name: nextName });
         }
+    },
+});
+
+/**
+ * Names typed in the board's Adicionar that already appear in another active
+ * registration of the event, as contact or team member. Only a warning: two
+ * people can share a name, but a phone call written down twice is more likely.
+ */
+export const sameNames = query({
+    args: { eventId: v.id("events"), names: v.array(v.string()), exceptId: v.optional(v.id("registrations")) },
+    handler: async (ctx, args) => {
+        if (!(await isAdmin(ctx))) return [];
+        const wanted = new Set(args.names.slice(0, 12).map(playerKey).filter((k) => k.length >= 3));
+        if (!wanted.size) return [];
+        const rows = await ctx.db
+            .query("registrations")
+            .withIndex("by_event", (q) => q.eq("eventId", args.eventId))
+            .collect();
+        const hits: { name: string; registration: string }[] = [];
+        for (const row of rows) {
+            if (row.status === "cancelled" || row._id === args.exceptId) continue;
+            for (const person of [row.name, ...(row.teamMembers ?? [])]) {
+                if (wanted.has(playerKey(person))) hits.push({ name: person, registration: row.teamName || row.name });
+            }
+        }
+        return hits.slice(0, 5);
     },
 });

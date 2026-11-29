@@ -6,6 +6,51 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.25.0] - 2026-11-29
+
+A two-minute film shows a whole tournament, from the event to the podium, and four situations
+that could stall a real tournament day now have a way out.
+
+### Added
+
+- **Product film** (`media/community-platform-film.mp4`, poster in the README): the board creates the
+  event and the news, a guest signs up on a phone, the board confirms, adds a pair that phoned in and
+  ticks who paid, picks the format, draws, prints, types results, and the venue TV and the phones
+  follow the table to the podium. Captured from the fictitious demo association and rendered by
+  scripts in `media/src` (Playwright, an HTML compositor and synthesized music), so it can be made
+  again after each release
+- **«Não se joga»** on a league or group match that will not take place: it counts for nobody and no
+  longer stops the tournament from finishing. «Repor jogo» undoes it
+- **Warnings in Equipas** when a team's registration was cancelled or deleted after the import, and
+  when the same player is in two teams
+- **Warning in Adicionar** (Inscrições) when a name typed is already in another registration of the
+  event, the usual sign of a phone call written down twice
+
+### Changed
+
+- With the tournament finished, results, withdrawals and «Não se joga» are locked until «Reabrir», so
+  the podium on the TV and the site cannot change by accident
+- Money in Equipas: a team that paid and then withdrew still counts in the expected total
+- Tournament manual 1.2 and help guides: «Não se joga», the new warnings, closed results
+
+### Fixed
+
+- Correcting a knockout result could be refused for good when the next match had been settled by a
+  withdrawal; the walkover is now undone and settled again for the new winner
+- On a phone the points column of the public tournament table was cut off; the wins column now
+  hides on narrow screens instead
+- On a phone the featured news card squeezed «Ler Artigo Completo» into three lines
+
+### Verified
+
+- On the demo deployment, through the API as the board: a league with a match marked «Não se joga»
+  finishes; results and withdrawals after finishing are refused; a knockout walkover is re-settled
+  after correcting the semi-final; a cancelled registration shows on its team; duplicate names are
+  found ignoring case, spacing and accents, and never for anonymous callers
+- The whole film story run end to end on the demo site (event, news, phone sign-up, confirm, add by
+  phone with the duplicate warning, payments, rules, draw, print, 28 results, TV, phones, podium).
+  Type-check, lint, 401 tests and build pass
+
 ## [2.24.0] - 2026-11-28
 
 The venue TV and the phones join the tournament, actions that change what everyone sees ask

@@ -11,7 +11,7 @@ export const TOURNAMENT_MANUAL: Manual = {
     title: 'Manual de Torneios',
     subtitle: 'Do evento ao pódio, passo a passo',
     audience: 'Direção e voluntários',
-    version: '1.1',
+    version: '1.2',
     chapters: [
         {
             id: 'visao-geral',
@@ -257,6 +257,9 @@ export const TOURNAMENT_MANUAL: Manual = {
                     head: ['Situação', 'O que fazer'],
                     rows: [
                         ['Uma dupla não aparece ou vai-se embora', 'Em **Equipas**, **Desistiu** e confirmar. Os jogos que faltavam ficam anulados.'],
+                        ['Um jogo já não se vai jogar e não deixa terminar', 'No jogo, **Não se joga** e confirmar. Não conta para ninguém; **Repor jogo** desfaz.'],
+                        ['A mesma pessoa está em duas equipas', 'Em **Equipas** aparece um aviso a amarelo com as letras. Corrija a equipa errada antes do sorteio.'],
+                        ['Alguém cancelou depois de importado', 'O aviso em **Equipas** diz qual. Antes do sorteio apague a equipa; depois, **Desistiu**.'],
                         ['Escrevi os pontos na mesa errada', 'No jogo, **Anular resultado**, confirmar e lançar no jogo certo.'],
                         ['Anulei um resultado sem querer', 'Volte a escrever os pontos da folha da mesa e guarde.'],
                         ['A soma não dá 600', 'O site recusa e diz quanto soma. Confirme a folha da mesa.'],

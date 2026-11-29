@@ -72,8 +72,13 @@ export async function propagate(ctx: MutationCtx, knockout: Match[], match: Matc
     const next = positions.next ? await ctx.db.get(positions.next._id) : null;
     const third = positions.third ? await ctx.db.get(positions.third._id) : null;
     for (const later of [next, third]) {
-        if (later && (later.status === "played" || later.status === "void")) {
+        if (later?.status === "played") {
             throw new ConvexError("Já há resultado no jogo seguinte do quadro. Anule primeiro esse resultado e depois corrija este.");
+        }
+        // A walkover was decided by who came through here: undo it (and what it fed), then settle again below
+        if (later?.status === "void") {
+            await propagate(ctx, knockout, later, undefined, undefined);
+            await ctx.db.patch(later._id, { status: "scheduled", winner: undefined, updatedAt: Date.now() });
         }
     }
     const now = Date.now();

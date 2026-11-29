@@ -59,6 +59,9 @@ dist-ssr
 !public/**/*.webp
 # Screenshots da documentacao (README)
 !docs/assets/**
+# Film poster and social preview (rendered by media/src)
+!media/*.png
+media/src/out/
 
 # Test output (futuro)
 coverage/

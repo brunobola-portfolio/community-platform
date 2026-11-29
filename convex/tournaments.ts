@@ -34,7 +34,14 @@ export const forEvent = query({
             .withIndex("by_event", (q) => q.eq("eventId", args.eventId))
             .first();
         if (!tournament) return null;
-        const [teams, matches] = await Promise.all([teamsOf(ctx, tournament._id), matchesOf(ctx, tournament._id)]);
+        const [rawTeams, matches] = await Promise.all([teamsOf(ctx, tournament._id), matchesOf(ctx, tournament._id)]);
+        // A team imported from a registration that was later cancelled or deleted would still be drawn
+        const teams = await Promise.all(rawTeams.map(async (t) => {
+            if (!t.registrationId) return { ...t, registrationGone: undefined };
+            const row = await ctx.db.get(t.registrationId);
+            const registrationGone: "cancelled" | "removed" | undefined = !row ? "removed" : row.status === "cancelled" ? "cancelled" : undefined;
+            return { ...t, registrationGone };
+        }));
         return { tournament, teams, matches };
     },
 });
@@ -190,7 +197,7 @@ export const setFinished = mutation({
                 throw new ConvexError("Falta a fase final: em Classificação, carregue em «Gerar fase final».");
             }
             const pending = matches.filter((m) => m.status === "scheduled" || m.status === "postponed");
-            if (pending.length) throw new ConvexError(`Ainda ${pending.length === 1 ? "falta 1 jogo" : `faltam ${pending.length} jogos`}. Lance os resultados ou anule os jogos que não se vão realizar.`);
+            if (pending.length) throw new ConvexError(`Ainda ${pending.length === 1 ? "falta 1 jogo" : `faltam ${pending.length} jogos`}. Lance os resultados ou, num jogo que não se vai realizar, use «Não se joga».`);
         }
         await ctx.db.patch(args.id, { status: args.finished ? "finished" : "running", updatedAt: Date.now() });
     },

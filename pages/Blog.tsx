@@ -96,12 +96,12 @@ export const BlogPage: React.FC = () => {
                         <p className="text-slate-600 dark:text-slate-400 text-lg mb-8 line-clamp-3 leading-relaxed max-w-xl">
                            {featuredPost.excerpt}
                         </p>
-                        <div className="flex items-center gap-6">
-                           <span className="inline-flex h-12 items-center justify-center rounded-full bg-slate-900 px-8 text-base font-semibold text-white transition-all group-hover:bg-brand-800 dark:bg-white dark:text-black dark:group-hover:bg-brand-500 dark:group-hover:text-white">
+                        <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+                           <span className="inline-flex h-12 shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-slate-900 px-8 text-base font-semibold text-white transition-all group-hover:bg-brand-800 dark:bg-white dark:text-black dark:group-hover:bg-brand-500 dark:group-hover:text-white">
                               Ler Artigo Completo
                            </span>
                            <div className="flex items-center gap-4 text-slate-600 dark:text-slate-400">
-                              <div className="flex items-center gap-2">
+                              <div className="flex shrink-0 items-center gap-2">
                                  <Clock size={16} className="text-brand-700 dark:text-brand-400" />
                                  <span className="text-sm font-medium">{featuredPost.readTime || '5 min'} de leitura</span>
                               </div>

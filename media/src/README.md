@@ -1,0 +1,53 @@
+# Media sources
+
+Scripts that produce the product film and its poster. Every frame of the UI is the real platform
+running on the **demo association** that ships with the repository (the fictitious "ACR Vila Nova",
+`npx convex run seed:seed`). No client, no real people. The look and the pipeline follow the
+BolaLabs theme film: real captures, composited in HTML, music synthesized from scratch.
+
+| File | What it does |
+| --- | --- |
+| `capture.mjs` | Drives the demo site with Playwright through a whole tournament and saves stills and frame sequences to `out/`. Run all stages or name some: `node capture.mjs draw tv`. |
+| `stages.mjs` | The story, one stage per moment: create the event, the news, a guest signs up on a phone, the board confirms and adds a pair by phone, payments, rules, draw, printed sheets, results, the venue TV, the phones, the podium, access. |
+| `lib.mjs` | Browser, demo login, and `convex()`, which runs a Convex function on the demo deployment as the demo admin (reset and bulk data). |
+| `timeline.mjs` | Scene timing shared by the picture and the music. |
+| `audio.mjs` | Synthesizes the soundtrack (pad, arpeggio, bass, soft drums, UI sound effects) into `out/soundtrack.wav`. |
+| `film.html` | The compositor: draws the captures, titles, phone and TV frames and transitions for any time `t`, plus the poster. |
+| `film.mjs` | Renders `film.html` frame by frame into `../community-platform-film.mp4` (1080p30, H.264 + AAC). `--stills 8,30,80` previews single moments. |
+| `stills.mjs` | Writes `../poster.png` and `../social-preview-full.png`. |
+
+## Requirements
+
+- Node 20+, ffmpeg on `PATH`, a Chromium from Playwright's cache (`%LOCALAPPDATA%\ms-playwright`) or `CHROME_PATH`.
+- `npm install` here (installs `playwright-core` only).
+- A demo instance: a checkout of this repository with its own **dev** Convex deployment, seeded with
+  `npx convex run seed:seed`, and an admin account. Never point these scripts at a real instance: the
+  first stage deletes the film's event and news, and the rest writes registrations and results.
+
+## Render
+
+```sh
+# terminal 1, in the demo checkout: the site, also answering to the film's neutral host name
+set __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS=vilanova.example
+npx vite --port 3007 --strictPort
+
+# terminal 2, here
+npm install
+set CP_PASSWORD=<demo admin password>
+set CP_CONVEX_DIR=<path of the demo checkout>
+set CP_FORBIDDEN=<words that must never be on screen, comma-separated>
+npm run capture      # ~3 minutes
+npm run audio
+npm run film         # ~10 minutes
+node stills.mjs
+```
+
+The browser sends `vilanova.example` to `127.0.0.1:3007` (`CP_HOST_MAP`), so the TV, the QR codes and
+the printed sheets show a neutral address instead of `localhost`. Change the story in `stages.mjs`,
+the timing in `timeline.mjs` and the titles in `film.html`.
+
+## Privacy
+
+`capture.mjs` refuses to save a frame when any word in `CP_FORBIDDEN` appears on screen (use it for
+the names of real clients and `localhost`). That is a safety net, not a review: watch the film
+before committing it.

@@ -1,0 +1,15 @@
+{
+  "name": "community-platform-media",
+  "private": true,
+  "type": "module",
+  "description": "Renders the product film and README media from the demo association, with no client branding.",
+  "scripts": {
+    "capture": "node capture.mjs",
+    "audio": "node audio.mjs",
+    "film": "node film.mjs",
+    "all": "node capture.mjs && node audio.mjs && node film.mjs && node stills.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.65.1"
+  }
+}

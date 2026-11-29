@@ -1,0 +1,354 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Community Platform film</title>
+<style>
+  :root { --bg:#0B1220; --ink:#E2E8F0; --mute:#94A3B8; --clay:#A3E635; --lime:#7FC528; --warn:#FBBF24;
+    --mono:"IBM Plex Mono","Cascadia Code",Consolas,monospace; }
+  * { box-sizing:border-box; margin:0; }
+  html,body { width:1920px; height:1080px; overflow:hidden; background:var(--bg); }
+  body { font-family:"IBM Plex Sans","Segoe UI Variable Display","Segoe UI",Inter,system-ui,sans-serif; color:var(--ink); -webkit-font-smoothing:antialiased; }
+  canvas { position:absolute; inset:0; }
+  .layer { position:absolute; inset:0; pointer-events:none; }
+  .t { position:absolute; opacity:0; will-change:transform,opacity; }
+  .brand { font-weight:700; letter-spacing:-.035em; }
+  .badge { display:inline-block; font-family:var(--mono); font-size:.3em; font-weight:600; letter-spacing:.16em; text-transform:uppercase;
+    color:var(--clay); background:radial-gradient(circle at .78em 50%,var(--lime) .2em,transparent .24em),rgba(127,197,40,.09);
+    border:2px solid rgba(127,197,40,.45); border-radius:999px; padding:.3em .62em .26em 1.42em; vertical-align:middle; margin-left:.35em; position:relative; top:-.12em; }
+  .eyebrow { font-family:var(--mono); font-size:21px; font-weight:600; letter-spacing:.2em; text-transform:uppercase; color:var(--clay); }
+  .step { font-family:var(--mono); font-size:19px; color:var(--mute); letter-spacing:.12em; margin-bottom:10px; }
+  .h { font-size:60px; font-weight:700; letter-spacing:-.03em; line-height:1.06; }
+  .p { font-size:27px; color:var(--mute); line-height:1.42; }
+  .p b { color:var(--ink); font-weight:600; }
+  .chip { display:inline-flex; align-items:center; gap:10px; font-size:21px; font-weight:600; padding:9px 17px; border-radius:999px;
+    background:rgba(255,255,255,.05); border:1.5px solid rgba(255,255,255,.1); margin:0 10px 10px 0; }
+  .chip i { width:12px; height:12px; border-radius:50%; display:inline-block; background:var(--lime); }
+  .label { font-size:20px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; padding:9px 15px; border-radius:10px;
+    background:rgba(11,18,32,.85); border:1.5px solid rgba(255,255,255,.12); }
+  .code { font-family:"Cascadia Code","Consolas",monospace; font-size:30px; padding:20px 30px; border-radius:16px;
+    background:#0D1526; border:1.5px solid rgba(148,163,184,.16); color:#E2E8F0; }
+  .code b { color:var(--clay); font-weight:500; }
+  .small { font-size:22px; color:var(--mute); }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<div class="layer" id="ui">
+  <div class="t" id="introBrand" style="left:0;right:0;top:380px;text-align:center;font-size:132px;white-space:nowrap"><span class="brand" id="typed"></span><span class="badge" id="introBadge">Torneios</span></div>
+  <div class="t p" id="introSub" style="left:0;right:0;top:590px;text-align:center;font-size:36px">Do evento ao pódio, sem papéis perdidos nem folhas de Excel</div>
+  <div class="t small" id="introFoot" style="left:0;right:0;top:960px;text-align:center">Backoffice · telemóvel · televisor do pavilhão &nbsp;·&nbsp; demonstração com a associação fictícia ACR Vila Nova</div>
+
+  <div class="t" id="sec" style="left:110px;top:300px;width:520px">
+    <div class="step" id="secStep"></div>
+    <div class="eyebrow" id="secEyebrow"></div>
+    <div class="h" id="secH" style="margin-top:14px"></div>
+    <div class="p" id="secP" style="margin-top:18px"></div>
+    <div id="secChips" style="margin-top:30px"></div>
+  </div>
+
+  <div class="t label" id="lbl1"></div>
+  <div class="t label" id="lbl2"></div>
+  <div class="t label" id="lbl3"></div>
+
+  <div class="t" id="outro" style="left:0;right:0;top:220px;text-align:center">
+    <div style="font-size:104px;white-space:nowrap"><span class="brand">Community Platform</span><span class="badge">Open source</span></div>
+    <div class="p" style="margin-top:24px">Eventos, notícias, inscrições, pagamentos e torneios ao vivo.<br>Grátis e MIT para instalar, ou instalado e gerido pela <b>BolaLabs</b>.</div>
+    <div style="margin-top:34px;display:inline-block" class="code"><b>github.com</b>/brunobola-portfolio/community-platform</div>
+    <div class="small" style="margin-top:54px;font-size:26px;color:var(--ink)">bolalabs.pt</div>
+    <div class="small" style="margin-top:12px;opacity:.75">Demonstração com dados fictícios · nenhuma associação real foi usada</div>
+  </div>
+</div>
+<script type="module">
+import * as TL from "./timeline.mjs";
+const c = document.getElementById("c"), g = c.getContext("2d");
+const $ = (id) => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = (t) => (t = clamp(t), t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const easeOut = (t) => 1 - Math.pow(1 - clamp(t), 3);
+const span = (t, a, b) => clamp((t - a) / (b - a));
+const win = (t, a, b, d = .45) => Math.min(span(t, a, a + d), 1 - span(t, b - d, b));
+
+// ---- images (frame sequences are big; keep a small window in memory)
+const cache = new Map();
+function img(path) {
+  if (cache.has(path)) return cache.get(path);
+  const p = new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error(path)); i.src = "out/" + path; })
+    .then((i) => i.decode().then(() => i));
+  cache.set(path, p);
+  if (cache.size > 40) cache.delete(cache.keys().next().value);
+  return p;
+}
+const still = (n) => img(`stills/${n}.png`);
+const seq = (dir, i) => img(`seq/${dir}/${String(i).padStart(4, "0")}.png`);
+const seqAt = (dir, n, t, [a, b]) => seq(dir, Math.round(clamp((t - a) / (b - a)) * (n - 1)));
+
+// ---- drawing
+function bg(t) {
+  g.fillStyle = "#0B1220"; g.fillRect(0, 0, 1920, 1080);
+  const x = 960 + Math.sin(t * .23) * 380, y = 540 + Math.cos(t * .17) * 160;
+  const r = g.createRadialGradient(x, y, 0, x, y, 1100);
+  r.addColorStop(0, "rgba(127,197,40,.16)"); r.addColorStop(.45, "rgba(127,197,40,.04)"); r.addColorStop(1, "rgba(127,197,40,0)");
+  g.fillStyle = r; g.fillRect(0, 0, 1920, 1080);
+  const r2 = g.createRadialGradient(1920 - x * .6, 1080 - y * .4, 0, 1920 - x * .6, 1080 - y * .4, 800);
+  r2.addColorStop(0, "rgba(56,189,248,.05)"); r2.addColorStop(1, "rgba(56,189,248,0)");
+  g.fillStyle = r2; g.fillRect(0, 0, 1920, 1080);
+  g.fillStyle = "rgba(148,163,184,.06)";
+  for (let gx = 30; gx < 1920; gx += 40) for (let gy = 30; gy < 1080; gy += 40) g.fillRect(gx, gy, 2, 2);
+}
+function rr(x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+function shot(im, s, d, { radius = 20, alpha = 1, shadow = true, border = true } = {}) {
+  if (alpha <= 0) return;
+  g.save(); g.globalAlpha = alpha;
+  if (shadow) { g.save(); g.shadowColor = "rgba(0,0,0,.55)"; g.shadowBlur = 70; g.shadowOffsetY = 26; rr(d.x, d.y, d.w, d.h, radius); g.fillStyle = "#000"; g.fill(); g.restore(); }
+  rr(d.x, d.y, d.w, d.h, radius); g.clip();
+  g.drawImage(im, s.x, s.y, s.w, s.h, d.x, d.y, d.w, d.h);
+  g.restore();
+  if (border) { g.save(); g.globalAlpha = alpha * .9; rr(d.x + .5, d.y + .5, d.w - 1, d.h - 1, radius); g.strokeStyle = "rgba(255,255,255,.12)"; g.lineWidth = 1.5; g.stroke(); g.restore(); }
+}
+const FULL = { x: 0, y: 0, w: 1920, h: 1080 };
+const PHONE = { x: 0, y: 0, w: 1170, h: 2532 };
+const fitW = (s, cx, cy, w) => ({ x: cx - w / 2, y: cy - (w * s.h / s.w) / 2, w, h: w * s.h / s.w });
+const fitH = (s, cx, cy, h) => ({ x: cx - (h * s.w / s.h) / 2, y: cy - h / 2, w: h * s.w / s.h, h });
+const mix = (a, b, t) => ({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), w: lerp(a.w, b.w, t), h: lerp(a.h, b.h, t) });
+
+/** A shot that changes picture at the given times, cross-fading each change. */
+async function steps(list, t) {
+  let k = 0;
+  for (let i = 0; i < list.length; i++) if (t >= list[i][0]) k = i;
+  const cur = await list[k][1]();
+  const x = k > 0 ? ease(span(t, list[k][0], list[k][0] + .45)) : 1;
+  const prev = k > 0 && x < 1 ? await list[k - 1][1]() : null;
+  return { cur, prev, x, k };
+}
+function drawSteps(st, s, d, opts = {}) {
+  if (st.prev) { shot(st.prev, s, d, opts); shot(st.cur, s, d, { ...opts, alpha: (opts.alpha ?? 1) * st.x, shadow: false }); }
+  else shot(st.cur, s, d, opts);
+}
+
+/** A phone: dark bezel, rounded screen, the island. h is the outer height. */
+function phone(st, cx, cy, h, alpha = 1, slide = false) {
+  if (alpha <= 0) return;
+  const w = h * .49, b = h * .018, R = h * .075;
+  g.save(); g.globalAlpha = alpha;
+  g.save(); g.shadowColor = "rgba(0,0,0,.6)"; g.shadowBlur = 80; g.shadowOffsetY = 30;
+  rr(cx - w / 2, cy - h / 2, w, h, R); g.fillStyle = "#05080F"; g.fill(); g.restore();
+  rr(cx - w / 2 + 1, cy - h / 2 + 1, w - 2, h - 2, R); g.strokeStyle = "rgba(255,255,255,.18)"; g.lineWidth = 2; g.stroke();
+  const sx = cx - w / 2 + b, sy = cy - h / 2 + b, sw = w - 2 * b, sh = h - 2 * b;
+  g.save(); rr(sx, sy, sw, sh, R - b); g.clip();
+  const crop = { x: 0, y: 0, w: 1170, h: 1170 * sh / sw };
+  if (st.prev && slide) {
+    const off = sw * ease(st.x);
+    g.drawImage(st.prev, crop.x, crop.y, crop.w, crop.h, sx - off, sy, sw, sh);
+    g.drawImage(st.cur, crop.x, crop.y, crop.w, crop.h, sx + sw - off, sy, sw, sh);
+  } else {
+    if (st.prev) g.drawImage(st.prev, crop.x, crop.y, crop.w, crop.h, sx, sy, sw, sh);
+    g.globalAlpha = alpha * (st.prev ? st.x : 1);
+    g.drawImage(st.cur, crop.x, crop.y, crop.w, crop.h, sx, sy, sw, sh);
+  }
+  g.restore();
+  g.fillStyle = "#05080F"; rr(cx - w * .14, sy + h * .012, w * .28, h * .028, h * .014); g.fill();
+  g.restore();
+}
+
+/** A TV on a stand: thin bezel, the venue screen inside. */
+function tv(st, cx, cy, w, alpha = 1) {
+  if (alpha <= 0) return;
+  const h = w * 9 / 16, b = w * .012;
+  g.save(); g.globalAlpha = alpha;
+  g.fillStyle = "#1E293B"; g.fillRect(cx - w * .015, cy + h / 2, w * .03, h * .07);
+  rr(cx - w * .14, cy + h / 2 + h * .065, w * .28, h * .018, 6); g.fill();
+  g.save(); g.shadowColor = "rgba(0,0,0,.6)"; g.shadowBlur = 90; g.shadowOffsetY = 30;
+  rr(cx - w / 2 - b, cy - h / 2 - b, w + 2 * b, h + 2 * b, 14); g.fillStyle = "#04060B"; g.fill(); g.restore();
+  rr(cx - w / 2 - b + 1, cy - h / 2 - b + 1, w + 2 * b - 2, h + 2 * b - 2, 14); g.strokeStyle = "rgba(255,255,255,.14)"; g.lineWidth = 2; g.stroke();
+  const d = { x: cx - w / 2, y: cy - h / 2, w, h };
+  g.restore();
+  drawSteps(st, FULL, d, { radius: 4, alpha, shadow: false, border: false });
+}
+
+/** A soft highlight ring that draws attention to part of a shot. */
+function ring(d, alpha, color = "#FBBF24") {
+  if (alpha <= 0) return;
+  g.save(); g.globalAlpha = alpha; g.strokeStyle = color; g.lineWidth = 4; g.shadowColor = color; g.shadowBlur = 24;
+  rr(d.x - 6, d.y - 6, d.w + 12, d.h + 12, 14); g.stroke(); g.restore();
+}
+// a rect in capture pixels mapped into a destination drawn from source s
+const mapRect = (r, s, d) => ({ x: d.x + (r.x - s.x) * d.w / s.w, y: d.y + (r.y - s.y) * d.h / s.h, w: r.w * d.w / s.w, h: r.h * d.h / s.h });
+
+function show(id, o, dy = 0) { const e = $(id); e.style.opacity = o; e.style.transform = `translateY(${(1 - o) * 24 + dy}px)`; }
+let secKey = "";
+function section(t, [a, b], n, eyebrow, h, p, chips = [], top = 300) {
+  const key = n + eyebrow;
+  if (secKey !== key) {
+    secKey = key;
+    $("secStep").textContent = n ? `${String(n).padStart(2, "0")} / 12` : "";
+    $("secEyebrow").textContent = eyebrow; $("secH").innerHTML = h; $("secP").innerHTML = p;
+    $("secChips").innerHTML = chips.map((c) => `<span class="chip"><i></i>${c}</span>`).join("");
+  }
+  $("sec").style.top = top + "px";
+  show("sec", win(t, a + .15, b, .5));
+}
+function label(id, text, x, y, o, style = "") {
+  const e = $(id); e.textContent = text; e.style.left = x + "px"; e.style.top = y + "px"; e.style.cssText += style; show(id, o);
+}
+
+const ALL = ["introBrand", "introSub", "introFoot", "sec", "lbl1", "lbl2", "lbl3", "outro"];
+const S = TL.SCENES;
+// Right-hand stage for backoffice shots
+const STAGE = (w = 1180) => fitW(FULL, 1250, 545, w);
+
+async function render(t) {
+  ALL.forEach((id) => ($(id).style.opacity = 0));
+  ["lbl1", "lbl2", "lbl3"].forEach((id) => ($(id).style.cssText = ""));
+  bg(t);
+
+  if (t < S.intro[1]) {
+    const word = "Community Platform", n = Math.round(clamp((t - .4) / 1.2) * word.length);
+    $("typed").textContent = word.slice(0, n) || "​";
+    const bo = easeOut(span(t, 1.75, 2.15));
+    $("introBadge").style.opacity = bo; $("introBadge").style.transform = `scale(${lerp(.6, 1, bo) + Math.sin(span(t, 1.75, 2.4) * Math.PI) * .08})`;
+    show("introBrand", win(t, .2, 5, .5)); show("introSub", win(t, 2.4, 5, .5)); show("introFoot", win(t, 3.0, 5, .5));
+  } else if (t < S.event[1]) {
+    const [a, b] = S.event, o = win(t, a, b, .5);
+    const DLG = { x: 512, y: 42, w: 896, h: 994 };
+    const st = await steps([[a, () => seqAt("event-title", 25, t, TL.EVENT_TYPE)], [9.0, () => still("event-form-1")], [11.4, () => still("event-form-2")]], t);
+    const d = fitH(DLG, 1240, 545, 900 * lerp(.96, 1, easeOut(span(t, a, a + .8))));
+    drawSteps(st, DLG, d, { alpha: o, radius: 26 });
+    section(t, S.event, 1, "Criar o evento", "Um formulário,<br>tudo no sítio", "Data, local, cartaz e descrição. Marca <b>É um torneio</b> e abre as <b>inscrições por equipa</b>, com lugares e preço.", ["Cartaz por link, upload ou IA", "Rascunho até estar pronto"]);
+  } else if (t < S.news[1]) {
+    const [a, b] = S.news, o = win(t, a, b, .5);
+    const DLG = { x: 512, y: 42, w: 896, h: 994 };
+    const st = await steps([[a, () => seqAt("news-title", 26, t, TL.NEWS_TYPE)], [17.0, () => still("news-form")], [19.0, () => still("news-saved")]], t);
+    if (st.k < 2 || st.prev) drawSteps({ ...st, cur: st.k < 2 ? st.cur : st.prev, prev: st.k < 2 ? st.prev : null }, DLG, fitH(DLG, 1240, 545, 900), { alpha: o * (st.k === 2 ? 1 - st.x : 1), radius: 26 });
+    if (st.k === 2) shot(st.cur, FULL, STAGE(1180 * lerp(.96, 1, st.x)), { alpha: o * st.x });
+    section(t, S.news, 2, "Notícia e publicação", "Anunciar é<br>publicar", "A notícia leva o cartaz e o texto. Ao guardar, aparece no site, no telemóvel e no assistente do portal.", ["Publicada ou rascunho", "Partilha no WhatsApp"]);
+  } else if (t < S.phone[1]) {
+    const [a, b] = S.phone, o = win(t, a, b, .5);
+    const P = TL.PHONE_STEPS;
+    const st = await steps([[P[0], () => still("phone-news")], [P[1], () => still("phone-event")], [P[2], () => seqAt("phone-name", 13, t, TL.PHONE_TYPE)], [P[3], () => still("phone-form")], [P[4], () => still("phone-sent")]], t);
+    const lift = easeOut(span(t, a, a + .9));
+    phone(st, 1250, 560 + (1 - lift) * 60, 900, o, st.k === 1);
+    section(t, S.phone, 3, "No telemóvel", "Inscrever-se<br>em dois minutos", "Quem abre o link do WhatsApp vê o evento e inscreve a dupla <b>sem criar conta</b>: nome, email e o colega.", ["Sem conta", "Confirmação no ecrã e por email"]);
+  } else if (t < S.regs[1]) {
+    const [a, b] = S.regs, o = win(t, a, b, .5);
+    const st = await steps([[a, () => still("reg-pending")], [TL.REG_CONFIRM, () => still("reg-list")]], t);
+    const SRC = { x: 470, y: 40, w: 1260, h: 700 };
+    const d = fitW(SRC, 1250, 545, 1200);
+    drawSteps(st, SRC, d, { alpha: o });
+    ring(mapRect({ x: 980, y: 150, w: 210, h: 46 }, SRC, d), o * win(t, a + 1.6, TL.REG_CONFIRM + .2, .3), "#A3E635");
+    section(t, S.regs, 4, "Validar inscrições", "Confirmar com<br>um clique", "Tudo chega ao separador Inscrições: por confirmar, confirmadas, lotação. Exporta para Excel e imprime a lista para a porta.", ["Confirmar pendentes", "Lugares sempre certos"]);
+  } else if (t < S.regAdd[1]) {
+    const [a, b] = S.regAdd, o = win(t, a, b, .5);
+    const ADD = { x: 640, y: 130, w: 640, h: 820 };
+    const st = await steps([[a, () => seqAt("reg-add-name", 15, t, TL.ADD_TYPE)], [TL.ADD_WARN, () => still("reg-add-duplicate")], [TL.ADD_FIX, () => still("reg-add")]], t);
+    const d = fitH(ADD, 1250, 545, 900);
+    drawSteps(st, ADD, d, { alpha: o, radius: 26 });
+    ring(mapRect({ x: 655, y: 762, w: 590, h: 72 }, ADD, d), o * win(t, TL.ADD_WARN + .3, TL.ADD_FIX, .3));
+    section(t, S.regAdd, 5, "Por telefone ou ao balcão", "Ninguém fica<br>de fora", "Para quem não usa telemóvel, a Direção inscreve a dupla. Fica confirmada e conta para os lugares. Se o nome <b>já estiver inscrito</b>, avisa.", ["Email opcional", "Aviso de nomes repetidos"]);
+  } else if (t < S.pay[1]) {
+    const [a, b] = S.pay, o = win(t, a, b, .5);
+    const im = await still("teams-paid");
+    const z = ease(span(t, a + 1.2, a + 3.2));
+    const CARDS = { x: 480, y: 20, w: 1250, h: 520 };
+    const src = mix(FULL, CARDS, z);
+    shot(im, src, fitW(src, 1250, 545, 1200), { alpha: o });
+    section(t, S.pay, 6, "Pagamentos", "Quem pagou,<br>quanto falta", "Um toque em <b>Pagou</b> por equipa. Recebido e em falta sempre à vista, e uma folha para a mesa das inscrições.", ["Recebido · Em falta", "Aviso se o preço mudar"]);
+  } else if (t < S.format[1]) {
+    const [a, b] = S.format, o = win(t, a, b, .5);
+    const st = await steps([[a, () => still("tour-prepare")], [58.6, () => still("rules-2")]], t);
+    const SRC = { x: 470, y: 0, w: 1260, h: 1080 };
+    drawSteps(st, SRC, fitH(SRC, 1250, 545, 940), { alpha: o });
+    section(t, S.format, 7, "O formato", "Sueca, futsal,<br>petanca, snooker…", "Escolha a modalidade e as regras vêm feitas: liga, grupos e eliminatórias, pontos por jogo, mesas. Tudo ajustável até ao sorteio.", ["Liga · Grupos · Eliminatória", "Mostrar nomes no site"]);
+  } else if (t < S.draw[1]) {
+    const [a, b] = S.draw, o = win(t, a, b, .5);
+    const st = await steps([[a, () => still("draw-panel")], [64.0, () => still("draw-done")]], t);
+    drawSteps(st, FULL, STAGE(1180), { alpha: o });
+    const sheet = await still("print-sheet");
+    const pin = easeOut(span(t, TL.PRINT_IN, TL.PRINT_IN + .9));
+    if (pin > 0) {
+      g.save(); g.translate(lerp(2100, 1480, pin), 560); g.rotate(lerp(.2, .045, pin));
+      shot(sheet, { x: 0, y: 0, w: 1000, h: 1414 }, { x: -260, y: -368, w: 520, h: 735 }, { alpha: o, radius: 6 });
+      g.restore();
+    }
+    section(t, S.draw, 8, "Sorteio e folhas", "Um clique e<br>está sorteado", "Jornadas, mesas e folhas para imprimir, com o código QR da classificação ao vivo em cada página.", ["Sorteio aleatório", "Folhas com QR"]);
+  } else if (t < S.results[1]) {
+    const [a, b] = S.results, o = win(t, a, b, .5);
+    const CARD = { x: 490, y: 740, w: 620, h: 270 };
+    const R = TL.RESULT_STEPS;
+    const st = await steps([[a, () => seqAt("results-type", 3, t, TL.RESULT_TYPE)], [TL.RESULT_TYPE[1], () => still("results-typed")], [R[0], () => still("results-round1")], [R[1], () => still("standings-admin")]], t);
+    if (st.k < 2) {
+      const z = ease(span(t, a, a + .9));
+      const src = mix(FULL, CARD, z);
+      drawSteps(st, src, fitW(src, 1250, 545, 1160), { alpha: o });
+    } else {
+      const SRC = { x: 470, y: 0, w: 1260, h: 1080 };
+      drawSteps(st, SRC, fitH(SRC, 1250, 545, 940), { alpha: o * ease(span(t, R[0], R[0] + .4)) });
+    }
+    section(t, S.results, 9, "Resultados", "Escreve um número,<br>o resto faz-se", "Na Sueca basta escrever os pontos de uma dupla: a outra completa até 600. <b>Enter</b> grava e salta para a mesa seguinte.", ["Do computador ou do telemóvel", "Anular e corrigir com confirmação"]);
+  } else if (t < S.tv[1]) {
+    const [a, b] = S.tv, o = win(t, a, b, .5);
+    const T = TL.TV_STEPS;
+    const st = await steps([[T[0], () => still("tv-welcome")], [T[1], () => still("tv-live-0")], [T[2], () => still("tv-live-1")], [T[3], () => still("tv-live-2")]], t);
+    tv(st, 1230, 520, 1160 * lerp(.95, 1, easeOut(span(t, a, a + 1))), o);
+    const names = ["Antes do sorteio", "Classificação", "Jornada em curso", "Siga no telemóvel"];
+    label("lbl1", names[st.k], 680, 150, o * win(t, T[st.k], T[st.k + 1] ?? b, .3), "color:var(--clay)");
+    section(t, S.tv, 10, "No televisor do pavilhão", "A sala inteira<br>acompanha", "Um botão abre o ecrã do pavilhão em ecrã inteiro. Roda sozinho: classificação, jornada, e um QR para levar a tabela no bolso.", ["Atualiza a cada resultado", "Sem instalar nada"]);
+  } else if (t < S.phones[1]) {
+    const [a, b] = S.phones, o = win(t, a, b, .5);
+    const shots = ["phone-drawn", "phone-live", "phone-podium"], names = ["Sorteio feito", "Ao vivo", "Terminado"];
+    for (let i = 0; i < 3; i++) {
+      const im = await still(shots[i]);
+      const pop = easeOut(span(t, a + .2 + i * .35, a + 1 + i * .35));
+      phone({ cur: im }, 800 + i * 400, 560 + (1 - pop) * 60, 760, o * pop);
+      label(`lbl${i + 1}`, names[i], 800 + i * 400 - 90, 120, o * pop, i === 1 ? "color:#F87171" : i === 2 ? "color:var(--clay)" : "");
+    }
+    section(t, S.phones, 11, "No telemóvel de cada um", "A tabela<br>no bolso", "A mesma página no telemóvel: estado do torneio, classificação e jornadas, atualizada sozinha.", [], 330);
+    $("sec").style.width = "440px";
+  } else if (t < S.podium[1]) {
+    const [a, b] = S.podium, o = win(t, a, b, .5);
+    if (t < TL.FINISH_PODIUM + .5) {
+      const im = await still("finish-confirm");
+      const SRC = { x: 640, y: 180, w: 1280, h: 720 };
+      shot(im, SRC, fitW(SRC, 1250, 545, 1160), { alpha: o * (1 - span(t, TL.FINISH_PODIUM, TL.FINISH_PODIUM + .5)) });
+    }
+    if (t > TL.FINISH_PODIUM) {
+      const pod = await still("tv-podium"), ph = await still("phone-podium");
+      const p = easeOut(span(t, TL.FINISH_PODIUM, TL.FINISH_PODIUM + 1));
+      tv({ cur: pod }, 1180, 520, 1060 * lerp(.94, 1, p), o * p);
+      phone({ cur: ph }, 1720, 640, 620, o * easeOut(span(t, TL.FINISH_PODIUM + .5, TL.FINISH_PODIUM + 1.3)));
+    }
+    section(t, S.podium, 12, "O pódio", "Terminar e<br>celebrar", "Com todos os jogos lançados, <b>Terminar torneio</b> pede confirmação e mostra o pódio no televisor, no site e no telemóvel.", ["Pontos de cada equipa", "Notícia do resultado"]);
+  } else if (t < S.access[1]) {
+    const [a, b] = S.access, o = win(t, a, b, .5);
+    const im = await still("access");
+    const SRC = { x: 470, y: 0, w: 1270, h: 520 };
+    shot(im, SRC, fitW(SRC, 1250, 545, 1180 * lerp(.97, 1, span(t, a, b))), { alpha: o });
+    section(t, S.access, 0, "Quem gere", "Cada pessoa,<br>o seu acesso", "A Direção dá acesso ao backoffice a quem ajuda, sem partilhar palavras-passe. Ajuda passo a passo em cada separador.", ["Administradores e sócios", "Manual impresso com a marca"]);
+  } else {
+    const [a, b] = S.outro;
+    show("outro", win(t, a, b + .3, .9));
+  }
+}
+
+// Poster for the README: the TV, a phone and the backoffice, with the title.
+async function poster() {
+  ALL.forEach((id) => ($(id).style.opacity = 0));
+  bg(4);
+  const [adm, tvim, ph] = await Promise.all([still("standings-admin"), still("tv-live-0"), still("phone-live")]);
+  shot(adm, FULL, { x: 880, y: 120, w: 960, h: 540 }, { radius: 16, alpha: .9 });
+  tv({ cur: tvim }, 1180, 610, 820);
+  phone({ cur: ph }, 1690, 650, 640);
+  $("secStep").textContent = "";
+  $("secEyebrow").textContent = "Para associações, clubes e juntas";
+  $("secH").innerHTML = `<span style="font-size:84px;letter-spacing:-.035em">Community<br>Platform</span>`;
+  $("secP").innerHTML = "Eventos, inscrições, pagamentos e torneios ao vivo: no backoffice, no telemóvel e no televisor do pavilhão.";
+  $("secChips").innerHTML = ["Open source · MIT", "pt-PT"].map((c) => `<span class="chip"><i></i>${c}</span>`).join("");
+  const st = $("sec"); st.style.top = "250px"; st.style.left = "100px"; st.style.width = "600px"; st.style.opacity = 1; st.style.transform = "none";
+}
+window.render = render;
+window.poster = poster;
+window.ready = Promise.all([still("event-form-1")]).then(() => document.fonts.ready).then(() => true);
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useMutation } from 'convex/react';
-import { Check, Loader2, Pause, Pencil, Play, Undo2 } from 'lucide-react';
+import { Ban, Check, Loader2, Pause, Pencil, Play, RotateCcw, Undo2 } from 'lucide-react';
 import { Button } from '../../../components/ui/UIComponents';
 import { api } from '../../../convex/_generated/api';
 import type { Doc, Id } from '../../../convex/_generated/dataModel';
@@ -54,6 +54,7 @@ export const MatchCard: React.FC<MatchCardProps> = ({ match, tournament, byId, n
     const record = useMutation(api.tournamentMatches.recordResult);
     const clear = useMutation(api.tournamentMatches.clearResult);
     const postpone = useMutation(api.tournamentMatches.setPostponed);
+    const setVoid = useMutation(api.tournamentMatches.setVoid);
     const setTable = useMutation(api.tournamentMatches.setTable);
     const { busy, run } = useRun(notify);
     const [editing, setEditing] = useState(false);
@@ -62,6 +63,7 @@ export const MatchCard: React.FC<MatchCardProps> = ({ match, tournament, byId, n
     const [autoSide, setAutoSide] = useState<'A' | 'B' | null>(null);
     const [winner, setWinner] = useState<'A' | 'B' | undefined>(undefined);
     const [confirmClear, setConfirmClear] = useState(false);
+    const [confirmVoid, setConfirmVoid] = useState(false);
     const id = match._id as Id<'tournamentMatches'>;
     const teamA = match.teamA ? byId.get(match.teamA) : undefined;
     const teamB = match.teamB ? byId.get(match.teamB) : undefined;
@@ -179,7 +181,28 @@ export const MatchCard: React.FC<MatchCardProps> = ({ match, tournament, byId, n
                 {match.status === 'postponed' && (
                     <Button size="sm" variant="outline" disabled={busy} onClick={() => void run(() => postpone({ id, postponed: false }), 'Jogo retomado: já pode lançar o resultado.')}><Play size={14} /> Retomar jogo</Button>
                 )}
+                {!knockout && (match.status === 'scheduled' || match.status === 'postponed') && !editing && teamA && teamB && (
+                    <Button size="sm" variant="ghost" disabled={busy} className="text-slate-400" onClick={() => setConfirmVoid(true)}><Ban size={14} /> Não se joga</Button>
+                )}
+                {!knockout && match.status === 'void' && !teamA?.withdrawn && !teamB?.withdrawn && (
+                    <Button size="sm" variant="ghost" disabled={busy} onClick={() => void run(() => setVoid({ id, voided: false }), 'Jogo reposto: volta a estar por jogar.')}><RotateCcw size={14} /> Repor jogo</Button>
+                )}
             </footer>
+            {confirmVoid && (
+                <ConfirmAction
+                    icon={<Ban size={20} />}
+                    eyebrow={match.table ? `Mesa ${match.table}` : 'Jogo'}
+                    title="Este jogo não se vai jogar?"
+                    description={`${teamA?.name} contra ${teamB?.name} fica como «Não se joga»: não conta pontos para ninguém e deixa de impedir o fim do torneio.`}
+                    confirmLabel="Não se joga"
+                    tone="warning"
+                    busy={busy}
+                    onCancel={() => setConfirmVoid(false)}
+                    onConfirm={() => void run(() => setVoid({ id, voided: true }), 'Jogo marcado como «Não se joga».').then(r => { if (r.ok) setConfirmVoid(false); })}
+                >
+                    <p className="text-sm text-slate-400">Se uma equipa saiu do torneio, use antes <b className="text-slate-200">Desistiu</b> em Equipas: anula todos os jogos dela de uma vez.</p>
+                </ConfirmAction>
+            )}
             {confirmClear && (
                 <ConfirmAction
                     icon={<Undo2 size={20} />}

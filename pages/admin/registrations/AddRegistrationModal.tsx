@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { useMutation } from 'convex/react';
+import { useMutation, useQuery } from 'convex/react';
 import { ConvexError } from 'convex/values';
-import { Loader2, UserPlus } from 'lucide-react';
+import { AlertTriangle, Loader2, UserPlus } from 'lucide-react';
 import { Button, Modal } from '../../../components/ui/UIComponents';
 import { Field } from '../components/Field';
 import { STD_INPUT_CLASS } from '../constants';
@@ -9,6 +9,7 @@ import { describeActionError } from '../errors';
 import { duplicatesBaseField } from '../../../convex/lib/registrationRules';
 import { api } from '../../../convex/_generated/api';
 import type { Id } from '../../../convex/_generated/dataModel';
+import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
 import type { Event, Registration } from '../../../types';
 
 interface AddRegistrationModalProps {
@@ -59,6 +60,10 @@ export const AddRegistrationModal: React.FC<AddRegistrationModalProps> = ({ even
     const [saving, setSaving] = useState(false);
     const [count, setCount] = useState(0);
     const teamSize = event.teamSize ?? 1;
+    const typedNames = useDebouncedValue([draft.name, ...draft.teamMembers].map(n => n.trim()).filter(Boolean), 500);
+    const sameNames = useQuery(api.registrationEdits.sameNames, typedNames.length
+        ? { eventId: event.id as Id<'events'>, names: typedNames, exceptId: registration?.id as Id<'registrations'> | undefined }
+        : 'skip') ?? [];
     const set = <K extends keyof Draft>(key: K, value: Draft[K]) => { setDraft(d => ({ ...d, [key]: value })); setError(null); };
 
     const submit = async (another: boolean) => {
@@ -154,6 +159,12 @@ export const AddRegistrationModal: React.FC<AddRegistrationModalProps> = ({ even
                         <input maxLength={1000} value={draft.extra[f.id] ?? ''} onChange={e => set('extra', { ...draft.extra, [f.id]: e.target.value })} className={STD_INPUT_CLASS} placeholder={f.placeholder} />
                     </Field>
                 ))}
+                {sameNames.length > 0 && (
+                    <div role="status" className="flex gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-100">
+                        <AlertTriangle size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-amber-300" />
+                        <p>{sameNames.map(h => `«${h.name}» já está na inscrição de ${h.registration}.`).join(' ')} Confirme que não é a mesma pessoa antes de guardar.</p>
+                    </div>
+                )}
                 {error && <p role="alert" className="rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-300">{error}</p>}
             </form>
         </Modal>

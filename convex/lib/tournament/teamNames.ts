@@ -28,3 +28,8 @@ export function cleanTeamName(name: string, players: string[], code: string): st
 export function isAutoName(name: string, players: string[], code: string): boolean {
     return name === autoTeamName(players, code);
 }
+
+/** "Ana  Silva", "ana silva" and "Âna Silva" are the same person for a duplicate check. */
+export function playerKey(name: string): string {
+    return name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+}
