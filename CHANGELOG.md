@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A 36-second square cut of the film for social feeds (`media/community-platform-square.mp4`),
+  made from the finished film by `media/src/square.mjs`.
+
 ## [2.25.0] - 2026-11-29
 
 A two-minute film shows a whole tournament, from the event to the podium, and four situations

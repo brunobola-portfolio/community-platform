@@ -15,6 +15,7 @@ BolaLabs theme film: real captures, composited in HTML, music synthesized from s
 | `film.html` | The compositor: draws the captures, titles, phone and TV frames and transitions for any time `t`, plus the poster. |
 | `film.mjs` | Renders `film.html` frame by frame into `../community-platform-film.mp4` (1080p30, H.264 + AAC). `--stills 8,30,80` previews single moments. |
 | `stills.mjs` | Writes `../poster.png` and `../social-preview-full.png`. |
+| `square.mjs` | Cuts `../community-platform-square.mp4` (1080x1080, ~36 s) from the finished film for social feeds: seven moments with short fades, framed by the bands in `square.html`. |
 
 ## Requirements
 
@@ -40,6 +41,7 @@ npm run capture      # ~3 minutes
 npm run audio
 npm run film         # ~10 minutes
 node stills.mjs
+npm run square       # the square social clip, from the finished film
 ```
 
 The browser sends `vilanova.example` to `127.0.0.1:3007` (`CP_HOST_MAP`), so the TV, the QR codes and
