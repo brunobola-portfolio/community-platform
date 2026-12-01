@@ -68,7 +68,9 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const ease = (t) => (t = clamp(t), t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const easeOut = (t) => 1 - Math.pow(1 - clamp(t), 3);
 const span = (t, a, b) => clamp((t - a) / (b - a));
-const win = (t, a, b, d = .45) => Math.min(span(t, a, a + d), 1 - span(t, b - d, b));
+const smooth = (x) => (x = clamp(x), x * x * (3 - 2 * x));
+// Scenes ease out a little faster than they ease in, so the gap between two scenes stays short.
+const win = (t, a, b, d = .45) => Math.min(smooth(span(t, a, a + d)), 1 - smooth(span(t, b - d * .7, b)));
 
 // ---- images (frame sequences are big; keep a small window in memory)
 const cache = new Map();

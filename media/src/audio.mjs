@@ -56,6 +56,12 @@ function pad() {
   }
 }
 
+// Layers come in and leave over two bars, never on a hard edge.
+const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+const layer = (t, a, b, ramp = BAR * 2) => smooth((t - a) / ramp) * smooth((b - t) / ramp);
+// Every note starts and ends at zero, so no envelope edge can click.
+const edges = (tt, len, attack, release) => smooth(tt / attack) * smooth((len - tt) / release);
+
 // --- plucked arpeggio with a ping-pong delay
 const arpL = new Float32Array(N), arpR = new Float32Array(N);
 function arp() {
@@ -66,104 +72,112 @@ function arp() {
     const ch = chordAt(t);
     const m = ch.notes[pattern[k % pattern.length]] + 12;
     const f = mtof(m);
-    const vel = (k % 4 === 0 ? 1 : 0.7) * (t < MUSIC.drums ? 0.6 : 1);
-    const s0 = Math.floor(t * SR), len = Math.floor(0.6 * SR);
+    const vel = (k % 4 === 0 ? 1 : 0.72) * (0.55 + 0.45 * layer(t, MUSIC.drums, MUSIC.end + BAR)) * layer(t, a, b);
+    const s0 = Math.floor(t * SR), dur = 0.6, len = Math.floor(dur * SR);
     for (let s = 0; s < len && s0 + s < N; s++) {
       const tt = s / SR;
-      const env = Math.exp(-tt * 7) * Math.min(1, tt / 0.004);
-      const v = (Math.sin(TAU * f * tt) * 0.8 + Math.sin(TAU * f * 2 * tt) * 0.18 * Math.exp(-tt * 14)) * env * 0.05 * vel;
+      const env = Math.exp(-tt * 7) * edges(tt, dur, 0.006, 0.08);
+      const v = (Math.sin(TAU * f * tt) * 0.8 + Math.sin(TAU * f * 2 * tt) * 0.14 * Math.exp(-tt * 14)) * env * 0.045 * vel;
       arpL[s0 + s] += v * 0.62; arpR[s0 + s] += v * 0.38;
     }
   }
   const d = Math.floor(BEAT * 0.75 * SR);
   for (let s = 0; s < N; s++) {
-    const l = arpL[s] + (s >= d ? arpR[s - d] * 0.42 : 0);
-    const r = arpR[s] + (s >= d ? arpL[s - d] * 0.42 : 0);
+    const l = arpL[s] + (s >= d ? arpR[s - d] * 0.38 : 0);
+    const r = arpR[s] + (s >= d ? arpL[s - d] * 0.38 : 0);
     arpL[s] = l; arpR[s] = r;
     L[s] += l; R[s] += r;
   }
 }
 
-// --- sub bass on the root, from the first cut
+// --- bass: one held note per bar on the chord root, overlapping the next one by a soft crossfade
 function bass() {
-  for (let t = MUSIC.arp; t < SCENES.outro[1] - 2; t += BEAT * 2) {
+  const [a, b] = [MUSIC.arp, SCENES.outro[1] - 2];
+  for (let t = a; t < b; t += BAR) {
     const f = mtof(chordAt(t).root - 12 + 12);
-    const s0 = Math.floor(t * SR), len = Math.floor(BEAT * 2 * SR);
+    const dur = BAR + 0.4, s0 = Math.floor(t * SR), len = Math.floor(dur * SR);
+    const gain = layer(t + BAR / 2, a, b, BAR * 2.5);
     for (let s = 0; s < len && s0 + s < N; s++) {
       const tt = s / SR;
-      const env = Math.min(1, tt / 0.02) * Math.exp(-tt * 1.3);
-      const v = Math.sin(TAU * f * tt) * env * 0.09;
+      const env = edges(tt, dur, 0.18, 0.45) * (0.75 + 0.25 * Math.exp(-tt * 1.5));
+      const v = (Math.sin(TAU * f * tt) + 0.22 * Math.sin(TAU * f * 2 * tt)) * env * 0.05 * gain;
       add(s0 + s, v, v);
     }
   }
 }
 
-// --- soft drums in the middle section
+// --- soft drums in the middle section, faded in and out with the scenes
 function drums() {
   const [a, b] = [MUSIC.drums, MUSIC.end];
   for (let t = a, k = 0; t < b; t += BEAT, k++) {
+    const gain = layer(t, a, b);
     if (k % 2 === 0) { // kick
-      const s0 = Math.floor(t * SR);
+      const s0 = Math.floor(t * SR), dur = 0.32;
       let ph = 0;
-      for (let s = 0; s < 0.35 * SR; s++) {
+      for (let s = 0; s < dur * SR; s++) {
         const tt = s / SR;
-        const f = 45 + 80 * Math.exp(-tt * 30);
+        const f = 48 + 60 * Math.exp(-tt * 28);
         ph += (TAU * f) / SR;
-        const v = Math.sin(ph) * Math.exp(-tt * 9) * 0.16;
+        const v = Math.sin(ph) * Math.exp(-tt * 10) * edges(tt, dur, 0.004, 0.08) * 0.055 * gain;
         add(s0 + s, v, v);
       }
     }
-    // closed hat on the off-beat
-    const h0 = Math.floor((t + BEAT / 2) * SR);
+    // closed hat on the off-beat, high-passed and quiet
+    const h0 = Math.floor((t + BEAT / 2) * SR), dur = 0.045;
     let prev = 0;
-    for (let s = 0; s < 0.05 * SR; s++) {
-      const n = rnd(); const hp = n - prev; prev = n;
-      const v = hp * Math.exp((-s / SR) * 90) * 0.018;
+    for (let s = 0; s < dur * SR; s++) {
+      const tt = s / SR, n = rnd(); const hp = n - prev; prev = n;
+      const v = hp * Math.exp(-tt * 90) * edges(tt, dur, 0.002, 0.02) * 0.009 * gain;
       add(h0 + s, v * 0.8, v);
     }
   }
 }
 
-// --- sound effects
+// --- sound effects: soft, short and under the music
+function tone(s0, f, dur, amp, decay, attack = 0.004) {
+  for (let s = 0; s < dur * SR; s++) {
+    const tt = s / SR;
+    const v = Math.sin(TAU * f * tt) * Math.exp(-tt * decay) * edges(tt, dur, attack, dur * 0.3) * amp;
+    add(s0 + s, v, v);
+  }
+}
 const SFXGEN = {
+  // a rounded "bloop" for things that appear
   pop(s0) {
-    for (let s = 0; s < 0.25 * SR; s++) {
-      const tt = s / SR; const f = 660 + 600 * Math.exp(-tt * 40);
-      const v = Math.sin(TAU * f * tt) * Math.exp(-tt * 18) * 0.12;
+    let ph = 0; const dur = 0.22;
+    for (let s = 0; s < dur * SR; s++) {
+      const tt = s / SR; const f = 520 + 260 * Math.exp(-tt * 30);
+      ph += (TAU * f) / SR;
+      const v = Math.sin(ph) * Math.exp(-tt * 16) * edges(tt, dur, 0.005, 0.06) * 0.055;
       add(s0 + s, v, v);
     }
   },
-  click(s0) {
-    for (let s = 0; s < 0.03 * SR; s++) {
-      const tt = s / SR; const v = (Math.sin(TAU * 2200 * tt) * 0.5 + rnd() * 0.3) * Math.exp(-tt * 260) * 0.08;
-      add(s0 + s, v, v);
-    }
-  },
-  tick(s0, f = 1320) {
-    for (let s = 0; s < 0.18 * SR; s++) {
-      const tt = s / SR;
-      const v = (Math.sin(TAU * f * tt) + 0.4 * Math.sin(TAU * f * 1.5 * tt)) * Math.exp(-tt * 22) * 0.05;
-      add(s0 + s, v, v);
-    }
-  },
-  tickHi(s0) { SFXGEN.tick(s0, 1760); SFXGEN.tick(s0 + Math.floor(0.09 * SR), 1760); },
-  // noise through a resonant band-pass that sweeps up then down
-  whoosh(s0, dur = 0.9, lo = 300, hi = 3200) {
-    let y1 = 0, y2 = 0, x1 = 0, x2 = 0;
-    const len = Math.floor(dur * SR);
+  // a gentle tap for a button press
+  click(s0) { tone(s0, 1400, 0.06, 0.03, 90, 0.002); },
+  // a small bell for confirmations and screen changes
+  tick(s0, f = 1175) { tone(s0, f, 0.35, 0.022, 12); tone(s0, f * 2, 0.2, 0.006, 20); },
+  tickHi(s0) { SFXGEN.tick(s0, 1568); SFXGEN.tick(s0 + Math.floor(0.12 * SR), 1976); },
+  // air between scenes: low, wide, centred on the cut and well under the music
+  whoosh(s0, dur = 1.1, lo = 260, hi = 1500) {
+    let y1 = 0, y2 = 0, x1 = 0, x2 = 0, lp = 0;
+    const len = Math.floor(dur * SR), start = s0 - Math.floor(len / 2);
     for (let s = 0; s < len; s++) {
       const p = s / len;
       const f = lo + (hi - lo) * Math.sin(Math.PI * p);
-      const w0 = (TAU * f) / SR, Q = 1.6, al = Math.sin(w0) / (2 * Q);
+      const w0 = (TAU * f) / SR, Q = 0.8, al = Math.sin(w0) / (2 * Q);
       const b0 = al, b2 = -al, a0 = 1 + al, a1 = -2 * Math.cos(w0), a2 = 1 - al;
       const x = rnd();
       const y = (b0 * x + b2 * x2 - a1 * y1 - a2 * y2) / a0;
       x2 = x1; x1 = x; y2 = y1; y1 = y;
-      const env = Math.sin(Math.PI * p) ** 2 * 0.22;
-      add(s0 + s, y * env * (1 - p * 0.6), y * env * (0.4 + p * 0.6));
+      lp += (y - lp) * 0.25;
+      const env = Math.sin(Math.PI * p) ** 3 * 0.05;
+      add(start + s, lp * env * (1 - p * 0.5), lp * env * (0.5 + p * 0.5));
     }
   },
-  sweep(s0) { SFXGEN.whoosh(s0, 1.6, 200, 5000); },
+  // a rising chime on chord tones instead of a noise sweep
+  sweep(s0) {
+    [69, 72, 76, 79, 81, 84].forEach((m, i) => tone(s0 + Math.floor(i * 0.075 * SR), mtof(m + 12), 0.9, 0.018, 4.5));
+  },
 };
 
 pad(); arp(); bass(); drums();
@@ -177,11 +191,11 @@ buf.writeUInt32LE(SR, 24); buf.writeUInt32LE(SR * 4, 28); buf.writeUInt16LE(4, 3
 buf.write("data", 36); buf.writeUInt32LE(N * 4, 40);
 let peak = 0;
 for (let s = 0; s < N; s++) peak = Math.max(peak, Math.abs(L[s]), Math.abs(R[s]));
-const gain = 0.9 / Math.max(peak, 1e-6);
+const gain = 0.6 / Math.max(peak, 1e-6); // about -16 LUFS: background music, not a jingle
 for (let s = 0; s < N; s++) {
   const t = s / SR;
-  const fade = Math.min(1, t / 1.2) * Math.min(1, (DURATION - t) / 2.5);
-  const l = Math.tanh(L[s] * gain * 1.2 * fade) * 0.92, r = Math.tanh(R[s] * gain * 1.2 * fade) * 0.92;
+  const fade = smooth(t / 1.2) * smooth((DURATION - t) / 3);
+  const l = Math.tanh(L[s] * gain * fade), r = Math.tanh(R[s] * gain * fade);
   buf.writeInt16LE(Math.round(l * 32767), 44 + s * 4);
   buf.writeInt16LE(Math.round(r * 32767), 46 + s * 4);
 }

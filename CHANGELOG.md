@@ -11,6 +11,14 @@ All notable changes to this project are documented here. The format follows
 - A 36-second square cut of the film for social feeds (`media/community-platform-square.mp4`),
   made from the finished film by `media/src/square.mjs`.
 
+### Fixed
+
+- The film's soundtrack no longer thumps and clicks every 1.2 seconds. Each bass note was cut
+  off while still sounding. Bass notes now hold for a bar and fade into the next one. The drums
+  and the arpeggio fade in and out over two bars, and the sound effects are softer chimes
+  instead of noise bursts. The mix sits at about -16 LUFS.
+- Scene changes in the film ease in and out, and the dark gap between two scenes is shorter.
+
 ## [2.25.0] - 2026-11-29
 
 A two-minute film shows a whole tournament, from the event to the podium, and four situations
