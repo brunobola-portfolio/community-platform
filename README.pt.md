@@ -55,9 +55,10 @@ plataforma tu próprio, ou pedes à BolaLabs para a correr por ti.
 
 ## Veja: um torneio do evento ao pódio
 
-[![Community Platform: veja o filme, do evento ao pódio](media/poster.png)](media/community-platform-film.mp4)
+[![Community Platform: veja o filme, do evento ao pódio](media/poster.png)](https://youtu.be/A_gjFSsVBX4)
 
-[Ver o filme](media/community-platform-film.mp4) (2 minutos, com som). Um torneio do princípio ao
+[Ver o filme no YouTube](https://youtu.be/A_gjFSsVBX4) (2 minutos, com som; ou
+[descarregar o MP4](media/community-platform-film.mp4)). Um torneio do princípio ao
 fim: a Direção cria o evento e a notícia, um convidado inscreve a dupla no telemóvel, a Direção
 confirma, acrescenta uma dupla que se inscreveu por telefone e marca quem pagou, escolhe o formato,
 sorteia, imprime as folhas, lança os resultados, e o televisor do pavilhão e os telemóveis seguem a

@@ -55,9 +55,10 @@ the platform yourself, or you ask BolaLabs to run it for you.
 
 ## Watch: a tournament from the event to the podium
 
-[![Community Platform: watch the film, from the event to the podium](media/poster.png)](media/community-platform-film.mp4)
+[![Community Platform: watch the film, from the event to the podium](media/poster.png)](https://youtu.be/A_gjFSsVBX4)
 
-[Watch the film](media/community-platform-film.mp4) (2 minutes, with sound, in Portuguese). One
+[Watch the film on YouTube](https://youtu.be/A_gjFSsVBX4) (2 minutes, with sound, in Portuguese; or
+[download the MP4](media/community-platform-film.mp4)). One
 tournament, start to finish: the board creates the event and the news, a guest signs up a pair on a
 phone, the board confirms, adds a pair that phoned in and ticks who paid, picks the format, draws,
 prints the round sheets, types the results, and the venue TV and every phone follow the table to the
