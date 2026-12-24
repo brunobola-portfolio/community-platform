@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.25.1] - 2026-12-24
+
+Signing in works again on Convex's new function runtime.
+
 ### Added
 
 - A 36-second square cut of the film for social feeds (`media/community-platform-square.mp4`),
@@ -13,11 +17,20 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Signing in, creating an account and resetting a password no longer fail with
+  `Function execution timed out (maximum duration: 1s)`. Convex is moving functions to a new
+  runtime where the old password check takes about 14 seconds. `@convex-dev/auth` 0.0.101 does the
+  same check in WebAssembly. Current passwords keep working.
 - The film's soundtrack no longer thumps and clicks every 1.2 seconds. Each bass note was cut
   off while still sounding. Bass notes now hold for a bar and fade into the next one. The drums
   and the arpeggio fade in and out over two bars, and the sound effects are softer chimes
   instead of noise bursts. The mix sits at about -16 LUFS.
 - Scene changes in the film ease in and out, and the dark gap between two scenes is shorter.
+
+### Security
+
+- The limit on failed sign-in attempts can no longer be bypassed (GHSA-8294-qrgq-r2pw).
+- Vite, React Router, DOMPurify and the Convex client move to versions with security fixes.
 
 ## [2.25.0] - 2026-11-29
 

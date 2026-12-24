@@ -1,6 +1,6 @@
 {
   "name": "community-platform",
-  "version": "2.25.0",
+  "version": "2.25.1",
   "description": "White-label community platform for associations, communities and institutions — realtime backend, AI assistant with RAG, and a full self-service backoffice. Self-hosted or hosted and operated by BolaLabs.",
   "type": "module",
   "author": {
@@ -59,18 +59,18 @@
     "type-check": "tsc --noEmit"
   },
   "dependencies": {
-    "@convex-dev/auth": "^0.0.96",
+    "@convex-dev/auth": "^0.0.101",
     "@google/genai": "^2.30.0",
     "@sentry/react": "^11.8.0",
     "clsx": "^2.1.1",
-    "convex": "^1.45.0",
-    "dompurify": "^3.4.14",
+    "convex": "^1.52.0",
+    "dompurify": "^3.5.2",
     "lucide-react": "^1.59.0",
     "nodemailer": "^10.1.2",
     "qrcode-generator": "^2.0.4",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
-    "react-router-dom": "^7.18.3",
+    "react-router-dom": "^7.18.8",
     "tailwind-merge": "^3.6.0"
   },
   "devDependencies": {
@@ -89,7 +89,7 @@
     "tailwindcss": "^4.3.3",
     "typescript": "^5.2.2",
     "typescript-eslint": "^8.71.2",
-    "vite": "^8.2.2",
+    "vite": "^8.4.6",
     "vitest": "^5.0.0"
   },
   "overrides": {
