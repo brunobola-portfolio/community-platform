@@ -29,11 +29,17 @@ export function matchItems<T>(items: T[], query: string | undefined, textOf: (it
   return best === 0 ? [] : scored.filter((s) => s.score === best).map((s) => s.item);
 }
 
-/** Finds one item by its slug, or by the closest name when the model did not have it. */
-export function findItem<T extends { slug: string }>(items: T[], ref: string, textOf: (item: T) => string): T | undefined {
+/**
+ * Finds one item by its slug, or by the closest name when the model did not have
+ * it. `prefer` only chooses between items that match equally well: asked for a
+ * petanca tournament without results, the sueca one is not an answer.
+ */
+export function findItem<T extends { slug: string }>(items: T[], ref: string, textOf: (item: T) => string, prefer?: (item: T) => boolean): T | undefined {
   const wanted = ref.trim().split(/[?#]/)[0].replace(/\/(torneio)?$/, "").split("/").filter(Boolean).pop() ?? "";
   const exact = items.find((i) => i.slug === wanted);
   if (exact) return exact;
   const words = ref.replace(/[-/]/g, " ");
-  return searchTerms(words).length ? matchItems(items, words, textOf)[0] : undefined;
+  if (!searchTerms(words).length) return undefined;
+  const found = matchItems(items, words, textOf);
+  return (prefer && found.find(prefer)) ?? found[0];
 }

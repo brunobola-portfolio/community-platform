@@ -133,9 +133,7 @@ export const tournamentSlug = internalQuery({
     const [next, past] = await Promise.all([eventsOn(ctx, "futuros", now, MAX_EVENTS), eventsOn(ctx, "passados", now, MAX_EVENTS)]);
     const tournaments = await ctx.db.query("tournaments").order("desc").take(200);
     const visible = new Set(tournaments.filter((t) => t.publicResults && t.status !== "setup").map((t) => t.eventId));
-    const all = [...next, ...past];
-    const textOf = (e: Event) => eventText(e, extrasOf(e));
-    return (findItem(all.filter((e) => visible.has(e._id)), ref, textOf) ?? findItem(all, ref, textOf))?.slug ?? null;
+    return findItem([...next, ...past], ref, (e) => eventText(e, extrasOf(e)), (e) => visible.has(e._id))?.slug ?? null;
   },
 });
 

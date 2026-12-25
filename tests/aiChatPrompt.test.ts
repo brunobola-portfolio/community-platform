@@ -119,6 +119,14 @@ describe('what the tools hand over', () => {
     expect(findItem(rows, 'o torneio da petanca', text)?.slug).toBe('a');
     expect(findItem(rows, 'xadrez', text)).toBeUndefined();
   });
+
+  it('looks for results only among the events that match', () => {
+    const events = [{ slug: 'petanca-julho', t: 'Torneio de Petanca' }, { slug: 'petanca-maio', t: 'Torneio de Petanca' }, { slug: 'sueca', t: 'Torneio de Sueca' }];
+    const withResults = (...slugs: string[]) => (e: { slug: string }) => slugs.includes(e.slug);
+    expect(findItem(events, 'torneio de petanca', (e) => e.t, withResults('sueca', 'petanca-maio'))?.slug).toBe('petanca-maio');
+    expect(findItem(events, 'torneio de petanca', (e) => e.t, withResults('sueca'))?.slug).toBe('petanca-julho');
+    expect(findItem(events, '/events/petanca-julho/torneio', (e) => e.t, withResults('petanca-maio'))?.slug).toBe('petanca-julho');
+  });
 });
 
 describe('after the answer', () => {
