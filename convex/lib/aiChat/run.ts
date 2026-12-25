@@ -7,32 +7,21 @@
 import { ConvexError } from "convex/values";
 import { api, internal } from "../../_generated/api";
 import type { ActionCtx } from "../../_generated/server";
-import { PUBLIC_TUTORIALS } from "../../../content/help/public";
-import { plainText } from "../../../content/help/format";
-import { fillTokens, searchHelp } from "../../../content/help/search";
 import { createCostMeter, geminiCost, openRouterCost } from "../aiCost";
 import { classifyProviderError, consumePublicBudget, logAiUsage } from "../aiGuards";
 import { AI_FEATURE } from "../aiUsageStats";
 import { StoppedError, errorText } from "./errors";
 import { classifyAnswer, followUps } from "./followUps";
+import { helpGuides } from "./help";
 import { runConversation, type LoopResult } from "./loop";
 import { chatCandidates, type ChatModelSettings } from "./models";
 import { buildSystemPrompt, injectionPatterns, questionMessage, type Essentials, type HistoryTurn } from "./prompt";
 import { streamCompletion } from "./request";
-import { matchItems } from "./search";
 import { isToolName, parseArguments, toolResult, toolsFor } from "./tools";
 import { tournamentSummary, type PublicTournament } from "./tournament";
 import type { Candidate, ChatEmitter, Completion, SuggestedAction, ToolCall } from "./types";
 
 type Ctx = Pick<ActionCtx, "runQuery" | "runMutation">;
-
-/** Guides for visitors that answer the question; falls back to the closest when no guide has every word. */
-function helpGuides(question: string, siteName: string) {
-  const exact = searchHelp(PUBLIC_TUTORIALS, question);
-  const guides = exact.length ? exact : question ? matchItems(PUBLIC_TUTORIALS, question, (t) => [t.title, ...t.keywords].join(" ")) : [];
-  const say = (text: string) => plainText(fillTokens(text, { siteName }));
-  return guides.slice(0, 2).map((t) => ({ titulo: say(t.title), resumo: say(t.recap), passos: t.steps.map((s) => say(s.tip ? `${s.text} (${s.tip})` : s.text)), pagina: `/ajuda?ajuda=${t.id}` }));
-}
 
 async function runTool(ctx: Ctx, call: ToolCall, o: { now: number; siteName: string }): Promise<unknown> {
   const args = parseArguments(call.arguments);
