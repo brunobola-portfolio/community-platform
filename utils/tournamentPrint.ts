@@ -1,11 +1,11 @@
-import { poolName, BARRAGE_TEXT, courtNoun, exemptText, orderText, tableProps, tableTitle, teamSubtitle } from './tournamentText';
+import { poolName, BARRAGE_TEXT, MAIN_PLACES_NOTE, courtNoun, exemptText, orderText, tableProps, tableTitle, teamSubtitle } from './tournamentText';
 import { matchTarget } from '../convex/lib/tournament/rules';
 import type { StandingRow } from '../convex/lib/tournament/standings';
 import { bracketBody } from './tournamentPrintBracket';
 import { escapeHtml as escape, header, page, type PrintContext } from './tournamentPrintPage';
 import { qrSvg, shortUrl } from './qr';
 import { howToPlay } from './tournamentHowTo';
-import { finalTable, formatScore, roundsOf, sideResults, tables, teamIndex, type PodiumPlace, type RoundView, type ViewMatch, type ViewTeam } from './tournamentView';
+import { finalTable, formatScore, roundsOf, sideResults, sideStagesOf, tables, teamIndex, type PodiumPlace, type RoundView, type ViewMatch, type ViewTeam } from './tournamentView';
 
 /**
  * Printable sheets for the day: one page per round to stick on the wall and
@@ -72,6 +72,7 @@ function placesTable(caption: string, places: PodiumPlace[]): string {
 /** Final places once the tournament is over and a bracket had a say in them, then those of the consolation and the complementary. */
 const placingsTables = ({ tournament, teams, matches }: PrintContext): string[] => [
     placesTable('Classificação final', finalTable(tournament, teams, matches)),
+    sideStagesOf(matches).length && tournament.status === 'finished' ? `<p class="note">${MAIN_PLACES_NOTE}</p>` : '',
     ...sideResults(teams, matches).map(({ label, places }) => placesTable(label, places)),
 ].filter(Boolean);
 

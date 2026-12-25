@@ -5,8 +5,8 @@ import { FinalPlacings } from '../../../components/tournament/FinalPlacings';
 import { SideResults } from '../../../components/tournament/SideResults';
 import { StandingsTable } from '../../../components/tournament/StandingsTable';
 import type { Doc } from '../../../convex/_generated/dataModel';
-import { cutoffTies, finalTable, isPending, podium, qualifiersOf, sideResults, tables, type PodiumPlace, type ViewMatch, type ViewTeam } from '../../../utils/tournamentView';
-import { poolName, BARRAGE_TEXT, TIE_OF_THREE, orderText, tableProps, tableTitle } from '../../../utils/tournamentText';
+import { cutoffTies, finalTable, isPending, podium, qualifiersOf, sideResults, sideStagesOf, tables, type PodiumPlace, type ViewMatch, type ViewTeam } from '../../../utils/tournamentView';
+import { poolName, BARRAGE_TEXT, MAIN_PLACES_NOTE, TIE_OF_THREE, orderText, tableProps, tableTitle } from '../../../utils/tournamentText';
 import { NextDraws } from './NextDraws';
 import type { Notify } from './useRun';
 
@@ -31,6 +31,7 @@ export const StandingsView: React.FC<StandingsViewProps> = ({ tournament, teams,
         <section className="space-y-2">
             <h3 className={SECTION_TITLE}>Classificação final</h3>
             <FinalPlacings places={places} />
+            {sideStagesOf(matches).length > 0 && <p className="text-xs text-slate-400">{MAIN_PLACES_NOTE}</p>}
         </section>
     );
     const winners = <>{top[0] && <Podium top={top} />}<SideResults results={sideResults(teams, matches)} />{final}</>;

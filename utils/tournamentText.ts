@@ -77,6 +77,9 @@ export function orderText(scoring: ScoringRules): string {
 /** How a pool with a decider is ordered: by who beat whom, so no list of tie-breaks applies. */
 export const BARRAGE_TEXT = 'Em cada série: 1.º quem ganha 2 jogos, 2.º quem ganha a barragem. Passam os dois; os números servem só para consulta.';
 
+/** The winner of the consolation is, in the whole list, below everyone who made the main bracket. */
+export const MAIN_PLACES_NOTE = 'Esta lista segue o quadro principal. Os lugares da consolação e da complementar contam à parte.';
+
 /** The question every three-way tie raises, wherever head-to-head is among the tie-breaks. */
 export const TIE_OF_THREE = 'No confronto direto entre três ou mais equipas, contam primeiro só os jogos entre elas, se todas se defrontaram.';
 

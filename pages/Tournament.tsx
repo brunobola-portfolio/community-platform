@@ -18,7 +18,7 @@ import { absoluteUrl, eventPath, formatEventDate, tournamentPath } from '../util
 import { finalTable, phaseFor, podium, progress, publicPhase, qualifiersOf, sideResults, sideStagesOf, tables, teamIndex, type PublicPhase } from '../utils/tournamentView';
 import { inPlay } from '../convex/lib/tournament/courts';
 import { SIDE_LABEL } from '../convex/lib/tournament/rules';
-import { poolName, BARRAGE_TEXT, orderText, tableProps, tableTitle } from '../utils/tournamentText';
+import { poolName, BARRAGE_TEXT, MAIN_PLACES_NOTE, orderText, tableProps, tableTitle } from '../utils/tournamentText';
 import { cn } from '../utils/cn';
 
 type View = 'table' | 'rounds' | 'bracket';
@@ -139,6 +139,7 @@ export const TournamentPage: React.FC = () => {
                     <section className="space-y-2">
                         <h2 className={SECTION_TITLE}>Classificação final</h2>
                         <FinalPlacings places={derived.final} />
+                        {sideStagesOf(matches).length > 0 && <p className="text-xs text-slate-600 dark:text-slate-400">{MAIN_PLACES_NOTE}</p>}
                     </section>
                 )}
                 {active === 'table' && hasTable && (teams.length ? derived.groupTables.map(t => (
