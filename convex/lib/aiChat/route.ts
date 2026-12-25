@@ -13,9 +13,14 @@ function originOf(url: string | undefined): string | null {
   }
 }
 
+/** The same address with or without "www.": many servers answer on both without redirecting. */
+function isSameSite(origin: string, site: string | null): boolean {
+  return site !== null && origin.replace("://www.", "://") === site.replace("://www.", "://");
+}
+
 /**
  * CORS headers for a caller, or null to refuse it. Only the deployment's own
- * site may read the answers; any localhost port may when SITE_URL is itself
+ * site may read the answers, with or without www; any localhost port may when SITE_URL is itself
  * local, i.e. on a development deployment. A request without Origin is not a
  * page on another site and falls under the same limits as the public action.
  */
@@ -23,7 +28,7 @@ export function corsHeaders(origin: string | null, siteUrl: string | undefined):
   const headers = { Vary: "Origin", "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Max-Age": "86400" };
   if (!origin) return headers;
   const site = originOf(siteUrl);
-  const allowed = origin === site || (LOCAL.test(origin) && (site === null || LOCAL.test(site)));
+  const allowed = isSameSite(origin, site) || (LOCAL.test(origin) && (site === null || LOCAL.test(site)));
   return allowed ? { ...headers, "Access-Control-Allow-Origin": origin } : null;
 }
 

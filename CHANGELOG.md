@@ -81,8 +81,8 @@ on the board opens only what they need; and an assistant that answers in seconds
 
 ### Upgrading
 
-- `SITE_URL` on the Convex deployment must be the exact address people use. The assistant refuses
-  other origins
+- `SITE_URL` on the Convex deployment must be the address people use. The assistant refuses other
+  origins; with and without `www` count as the same
 - Servers that send their own Content-Security-Policy need `https://*.convex.site` in `connect-src`
   (the `web.config` in the zip already has it)
 - Existing nginx sites need the updated rule in [docs/SHARING.md](docs/SHARING.md) for link previews

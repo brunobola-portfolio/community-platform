@@ -94,6 +94,10 @@ describe('streaming route', () => {
   it('lets only the site read the answers', () => {
     const site = 'https://acr.example/';
     expect(corsHeaders('https://acr.example', site)?.['Access-Control-Allow-Origin']).toBe('https://acr.example');
+    expect(corsHeaders('https://www.acr.example', site)?.['Access-Control-Allow-Origin']).toBe('https://www.acr.example');
+    expect(corsHeaders('https://acr.example', 'https://www.acr.example')).not.toBeNull();
+    expect(corsHeaders('http://www.acr.example', site)).toBeNull();
+    expect(corsHeaders('https://www.evil.example', site)).toBeNull();
     expect(corsHeaders('https://evil.example', site)).toBeNull();
     expect(corsHeaders('http://localhost:3000', site)).toBeNull();
     expect(corsHeaders('http://localhost:5180', 'http://localhost:3000')).not.toBeNull();

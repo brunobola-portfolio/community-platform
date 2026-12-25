@@ -115,8 +115,8 @@ npx convex env list --prod
 # Deve listar: GEMINI_API_KEY, JWT_PRIVATE_KEY, JWKS, SITE_URL
 ```
 
-`SITE_URL` tem de ser o endereço exato que as pessoas usam (com ou sem `www`, com `https`). O
-assistente só responde a pedidos vindos desse endereço.
+`SITE_URL` tem de ser o endereço exato que as pessoas usam (com `https`). O
+assistente só responde a pedidos vindos desse endereço, com ou sem `www`.
 
 ### 1.5 — Dados iniciais (opcional)
 
