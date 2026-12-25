@@ -6,6 +6,46 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.26.1] - 2026-12-25
+
+A second look with fresh eyes: four people's jobs done from the tutorials alone, in Chrome, Firefox
+and the Safari engine, on phone, tablet and computer.
+
+### Security
+
+- **A changed or reset password closes the other devices at once.** Sessions already open kept
+  working for up to an hour. Every server check now asks for an open session
+
+### Added
+
+- «Mostrar palavra-passe» on sign-in, and a plain message when a session was closed elsewhere
+- Link previews of their own for a tournament page and for a prize draw (instances with
+  `VITE_SHARE_PREVIEWS`)
+- A guide for **Página inicial**, and three first guides chosen for each access profile
+- Printed raffle tickets mark the numbers already sold
+
+### Changed
+
+- Sign-ups close when the draw of the tournament is made; the board can still add a registration by hand
+- After the last match, the final classification comes first, and the other table says it is the one
+  of the rounds: public page, venue TV and backoffice
+- «Só alguns clubes» opens right under **Eventos e torneios**, where nobody misses it on a phone
+- In a raffle sale «Já pagou» starts unticked: a forgotten tick shows up in **Por pagar**
+- Messages show at the top, where they no longer cover the buttons of a dialog
+
+### Fixed
+
+- Resetting a password also unlocks an account blocked by too many wrong tries
+- The assistant answers opening hours, prices, prizes already drawn and the club ranking from the
+  data, and keeps answering when another model takes over in the middle of a lookup
+- Help videos play on Safari and older iPhones (H.264 instead of WebM)
+- Gallery actions were invisible on touch screens; the tournament print menu was cut off; backoffice
+  titles and row actions collided on tablets; the venue screen was unreadable on small screens
+- The sheet of teams and payments counted teams that had left; a team that left kept winning its
+  exempt rounds; certificates show the year
+- Events, news and history without a photo show a neutral picture
+- No more «Descartar alterações?» in a form nobody changed; labels in English are in Portuguese
+
 ## [2.26.0] - 2026-12-25
 
 Clubs, petanca tournaments, prize draws and ready-made posters; access by profile, so each person
