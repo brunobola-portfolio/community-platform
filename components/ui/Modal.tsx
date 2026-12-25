@@ -190,7 +190,7 @@ export const Modal: React.FC<ModalProps> = ({
 
         <div
           ref={bodyRef}
-          className="custom-scrollbar flex-1 overflow-y-auto px-6 py-6 sm:px-7"
+          className="custom-scrollbar relative flex-1 overflow-y-auto px-6 py-6 sm:px-7"
         >
           {children}
         </div>

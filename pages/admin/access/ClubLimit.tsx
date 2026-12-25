@@ -11,7 +11,7 @@ interface ClubLimitProps {
     onChange: (selected: Id<'clubs'>[] | null) => void;
 }
 
-const CHIP = 'inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-3.5 text-sm font-medium transition-colors has-focus-visible:ring-2 has-focus-visible:ring-brand-500';
+const CHIP = 'relative inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-3.5 text-sm font-medium transition-colors has-focus-visible:ring-2 has-focus-visible:ring-brand-500';
 const chipTone = (active: boolean) => (active ? 'border-brand-500 bg-brand-500/15 text-white' : 'border-white/10 bg-black/20 text-slate-300 hover:border-white/25');
 
 /** Optional second step for whoever runs a single club. Hidden while there are no clubs to choose. */

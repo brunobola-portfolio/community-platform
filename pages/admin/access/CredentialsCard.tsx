@@ -23,7 +23,7 @@ async function copyText(value: string): Promise<boolean> {
     }
 }
 
-const CopyButton: React.FC<{ value: string; label: string; icon?: React.ReactNode; className?: string }> = ({ value, label, icon, className }) => {
+const CopyButton: React.FC<{ value: string; label: string; icon?: React.ReactNode; className?: string; children?: React.ReactNode }> = ({ value, label, icon, className, children }) => {
     const [copied, setCopied] = useState(false);
     const copy = async () => {
         if (!(await copyText(value))) return;
@@ -32,7 +32,7 @@ const CopyButton: React.FC<{ value: string; label: string; icon?: React.ReactNod
     };
     return (
         <Button type="button" size="sm" variant="outline" onClick={copy} className={cn('h-11 shrink-0', className)} aria-label={label}>
-            {copied ? <Check size={14} /> : icon ?? <Copy size={14} />} {copied ? 'Copiado' : label}
+            {copied ? <Check size={14} /> : icon ?? <Copy size={14} />} {copied ? 'Copiado' : children ?? label}
         </Button>
     );
 };
@@ -41,9 +41,9 @@ const Row: React.FC<{ label: string; copyLabel: string; value: string; mono?: bo
     <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/30 px-4 py-3">
         <div className="min-w-0">
             <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{label}</p>
-            <p className={cn('text-white', mono ? 'font-mono text-lg tracking-wider' : 'truncate text-sm')}>{value}</p>
+            <p className={cn('text-white', mono ? 'whitespace-nowrap font-mono text-lg tracking-wide' : 'truncate text-sm')}>{value}</p>
         </div>
-        <CopyButton value={value} label={copyLabel} />
+        <CopyButton value={value} label={copyLabel}>Copiar</CopyButton>
     </div>
 );
 
@@ -74,7 +74,7 @@ export const CredentialsCard: React.FC<CredentialsCardProps> = ({ email, passwor
                     >
                         <MessageCircle size={16} aria-hidden="true" /> Enviar por WhatsApp
                     </a>
-                    <CopyButton value={message} label="Copiar mensagem" icon={<MessageSquareText size={14} />} className="flex-1" />
+                    <CopyButton value={message} label="Copiar mensagem" icon={<MessageSquareText size={14} />} className="sm:flex-1" />
                 </div>
                 <p aria-live="polite" className={cn('text-xs leading-relaxed', sent ? 'text-emerald-300' : 'text-slate-400')}>
                     {sent === 'copied' && 'A palavra-passe ficou copiada: volte à conversa e cole-a na mensagem seguinte.'}
