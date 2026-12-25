@@ -33,8 +33,8 @@ export const FINAL_PODIUM = 53.0;
 export const FINAL_PAPER = 55.0;
 export const SELL_STEPS = [57.8, 59.4, 60.8];
 export const RAFFLE_TV = 62.0;
-export const RAFFLE_REEL = [62.6, 66.0];
-export const RAFFLE_LANDS = 66.0;
+export const RAFFLE_REEL = [62.3, 65.9];
+export const RAFFLE_LANDS = 65.9;
 
 const whoosh = Object.entries(SCENES).filter(([k]) => k !== "intro").map(([, [a]]) => ({ t: a, kind: "whoosh" }));
 export const SFX = [
