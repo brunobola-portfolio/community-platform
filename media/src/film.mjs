@@ -60,16 +60,16 @@ async function main() {
   }
   const out = film.video;
   const ff = spawn("ffmpeg", ["-y", "-loglevel", "error",
-    "-f", "image2pipe", "-framerate", String(FPS), "-c:v", "mjpeg", "-i", "-",
+    "-f", "image2pipe", "-framerate", String(FPS), "-c:v", film.frames === "png" ? "png" : "mjpeg", "-i", "-",
     "-i", join(film.out, "soundtrack.wav"),
-    "-c:v", "libx264", "-preset", "slow", "-crf", "22", "-tune", "animation", "-pix_fmt", "yuv420p",
+    "-c:v", "libx264", "-preset", "slow", "-crf", String(film.crf), "-tune", "animation", "-pix_fmt", "yuv420p",
     "-maxrate", "2200k", "-bufsize", "4400k", "-g", "60",
-    "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart", out], { stdio: ["pipe", "inherit", "inherit"] });
+    "-c:a", "aac", "-b:a", film.audio, "-shortest", "-movflags", "+faststart", out], { stdio: ["pipe", "inherit", "inherit"] });
   const frames = Math.round(DURATION * FPS);
   const t0 = Date.now();
   for (let f = 0; f < frames; f++) {
     await page.evaluate((t) => window.render(t), f / FPS);
-    const buf = await page.screenshot({ type: "jpeg", quality: 95 });
+    const buf = await page.screenshot(film.frames === "png" ? { type: "png" } : { type: "jpeg", quality: 95 });
     if (!ff.stdin.write(buf)) await new Promise((r) => ff.stdin.once("drain", r));
     if (f % 150 === 0) console.log(`frame ${f}/${frames} (${((Date.now() - t0) / 1000).toFixed(0)}s)`);
   }
