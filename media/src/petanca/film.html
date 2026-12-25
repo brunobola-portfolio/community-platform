@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>Community Platform: a petanca club</title>
+<link rel="stylesheet" href="../shared/film.css">
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<div class="layer" id="ui">
+  <div class="t" id="introBrand" style="left:0;right:0;top:380px;text-align:center;font-size:124px;white-space:nowrap"><span class="brand" id="typed"></span><span class="badge" id="introBadge">Petanca</span></div>
+  <div class="t p" id="introSub" style="left:0;right:0;top:580px;text-align:center;font-size:36px">Dos treinos ao pódio, com tudo no mesmo sítio</div>
+  <div class="t small" id="introFoot" style="left:0;right:0;top:960px;text-align:center">Demonstração com a associação fictícia ACR Vila Nova</div>
+
+  <div class="t" id="sec" style="left:110px;top:330px;width:540px">
+    <div class="step" id="secStep"></div>
+    <div class="eyebrow" id="secEyebrow"></div>
+    <div class="h" id="secH" style="margin-top:14px"></div>
+    <div class="p" id="secP" style="margin-top:20px"></div>
+    <div id="secChips" style="margin-top:30px"></div>
+  </div>
+
+  <div class="t label" id="lbl1"></div>
+
+  <div class="t" id="outro" style="left:0;right:0;top:220px;text-align:center">
+    <div style="font-size:104px;white-space:nowrap"><span class="brand">Community Platform</span><span class="badge">Open source</span></div>
+    <div class="p" style="margin-top:24px">Clubes, torneios, sorteios e comunicação da sua associação.<br>Grátis e MIT para instalar, ou instalado e gerido pela <b>BolaLabs</b>.</div>
+    <div style="margin-top:34px;display:inline-block" class="code"><b>github.com</b>/brunobola-portfolio/community-platform</div>
+    <div class="small" style="margin-top:54px;font-size:26px;color:var(--ink)">bolalabs.pt</div>
+    <div class="small" style="margin-top:12px;opacity:.75">Demonstração com dados fictícios · nenhuma associação real foi usada</div>
+  </div>
+</div>
+<script type="module">
+import { setup, $, g, clamp, lerp, ease, easeOut, span, win, still, seqAt, bg, shot, FULL, fitW, fitH, steps, drawSteps, phone, tv, show, section, label } from "../shared/draw.mjs";
+import * as TL from "./timeline.mjs";
+
+setup({ captures: "/out/petanca/", total: 11 });
+
+const ALL = ["introBrand", "introSub", "introFoot", "sec", "lbl1", "outro"];
+const S = TL.SCENES;
+// Text on the left, picture on the right; the backoffice is shown without its menu
+const CX = 1265, CY = 545;
+const MAIN = { x: 440, y: 0, w: 1480, h: 1080 };
+const shots = (times, names) => times.map((t, i) => [t, typeof names[i] === "string" ? () => still(names[i]) : names[i]]);
+
+/** A loose picture, turned a little, that glides in from the right. */
+async function paper(name, size, at, p, alpha, crop) {
+  if (p <= 0) return;
+  const im = await still(name), src = crop ?? { x: 0, y: 0, w: im.width, h: im.height }, w = size, h = w * src.h / src.w;
+  g.save(); g.translate(lerp(at.x + 520, at.x, p), at.y); g.rotate(lerp(at.r + .16, at.r, p));
+  shot(im, src, { x: -w / 2, y: -h / 2, w, h }, { alpha: alpha * clamp(p * 1.6), radius: 10 });
+  g.restore();
+}
+// A phone, and beside it the part of its screen that matters, enlarged. Crops are in the phone's own pixels.
+const PHONE_X = 905, CARD = { x: 1545, w: 640 };
+function phoneWithCard(st, t, a, o, crops, slide = false) {
+  phone(st, PHONE_X, 560 + (1 - enter(t, a)) * 60, 940, o, slide);
+  cardBeside(st, t, a, o, crops);
+}
+function cardBeside(st, t, a, o, crops) {
+  const k = st.k, crop = crops[k];
+  const card = (im, c, alpha, dx) => {
+    if (!c || alpha <= 0) return;
+    const [x, y, w, h] = c, d = fitW({ w, h }, CARD.x + dx, CY, CARD.w);
+    shot(im, { x: x * 3, y: y * 3, w: w * 3, h: h * 3 }, d, { alpha: o * alpha, radius: 28 });
+    g.save(); g.globalAlpha = o * alpha; g.beginPath(); g.roundRect(d.x, d.y, d.w, d.h, 28); g.strokeStyle = "rgba(163,230,53,.55)"; g.lineWidth = 2.5; g.stroke(); g.restore();
+  };
+  const first = k === 0 ? enter(t, a + .35, .7) : 1, same = k > 0 && String(crops[k - 1]) === String(crop);
+  if (st.prev && !same) card(st.prev, crops[k - 1], 1 - clamp(st.x * 1.8), 0);
+  card(st.cur, crop, k === 0 ? first : same ? 1 : clamp(st.x * 1.8 - .8), k === 0 ? (1 - first) * 40 : 0);
+}
+const enter = (t, a, d = .9) => easeOut(span(t, a, a + d));
+
+const DRAW = {
+  intro(t, [, b]) {
+    const word = "Community Platform", n = Math.round(clamp((t - .3) / 1.2) * word.length);
+    $("typed").textContent = word.slice(0, n) || "​";
+    const bo = easeOut(span(t, 1.75, 2.15));
+    $("introBadge").style.opacity = bo; $("introBadge").style.transform = `scale(${lerp(.6, 1, bo) + Math.sin(span(t, 1.75, 2.4) * Math.PI) * .08})`;
+    show("introBrand", win(t, .1, b, .5)); show("introSub", win(t, 1.9, b, .5)); show("introFoot", win(t, 2.2, b, .5));
+  },
+  async club(t, [a, b], o) {
+    const page = await still("club-full");
+    // The page scrolls slowly under a fixed frame
+    const view = { x: 0, y: lerp(0, 560, ease(span(t, a + 1.5, b - .9))), w: 1920, h: 1500 };
+    shot(page, view, fitW(view, CX, CY, 1160 * lerp(.97, 1, enter(t, a))), { alpha: o });
+    section(t, S.club, 1, "A página do clube", "Treinos, torneios<br>e contactos", "Quem quer aparecer sabe o dia, a hora e com quem falar.");
+  },
+  async access(t, [a], o) {
+    const st = await steps(shots(TL.ACCESS_STEPS, ["access-profile", "access-club", "access-invite"]), t);
+    phoneWithCard(st, t, a, o, [[18, 542, 354, 114], [16, 470, 358, 210], [16, 480, 358, 228]]);
+    section(t, S.access, 2, "Quem trata do clube", "Cada um entra<br>com a sua conta", "A Helena trata só do Clube de Petanca. O convite segue por WhatsApp e a palavra-passe vai à parte.");
+  },
+  async create(t, [a], o) {
+    const st = await steps(shots([a, TL.CREATE_HOW], ["create-game", "create-how"]), t);
+    drawSteps(st, MAIN, fitW(MAIN, CX, CY, 1160 * lerp(.97, 1, enter(t, a))), { alpha: o });
+    section(t, S.create, 3, "Criar o torneio", "Escolha petanca,<br>as regras já lá estão", "Jornadas e fase final, grupos, suíço ou eliminatória. Diga quantas pistas tem e está pronto.");
+  },
+  async promo(t, [a], o) {
+    const out = 1 - ease(span(t, TL.PROMO_FAN - .1, TL.PROMO_FAN + .4));
+    const DLG = { x: 285, y: 40, w: 1350, h: 1000 };
+    if (out > 0) shot(await still("promo-dialog"), DLG, fitW(DLG, CX, CY, 1120 * lerp(.97, 1, enter(t, a))), { alpha: o * out });
+    const f = (d) => enter(t, TL.PROMO_FAN + d, 1);
+    await paper("promo-story", 330, { x: 1650, y: 545, r: .07 }, f(0), o);
+    await paper("promo-square", 420, { x: 1370, y: 740, r: .03 }, f(.15), o);
+    await paper("promo-a4", 520, { x: 1010, y: 545, r: -.035 }, f(.3), o);
+    section(t, S.promo, 4, "Divulgar", "Cartaz e redes<br>prontos a enviar", "O cartaz para imprimir, a imagem para cada rede e o texto para o WhatsApp.");
+  },
+  async signUp(t, [a], o) {
+    const st = await steps(shots(TL.SIGN_STEPS, ["sign-event", () => seqAt("sign-name", 12, t, TL.SIGN_TYPE), "sign-form", "sign-sent"]), t);
+    phoneWithCard(st, t, a, o, [[12, 575, 366, 264], [12, 245, 366, 270], [12, 245, 366, 270], [16, 180, 358, 290]], st.k === 1);
+    section(t, S.signUp, 5, "Inscrições", "A equipa entra<br>pelo telemóvel", "Nome, email e o colega de equipa. Não precisa de criar conta.");
+  },
+  async draw(t, [a, b], o) {
+    const st = await steps(shots([a, TL.DRAW_DONE], ["draw-ready", "draw-done"]), t);
+    phoneWithCard(st, t, a, o, [[28, 546, 200, 80], [5, 364, 380, 325]]);
+    section(t, S.draw, 6, "Sorteio dos jogos", "Um toque e os jogos<br>estão marcados", "Todos fazem cinco jogos e ninguém repete adversário.");
+  },
+  async results(t, [a], o) {
+    const st = await steps(shots(TL.CALL_STEPS, ["calls-ready", "calls-playing", "score-pad", "score-saved"]), t);
+    phoneWithCard(st, t, a, o, [[12, 150, 366, 380], [12, 150, 366, 250], [0, 405, 390, 430], [12, 95, 366, 200]]);
+    const heads = [["Chamar os próximos", "Um toque enche as pistas livres."], ["Quem ganhou", "Primeiro toque: a equipa que ganhou."], ["Com quantos ficou a outra", "Segundo toque: os pontos de quem perdeu."], ["Resultado guardado", "A pista fica livre e a tabela já mudou."]];
+    section(t, S.results, 7, "Ao pé das pistas", "Resultado<br>em dois toques", "Chame os jogos e lance os pontos no telemóvel, sem voltar à mesa.");
+    const [, text] = heads[st.k];
+    label("lbl1", text, 110, 720, o * win(t, TL.CALL_STEPS[st.k] + .1, TL.CALL_STEPS[st.k + 1] ?? S.results[1], .3), ";text-transform:none;letter-spacing:0;font-weight:600;font-size:24px;color:var(--clay)");
+  },
+  async tv(t, [a], o) {
+    const st = await steps(shots([a, TL.TV_TABLE], [() => seqAt("tv-calls", 16, t, [a, a + 4]), "tv-1"]), t);
+    tv(st, CX, 520, 1150 * lerp(.95, 1, enter(t, a)), o);
+    section(t, S.tv, 8, "No televisor", "Todos veem<br>em que pista jogam", "Os jogos chamados, há quanto tempo começaram e a classificação, sempre a rodar.");
+  },
+  async final(t, [a], o) {
+    const st = await steps(shots([a, TL.FINAL_PODIUM], ["tv-bracket", "tv-podium"]), t);
+    const p = enter(t, TL.FINAL_PAPER, 1);
+    tv(st, lerp(CX, 1180, p), 520, 1150 * lerp(.95, 1, enter(t, a)) * lerp(1, .92, p), o);
+    await paper("certificate", 640, { x: 1560, y: 800, r: .04 }, p, o, { x: 198, y: 5, w: 1726, h: 1215 });
+    section(t, S.final, 9, "Fase final", "Quadro, pódio<br>e certificados", "As oito melhores jogam a eliminar. No fim, os certificados saem prontos a imprimir.");
+  },
+  async raffle(t, [a], o) {
+    const x = ease(span(t, TL.RAFFLE_TV - .2, TL.RAFFLE_TV + .6));
+    const st = await steps([...shots(TL.SELL_STEPS, ["raffle-pick", "raffle-sell", "raffle-sold"]), [TL.RAFFLE_TV - .3, () => still("raffle-confirm")]], t);
+    if (x > 0) {
+      const reel = await steps(shots([TL.RAFFLE_TV - .3, S.raffle[1] - .9], [() => seqAt("raffle-tv", 30, t, TL.RAFFLE_REEL), "raffle-winner"]), t);
+      tv(reel, lerp(1330, 1170, x), 500, 1000, o * x);
+    }
+    cardBeside(st, t, a, o * (1 - clamp(x * 3)), [[8, 345, 374, 368], [12, 385, 366, 375], [8, 345, 374, 368], null]);
+    phone(st, lerp(PHONE_X, 1690, x), lerp(560, 640, x) + (1 - enter(t, a)) * 60, lerp(940, 640, x), o);
+    section(t, S.raffle, 10, "Sorteio de prémios", "Do telemóvel<br>ao ecrã da sala", "Venda os números onde estiver. No dia, a sala vê sair o premiado.");
+  },
+  async ranking(t, [a, b], o) {
+    const page = await still("club-ranking");
+    const SRC = { x: 105, y: 90, w: 1180, h: 950 };
+    const d = fitH(SRC, CX, CY, 900 * lerp(.97, 1, span(t, a, b)));
+    shot(page, SRC, d, { alpha: o });
+    section(t, S.ranking, 11, "Ranking da época", "Cada torneio<br>conta para o ano", "Os pontos somam-se sozinhos e ficam na página do clube.");
+  },
+  outro(t, [a, b]) { show("outro", win(t, a, b + .3, .9)); },
+};
+
+async function render(t) {
+  ALL.forEach((id) => ($(id).style.opacity = 0));
+  $("lbl1").style.cssText = "";
+  bg(t);
+  const [name, [a, b]] = Object.entries(S).find(([, [, end]]) => t < end) ?? ["outro", S.outro];
+  await DRAW[name](t, [a, b], win(t, a, b, .5));
+}
+
+// Poster: the venue TV, a phone with the calls and the tournament's own poster
+async function poster() {
+  ALL.forEach((id) => ($(id).style.opacity = 0));
+  bg(4);
+  const [screen, calls] = await Promise.all([still("tv-podium"), still("score-pad")]);
+  await paper("promo-a4", 400, { x: 870, y: 390, r: -.05 }, 1, 1);
+  tv({ cur: screen }, 1200, 570, 780);
+  phone({ cur: calls }, 1735, 640, 640);
+  $("secStep").textContent = "";
+  $("secEyebrow").textContent = "Para clubes e associações";
+  $("secH").innerHTML = `<span style="font-size:76px;letter-spacing:-.035em">O clube de petanca, do treino ao pódio</span>`;
+  $("secP").innerHTML = "Página do clube, inscrições, jogos, televisor e sorteios.";
+  $("secChips").innerHTML = "";
+  Object.assign($("sec").style, { top: "290px", left: "100px", width: "560px", opacity: 1, transform: "none" });
+}
+window.render = render;
+window.poster = poster;
+window.ready = still("club-top").then(() => document.fonts.ready).then(() => true);
+</script>
+</body>
+</html>

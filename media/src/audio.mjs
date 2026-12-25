@@ -1,13 +1,14 @@
 // Synthesizes the film's soundtrack from scratch: no samples, no libraries.
 // Warm pad + plucked arpeggio + sub bass + soft drums, and UI sound effects timed by timeline.mjs.
 //
-//   node audio.mjs   -> out/soundtrack.wav (48 kHz, 16-bit stereo)
+//   node audio.mjs           -> out/soundtrack.wav (48 kHz, 16-bit stereo)
+//   node audio.mjs petanca   -> out/petanca/soundtrack.wav, on that film's timeline
 import { writeFileSync, mkdirSync } from "node:fs";
-import { join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
-import { DURATION, SFX, SCENES, MUSIC } from "./timeline.mjs";
+import { join } from "node:path";
+import { pickFilm } from "./films.mjs";
 
-const HERE = dirname(fileURLToPath(import.meta.url));
+const { film } = pickFilm(process.argv.slice(2));
+const { DURATION, SFX, SCENES, MUSIC } = await film.timeline();
 const SR = 48000;
 const N = Math.ceil(DURATION * SR);
 const L = new Float32Array(N), R = new Float32Array(N);
@@ -199,6 +200,6 @@ for (let s = 0; s < N; s++) {
   buf.writeInt16LE(Math.round(l * 32767), 44 + s * 4);
   buf.writeInt16LE(Math.round(r * 32767), 46 + s * 4);
 }
-mkdirSync(join(HERE, "out"), { recursive: true });
-writeFileSync(join(HERE, "out", "soundtrack.wav"), buf);
+mkdirSync(film.out, { recursive: true });
+writeFileSync(join(film.out, "soundtrack.wav"), buf);
 console.log(`soundtrack.wav: ${DURATION}s, peak ${peak.toFixed(3)} -> normalized`);

@@ -28,10 +28,11 @@ export async function launch() {
 export const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Signs in through the site's own dialog, so the session is a real one. */
-export async function login(page) {
+export async function login(page, { phone = false } = {}) {
   if (!PASSWORD) throw new Error("Set CP_PASSWORD to the demo admin's password.");
-  await page.goto(BASE + "/");
-  await page.getByRole("button", { name: "Reservado", exact: true }).click();
+  // On a phone the button hides in the menu; the backoffice address asks for the same sign-in
+  await page.goto(BASE + (phone ? "/admin" : "/"));
+  if (!phone) await page.getByRole("button", { name: "Reservado", exact: true }).click();
   await page.locator('input[type="email"]').fill(EMAIL);
   await page.locator('input[type="password"]').fill(PASSWORD);
   await page.locator('input[type="password"]').press("Enter");
