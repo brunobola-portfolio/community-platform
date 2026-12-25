@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { drawKnockoutRound, startKnockout } from '../convex/lib/tournament/draw';
 import { isPending, type TournamentState } from '../convex/lib/tournament/model';
+import { publicTeamName } from '../convex/lib/tournament/teamNames';
 import type { FormatRules } from '../convex/lib/tournament/rules';
 import { pages } from '../components/tournament/venueSlides';
 import { nextStep, ofRound } from '../pages/admin/tournaments/nextStep';
@@ -138,5 +139,15 @@ describe('certificates', () => {
     const html = certificatesHtml(solo, { kind: 'participation', per: 'player' });
     expect(html).toContain('Rui &lt;b&gt;');
     expect(html).toContain('Clube &amp; Amigos');
+  });
+});
+
+describe('names on the public page', () => {
+  it('a team called after its player, or made from first names, shows only its letter while players are hidden', () => {
+    const solo = { name: 'rui  costa', players: ['Rui Costa'], code: 'C' };
+    const pair = { name: 'Ana & Rui', players: ['Ana Lopes', 'Rui Costa'], code: 'D' };
+    expect([solo, pair].map((t) => publicTeamName(t, false))).toEqual(['Equipa C', 'Equipa D']);
+    expect(publicTeamName(solo, true)).toBe('rui  costa');
+    expect(publicTeamName({ ...pair, name: 'Os Ases' }, false)).toBe('Os Ases');
   });
 });

@@ -1,7 +1,7 @@
 import { query } from "./_generated/server";
 import { v } from "convex/values";
 import { matchesOf, teamsOf } from "./lib/tournament/store";
-import { isAutoName } from "./lib/tournament/teamNames";
+import { publicTeamName } from "./lib/tournament/teamNames";
 
 /**
  * The live table people open on their phones at the venue, and the big screen.
@@ -52,8 +52,7 @@ export const byEventSlug = query({
             teams: teams.map((t) => ({
                 _id: t._id,
                 code: t.code,
-                // A name made from first names would show the players the board chose to hide
-                name: !tournament.showPlayers && isAutoName(t.name, t.players, t.code) ? `Equipa ${t.code}` : t.name,
+                name: publicTeamName(t, tournament.showPlayers),
                 players: tournament.showPlayers ? t.players : [],
                 club: t.club,
                 group: t.group,
