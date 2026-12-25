@@ -1,3 +1,4 @@
+import { image, video } from './media';
 import type { HelpTutorial } from './types';
 
 /** Petanca from the first registration to the certificates: the choice of format, and the day by the courts. */
@@ -23,9 +24,9 @@ export const PETANCA_TUTORIALS: HelpTutorial[] = [
             { text: 'Carregue em **Preparar o torneio**. As regras ficam todas preenchidas.', tip: 'Para mudar jornadas, pontos ou desempates, abra **Regras** › **Ajustar regras**.' },
             { text: 'Em **Equipas**, carregue em **Importar inscrições** e acrescente quem chegou sem se inscrever.' },
             { text: 'Escreva o **Clube** de cada equipa, se vierem de vários.', why: 'Aparece no site, e no sorteio pode separar equipas do mesmo clube na primeira ronda.' },
-            { text: 'Em **Jogos e resultados**, leia o resumo: jogos, jornadas e a hora a que deve acabar.', tip: 'Mude **Minutos por jogo** para acertar a conta. Se o dia não chega, reduza as jornadas em **Regras**.' },
+            { text: 'Em **Jogos e resultados**, leia o resumo: jogos, jornadas e quanto tempo deve demorar.', tip: 'Mude **Minutos por jogo** para acertar a conta. Se o dia não chega, reduza as jornadas em **Regras**.' },
             { text: 'Carregue em **Fazer o sorteio** e depois em **Imprimir** › **Folhas das jornadas**.', why: 'Com número ímpar, em cada jornada uma equipa fica isenta e ganha 13–7. Nunca calha duas vezes à mesma sem necessidade.' },
-            { text: 'No botão **Chamar os próximos** encha as pistas e mande as equipas jogar.', tip: 'O guia **Chamar jogos e lançar resultados ao pé das pistas** explica o resto do dia.' },
+            { text: 'Carregue em **Chamar os próximos** para encher as pistas e mande as equipas jogar.', tip: 'O guia **Chamar jogos e lançar resultados ao pé das pistas** explica o resto do dia.' },
             { text: 'Acabadas as jornadas, abra **Classificação** e carregue em **Gerar fase final**.', tip: 'Há um empate absoluto na última vaga? Escolha ali quem passa, ou carregue em **Tirar à sorte**.' },
             { text: 'No fim de cada ronda da fase final, sorteie a seguinte em **Jogos e resultados**.', why: 'A final e o jogo do 3.º lugar aparecem sozinhos depois das meias-finais.' },
             { text: 'Carregue em **Terminar torneio** e, para os prémios, em **Imprimir** › **Certificados…**.' },
@@ -42,6 +43,7 @@ export const PETANCA_TUTORIALS: HelpTutorial[] = [
         tab: 'tournaments',
         related: ['petanca-organizar', 'torneio-regras'],
         keywords: ['petanca', 'formato', 'suíço', 'barragem', 'grupos de 4', 'poules', 'consolação', 'buchholz', 'desempate', 'eliminatória', 'jornadas'],
+        media: [image('petanca-formatos', 'As quatro formas de jogar a petanca no separador Torneios, com a escolha de equipas e pistas')],
         steps: [
             { text: '**Jornadas e fase final**: cinco jogos para todos; as oito melhores equipas jogam a eliminar.', why: 'É o mais usado em convívios. As jornadas são a 13 pontos e a fase final a 11.' },
             { text: '**Grupos de 4 com barragem**: ganhar dois jogos apura; perder dois elimina.', why: 'Quem ganha um e perde um joga a barragem. O site faz grupos de 3 quando o número não dá certo. Com 5 equipas não é possível.' },
@@ -63,6 +65,10 @@ export const PETANCA_TUTORIALS: HelpTutorial[] = [
         tab: 'tournaments',
         related: ['petanca-organizar', 'torneio-imprevistos', 'torneio-televisor'],
         keywords: ['pista', 'pistas', 'chamar', 'chamada', 'relógio', 'tempo', 'resultado', 'telemóvel', 'ganhou', 'dois toques', 'fila', 'petanca'],
+        media: [
+            video('petanca-resultado', 'No telemóvel, carrega-se em Chamar os próximos para encher as pistas. Quando um jogo acaba, toca-se em Ganhou ao lado da equipa vencedora e nos pontos de quem perdeu. O resultado fica guardado e a pista fica livre.'),
+            image('petanca-pistas', 'Três ecrãs do telemóvel: chamar jogos para as pistas, carregar em Ganhou e escolher os pontos de quem perdeu'),
+        ],
         steps: [
             { text: 'Abra **Jogos e resultados**. Em cima estão as pistas, os jogos a decorrer e o próximo.' },
             { text: 'Carregue em **Chamar** num jogo, ou no botão grande para encher as pistas livres.', why: 'O site nunca chama uma equipa que ainda esteja a jogar. A chamada aparece no televisor e nos telemóveis.' },

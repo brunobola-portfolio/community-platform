@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { MANUALS, manualShotNames, renderManual } from '../content/manuals';
 import { inline } from '../content/manuals/render';
 import { manualCss } from '../content/manuals/styles';
+import { DURATION_TABLE, WAYS_TABLE, formatDuration } from '../content/manuals/petancaFormats';
+import { variantsOf } from '../convex/lib/tournament/rules';
 import { HELP_TUTORIALS } from '../content/help';
 import type { Manual, ManualBrand } from '../content/manuals';
 
@@ -28,6 +30,21 @@ describe('manuals', () => {
 
     it('never names a real association', () => {
         expect(JSON.stringify(MANUALS).toLowerCase()).not.toContain('arcva');
+    });
+});
+
+describe('petanca formats', () => {
+    it('lists the four ways of playing in both tables', () => {
+        for (const table of [WAYS_TABLE, DURATION_TABLE]) {
+            if (table.kind !== 'table') throw new Error('not a table');
+            expect(table.rows).toHaveLength(4);
+            expect(table.rows.every(r => r.length === table.head.length)).toBe(true);
+        }
+    });
+
+    it('takes the durations from the estimate of the draw', () => {
+        const times = variantsOf('petanca').map(p => formatDuration(p, 16, 8));
+        expect(times).toEqual(['5 h 45', '4 h 30', '3 h 45', '3 h 45']);
     });
 });
 

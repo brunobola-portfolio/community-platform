@@ -1,4 +1,4 @@
-import { image } from './media';
+import { image, video } from './media';
 import type { HelpTutorial } from './types';
 
 export const MEMBER_TUTORIALS: HelpTutorial[] = [
@@ -93,7 +93,10 @@ export const ACCESS_TUTORIALS: HelpTutorial[] = [
         tab: 'access',
         related: ['perfis-acesso', 'repor-palavra-passe', 'mudar-tipo-remover'],
         keywords: ['acessos', 'dar acesso', 'nova conta', 'administrador', 'sócio', 'palavra-passe temporária', 'convidar', 'utilizador', 'whatsapp', 'perfil'],
-        media: [image('acessos-credenciais', 'Cartão Acesso criado com email, palavra-passe temporária e mensagem pronta a copiar')],
+        media: [
+            video('dar-acesso', 'Em Acessos carrega-se em Dar acesso, escreve-se o email e o nome, escolhe-se Eventos e torneios, depois Só alguns clubes e o clube. O cartão Acesso criado mostra a palavra-passe temporária e o botão Enviar por WhatsApp. Na lista, a pessoa aparece como Ainda não entrou.'),
+            image('acessos-credenciais', 'Cartão Acesso criado com o email, a palavra-passe temporária escondida e os botões Enviar por WhatsApp e Copiar mensagem'),
+        ],
         steps: [
             { text: 'Abra **Acessos** e carregue em **Dar acesso**.' },
             { text: 'Escreva o **Email** e, se quiser, o **Nome (opcional)**.', why: 'O nome aparece na saudação do painel e no cartão de sócio.' },
@@ -115,6 +118,7 @@ export const ACCESS_TUTORIALS: HelpTutorial[] = [
         relatedTabs: ['access'],
         related: ['dar-acesso', 'mudar-tipo-remover', 'rgpd-basico'],
         keywords: ['perfil', 'perfis', 'permissões', 'direção', 'eventos e torneios', 'comunicação', 'tesouraria', 'administrador', 'clube', 'quem vê'],
+        media: [image('acesso-perfil', 'Janela Dar acesso com os perfis, a escolha de clubes e a linha que diz o que a pessoa vê')],
         steps: [
             { text: '**Direção**: todo o conteúdo e o dia a dia. Não mexe em acessos, email, assistente nem definições.' },
             { text: '**Eventos e torneios**: eventos, inscrições, clubes, torneios, resultados e sorteios.', tip: 'Pode ficar limitado aos eventos de um ou mais clubes.' },

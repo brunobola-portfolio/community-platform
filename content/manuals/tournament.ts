@@ -11,7 +11,7 @@ export const TOURNAMENT_MANUAL: Manual = {
     title: 'Manual de Torneios',
     subtitle: 'Do evento ao pódio, passo a passo',
     audience: 'Direção e voluntários',
-    version: '1.2',
+    version: '1.3',
     chapters: [
         {
             id: 'visao-geral',
@@ -229,7 +229,7 @@ export const TOURNAMENT_MANUAL: Manual = {
                         ['Sueca (por vitórias)', 'Todos contra todos', '600 pontos por encontro', 'Vitória 3, empate 1, derrota 0'],
                         ['Futsal', 'Grupos e eliminatórias', 'Golos', 'Vitória 3, empate 1, derrota 0'],
                         ['Chinquilho', 'Todos contra todos', 'Pontos, sem empates', 'Vitória 3, derrota 0'],
-                        ['Petanca', 'Grupos e eliminatórias', 'Jogos a 13 pontos', 'Vitória 3, derrota 0'],
+                        ['Petanca', 'Jornadas e fase final', 'Jogos a 13 pontos; fase final a 11', 'Número de vitórias'],
                         ['Snooker', 'Eliminatória direta', 'Frames ganhos', 'Quadro até à final'],
                         ['Matraquilhos', 'Eliminatória direta', 'Golos', 'Quadro até à final'],
                         ['Outra modalidade', 'À escolha', 'Livre', 'Ajustável em Regras'],
@@ -242,9 +242,11 @@ export const TOURNAMENT_MANUAL: Manual = {
                     rows: [
                         ['Todos contra todos (liga)', 'Cada equipa joga com todas. Com número ímpar, uma folga por jornada.', 'Até ~16 equipas numa tarde ou várias semanas.'],
                         ['Grupos e eliminatórias', 'Grupos sorteados; os melhores passam a um quadro.', 'Muitas equipas, um só dia.'],
+                        ['Jornadas e fase final', 'Todos jogam o mesmo número de jornadas; os melhores passam a um quadro.', 'Petanca, com um dia inteiro.'],
                         ['Eliminatória direta', 'Quem perde sai. Isentos na 1.ª ronda quando faltam equipas.', 'Jogos rápidos e muitas inscrições.'],
                     ],
                 },
+                { kind: 'callout', tone: 'tip', title: 'Petanca', text: 'Tem um manual só seu, o **Manual do Clube de Petanca**: quatro formas de jogar, chamadas para as pistas, ranking da época e sorteios de prémios.' },
             ],
         },
         {

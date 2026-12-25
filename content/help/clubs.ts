@@ -1,3 +1,4 @@
+import { image } from './media';
 import type { HelpTutorial } from './types';
 
 /** Clubs: one guide to put a section on the site, one for its season ranking. */
@@ -15,6 +16,7 @@ export const CLUB_TUTORIALS: HelpTutorial[] = [
         featured: true,
         related: ['clube-ranking', 'criar-evento', 'torneio-preparar'],
         keywords: ['clube', 'secção', 'modalidade', 'petanca', 'sueca', 'futsal', 'teatro', 'horário', 'regulamento', 'contacto', 'publicar'],
+        media: [image('clube-pagina', 'Página pública de um clube com o horário, o local e o torneio que está a decorrer')],
         steps: [
             { text: 'Abra **Clubes** e carregue em **Novo clube**.', tip: 'Se for o primeiro, o botão chama-se **Criar o primeiro clube**.' },
             { text: 'Escolha a modalidade, confirme o nome e carregue em **Criar clube**.', why: 'A página nasce em rascunho: o público ainda não a vê.' },
@@ -38,6 +40,7 @@ export const CLUB_TUTORIALS: HelpTutorial[] = [
         relatedTabs: ['tournaments'],
         related: ['clube-criar', 'torneio-final', 'torneio-equipas'],
         keywords: ['ranking', 'época', 'pontos', 'classificação', 'ano', 'campeão', 'jogadores', 'participação', 'desempate', 'nomes'],
+        media: [image('clube-ranking', 'Separador Ranking de um clube com os pontos por lugar e a tabela da época')],
         steps: [
             { text: 'Nos torneios do clube, escreva os nomes dos jogadores em cada equipa.', why: 'O ranking é por jogador. Uma equipa sem nomes não dá pontos a ninguém.' },
             { text: 'No fim de cada torneio, carregue em **Terminar torneio**.', why: 'Só os torneios terminados dão pontos.' },

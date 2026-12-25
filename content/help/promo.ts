@@ -1,3 +1,4 @@
+import { image } from './media';
 import type { HelpTutorial } from './types';
 
 /** The promo kit: poster, images for the networks and ready-made texts from an event or tournament. */
@@ -14,6 +15,7 @@ export const PROMO_TUTORIALS: HelpTutorial[] = [
         relatedTabs: ['tournaments'],
         related: ['partilhar-evento', 'criar-evento', 'torneio-resultados'],
         keywords: ['divulgar', 'cartaz', 'redes sociais', 'whatsapp', 'facebook', 'instagram', 'história', 'imprimir', 'a4', 'qr', 'pódio', 'últimos lugares', 'publicação', 'hashtags'],
+        media: [image('divulgar', 'Janela Divulgar com a escolha do anúncio, a imagem e o texto pronto a copiar')],
         steps: [
             { text: 'Em **Eventos**, carregue no megafone (**Divulgar**) na linha do evento.', tip: 'Num torneio, o botão **Divulgar** está também no cabeçalho, em **Torneios**.' },
             { text: 'Em **O que quer anunciar?**, confirme a sugestão ou escolha outra.', why: 'Só aparecem os anúncios que são verdade agora: **Últimos lugares**, por exemplo, só quando restam poucos.' },

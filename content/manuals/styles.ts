@@ -37,7 +37,7 @@ b{font-weight:650}
 .toc h2,.chapter-head h2{font-size:26pt;color:var(--ink)}
 .eyebrow{font:700 8.5pt var(--body);letter-spacing:.2em;text-transform:uppercase;color:var(--brand)}
 .toc ol{list-style:none;padding:0;margin:10mm 0 0;counter-reset:t}
-.toc li{display:flex;gap:6mm;align-items:baseline;padding:4mm 0;border-bottom:1px solid var(--line)}
+.toc li{display:flex;gap:6mm;align-items:baseline;padding:4mm 0;break-inside:avoid;border-bottom:1px solid var(--line)}
 .toc .n{font:800 18pt var(--heading);color:var(--brand);min-width:12mm}
 .toc .t{font-weight:650;font-size:12pt}.toc .l{display:block;color:var(--muted);font-size:9.5pt;font-weight:400}
 .chapter{break-before:page}
@@ -51,8 +51,8 @@ p{margin:0 0 4mm}
 .recap{display:flex;gap:3mm;background:var(--tint);border-radius:3mm;padding:3mm 4mm;margin-bottom:4mm;font-size:10pt}
 .recap span{font:700 8pt var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--brand);white-space:nowrap;padding-top:.6mm}
 ol.steps{list-style:none;margin:0;padding:0;counter-reset:s}
-ol.steps>li{counter-increment:s;position:relative;padding:0 0 3.5mm 11mm;break-inside:avoid}
-ol.steps>li::before{content:counter(s);position:absolute;left:0;top:-.3mm;width:7mm;height:7mm;border-radius:50%;background:var(--brand);color:white;font:700 9.5pt/7mm var(--body);text-align:center}
+ol.steps>li{counter-increment:s;position:relative;padding:.6mm 0 2.9mm 11mm;break-inside:avoid}
+ol.steps>li::before{content:counter(s);position:absolute;left:0;top:.3mm;width:7mm;height:7mm;border-radius:50%;background:var(--brand);color:white;font:700 9.5pt/7mm var(--body);text-align:center}
 .note{margin-top:1.8mm;padding:2mm 3mm;border-radius:2mm;font-size:9.5pt;border-left:3px solid}
 .note.tip{background:#f0f9f4;border-color:#2f9e63}.note.why{background:var(--tint);border-color:var(--brand)}.note.warning{background:#fff6e5;border-color:#d98a00}
 .note b.k{font-size:8pt;letter-spacing:.12em;text-transform:uppercase;margin-right:1.5mm}
@@ -65,15 +65,18 @@ figure.phone img{max-height:150mm;width:auto;border:6px solid #1b1716;border-rad
 figure.screen img{border:8px solid #1b1716;border-bottom-width:14px;border-radius:3mm}
 .gallery{display:grid;gap:5mm;margin:0 0 7mm;align-items:start;break-inside:avoid}.gallery.n2{grid-template-columns:1fr 1fr}.gallery.n3{grid-template-columns:repeat(3,1fr)}.gallery.n4{grid-template-columns:repeat(4,1fr)}
 .gallery figure{margin:0}.gallery figure.phone img{max-height:112mm;border-width:4px;border-radius:6mm}.gallery figure.screen img{border-width:5px;border-bottom-width:9px}.gallery figcaption{font-size:8.5pt}
+figure:not(.phone):not(.screen)>img{max-height:97mm;width:auto}
+@media print{figure img{box-shadow:none}}
 figcaption{margin-top:2.5mm;font-size:9pt;color:var(--muted)}
 table{width:100%;border-collapse:collapse;margin:0 0 7mm;font-size:9.5pt;break-inside:auto}
+table:not(:has(tbody tr:nth-child(7))),tr{break-inside:avoid}
 caption{text-align:left;font:700 10.5pt var(--body);padding-bottom:2mm}
 th{background:var(--brand);color:white;text-align:left;padding:2.4mm 3mm;font-size:8.5pt;letter-spacing:.06em;text-transform:uppercase}
 td{padding:2.4mm 3mm;border-bottom:1px solid var(--line);vertical-align:top}tr:nth-child(even) td{background:#faf7f6}
-.checklist{border:1px solid var(--line);border-radius:3.5mm;padding:5mm 6mm;margin:0 0 5mm;break-inside:avoid}
+.checklist{border:1px solid var(--line);border-radius:3.5mm;padding:4mm 6mm;margin:0 0 4mm;break-inside:avoid}
 .checklist h4{margin:0 0 2.5mm;font:700 11pt var(--heading);color:var(--brand)}
-.checklist ul{list-style:none;margin:0;padding:0}.checklist li{padding:1.4mm 0 1.4mm 8mm;position:relative;border-bottom:1px dashed var(--line)}
-.checklist li::before{content:"";position:absolute;left:0;top:2mm;width:4.2mm;height:4.2mm;border:1.5px solid var(--brand);border-radius:1mm}
+.checklist ul{list-style:none;margin:0;padding:0}.checklist li{padding:1mm 0 1mm 8mm;position:relative;border-bottom:1px dashed var(--line)}
+.checklist li::before{content:"";position:absolute;left:0;top:1.6mm;width:4.2mm;height:4.2mm;border:1.5px solid var(--brand);border-radius:1mm}
 .flow{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm;margin:0 0 7mm;counter-reset:f}
 .flow div{counter-increment:f;border-radius:3.5mm;padding:4mm;background:var(--tint);position:relative;min-height:27mm}
 .flow div::before{content:counter(f);font:800 20pt var(--heading);color:var(--brand);display:block;line-height:1}
