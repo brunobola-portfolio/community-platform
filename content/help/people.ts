@@ -96,7 +96,7 @@ export const GALLERY_TUTORIALS: HelpTutorial[] = [
             { text: 'Abra **Galeria** e carregue em **Novo álbum**.' },
             { text: 'Escreva o **Título do Álbum** e a **Data** e carregue em **Guardar**.' },
             { text: 'Escolha o álbum na lista.' },
-            { text: 'Arraste as fotografias para a zona **Arrasta fotos para aqui ou clica para escolher**.', why: 'As fotos são reduzidas antes de subir: pode usar as do telemóvel tal como estão.' },
+            { text: 'Arraste as fotografias para a zona **Arraste fotos para aqui ou clique para escolher**.', why: 'As fotos são reduzidas antes de subir: pode usar as do telemóvel tal como estão.' },
             { text: 'Acompanhe o progresso; no fim aparece quantas fotografias foram adicionadas.' },
         ],
     },

@@ -52,6 +52,14 @@ export const VenueScreen: React.FC<VenueScreenProps> = ({ title, when, location,
     const { played, total } = progress(matches, phaseFor(tournament, teams, matches).undrawn);
     const phase = publicPhase(tournament.status, played);
 
+    // The podium is the first slide: closing the tournament must show it at once,
+    // not after the rotation comes round
+    const [shownPhase, setShownPhase] = useState(phase);
+    if (shownPhase !== phase) {
+        setShownPhase(phase);
+        setIndex(0);
+    }
+
     const slides: Slide[] = phase === 'setup' || !matches.length
         ? [{ key: 'welcome', title: 'Bem-vindos', body: <WelcomeSlide when={when} location={location} url={url} /> }]
         : [...venueSlides({ tournament, teams, matches, byId }), { key: 'phone', title: 'Siga no telemóvel', body: <PhoneSlide url={url} /> }];

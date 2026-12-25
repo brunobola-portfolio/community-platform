@@ -63,6 +63,9 @@ on the board opens only what they need; and an assistant that answers in seconds
 - Lists of tournaments show the most recent first and no longer leave out the newest after 200
 - The bracket fits on the venue TV without scrolling, also at 720p, and fills a 1080p screen
 - In backoffice lists on a phone, tapping the title opens the item
+- Closing a tournament shows the podium on the venue TV at once, not when the rotation comes round
+- The brand preview in Definições shows the colour being tried, not the saved one
+- The list of events no longer squeezes titles, and its actions stay in view on a narrow window
 - Pages outside the menu no longer highlight «Início», and «Explorar» no longer covers the buttons on
   small laptop screens
 

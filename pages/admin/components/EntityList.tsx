@@ -175,7 +175,8 @@ export function EntityList<T>({
                             {column.cell(item)}
                           </td>
                         ))}
-                        <td className="p-4 align-middle">
+                        {/* Pinned: on a narrow window the columns scroll under the actions, never the reverse */}
+                        <td className="sticky right-0 bg-dark-surface p-4 align-middle">
                           <RowActions item={item} title={getTitle(item)} onEdit={onEdit} onDelete={onDelete} onDuplicate={onDuplicate} extraActions={extraActions} editLabel={editLabel} />
                         </td>
                       </tr>

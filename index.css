@@ -26,13 +26,14 @@
  * modifiers (bg-brand-500/10) keep working. Every slate class follows the
  * brand-tinted neutrals: same luminance per step as Tailwind's slate, so the
  * audited contrast holds, with the brand's hue.
+ *
+ * `inline` writes the variable itself into each utility. Without it the value
+ * is resolved once on :root, and a container with its own --brand-* (the brand
+ * preview in the backoffice) would keep showing the saved brand.
  */
-@theme {
+@theme inline {
   --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-heading), Georgia, serif;
-  /* Same name as the runtime variable on :root, which overrides this stack */
-  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, "Cascadia Mono", Menlo, Consolas, monospace;
-
   --color-brand-50: rgb(var(--brand-50));
   --color-brand-100: rgb(var(--brand-100));
   --color-brand-200: rgb(var(--brand-200));
@@ -77,6 +78,11 @@
   /* Fixed on purpose: "Destaque" and gold tiers mean the same on every instance */
   --color-accent-gold: #fbbf24;
   --color-accent-glow: rgb(var(--brand-600) / 0.5);
+}
+
+@theme {
+  /* Not inline: the runtime variable has the same name and overrides this stack */
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, "Cascadia Mono", Menlo, Consolas, monospace;
 
   --animate-float: float 6s ease-in-out infinite;
   --animate-pulse-slow: pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite;

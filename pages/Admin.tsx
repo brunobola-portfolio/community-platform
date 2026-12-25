@@ -452,7 +452,7 @@ export const AdminPage: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
             >
             <main className="relative flex-1 overflow-y-auto bg-dark-bg pt-16 md:pt-0">
                 <div className="fixed left-0 right-0 top-0 z-50 flex h-16 items-center justify-between border-b border-white/10 bg-dark-surface/95 px-4 backdrop-blur-xl md:hidden">
-                    <div className="truncate font-serif text-lg font-bold text-white">{settings.siteName} <span className="font-sans font-light text-brand-400">OS</span></div>
+                    <div className="truncate font-serif text-lg font-bold text-white">{settings.siteName}</div>
                     <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="rounded-lg p-2 text-slate-400 hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500" aria-label="Abrir menu" aria-expanded={mobileMenuOpen}><Menu /></button>
                 </div>
 
