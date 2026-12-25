@@ -25,6 +25,12 @@ export interface TournamentSettings extends FormatRules {
 /** Fixed by the draw: the matches were made from these. */
 export const STRUCTURAL = ['preset', 'format', 'legs', 'teamSize', 'gamesPerMatch', 'scoring', 'groupCount', 'qualifiersPerGroup', 'thirdPlace', 'groupMode', 'roundCount', 'pairing', 'qualifiers', 'redraw', 'consolation', 'complementary', 'sideThirdPlace'] as const;
 
+/** The rules of an earlier tournament, for a new one: its price and its notes belong to that day. */
+export function copiedRules(source: TournamentSettings): TournamentSettings {
+    const { preset, format, legs, teamSize, scoreLabel, gamesPerMatch, scoring, groupCount, qualifiersPerGroup, thirdPlace, groupMode, roundCount, pairing, qualifiers, redraw, consolation, complementary, sideThirdPlace, timeLimitMinutes, freeTables, tables, publicResults, showPlayers } = source;
+    return { preset, format, legs, teamSize, scoreLabel, gamesPerMatch, scoring, groupCount, qualifiersPerGroup, thirdPlace, groupMode, roundCount, pairing, qualifiers, redraw, consolation, complementary, sideThirdPlace, timeLimitMinutes, freeTables, tables, publicResults, showPlayers };
+}
+
 const whole = (value: number, min: number, max: number) => Number.isInteger(value) && value >= min && value <= max;
 /** "Off" is stored as nothing, so an older tournament and a new one with the option off are the same. */
 const off = (value: unknown) => value === undefined || value === false || value === 'all';

@@ -5,6 +5,7 @@ import { validateMaxLength } from "./lib/validation";
 import { MAX_TEAMS } from "./lib/tournament/rules";
 import { setWithdrawn as withdrawInState } from "./lib/tournament/withdrawal";
 import { cleanPlayers, cleanTeamName as cleanName, isAutoName } from "./lib/tournament/teamNames";
+import { registrationsIn } from "./lib/tournament/melee";
 import { nextFreeCode } from "./lib/tournament/schedule";
 import { drawFinalIfReady } from "./lib/tournament/draw";
 import { assertOpen } from "./lib/tournament/engine";
@@ -41,7 +42,7 @@ export const importRegistrations = mutation({
             .withIndex("by_event", (q) => q.eq("eventId", tournament.eventId))
             .collect();
         const teams = await teamsOf(ctx, tournament._id);
-        const linked = new Set(teams.map((t) => t.registrationId).filter(Boolean));
+        const linked = new Set<string>(teams.flatMap(registrationsIn));
         const fresh = registrations
             .filter((r) => r.status === "confirmed" && !linked.has(r._id))
             .sort((a, b) => a.timestamp - b.timestamp);

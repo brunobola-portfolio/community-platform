@@ -136,10 +136,12 @@ function barrageText(rules: Rules, teams: number): string[] {
 /** What the new formats will produce, line by line; the older ones keep the sentences they had (DrawPanel). */
 export function planLines(rules: Rules, teams: number): string[] {
     const lines = rules.format === 'rounds' ? roundsText(rules, teams) : rules.format === 'groups' && rules.groupMode === 'barrage' ? barrageText(rules, teams) : [];
-    const { consolation, qualified } = planOf(rules, teams);
+    const { consolation, complementary, qualified } = planOf(rules, teams);
     if (!lines.length && rules.redraw) lines.push('Os vencedores voltam a ser sorteados em cada ronda da fase a eliminar.');
-    if (consolation.length) lines.push(`Consolação para ${rules.format === 'knockout' ? 'quem perde o primeiro jogo' : 'quem não passa à fase final'}.`);
+    if (consolation.length) lines.push(`Consolação para ${rules.format === 'knockout' ? 'quem perde o primeiro jogo' : 'quem não passa à fase final'}, ao mesmo tempo que o quadro principal.`);
     else if (rules.consolation && qualified) lines.push(`Com ${teams} equipas não há consolação: não sobram pelo menos duas para a jogar.`);
+    if (complementary.length) lines.push('Complementar para quem perde o primeiro jogo da consolação.');
+    else if (consolation.length && rules.complementary) lines.push(`Com ${teams} equipas não há complementar: a consolação fica pequena de mais.`);
     return lines;
 }
 

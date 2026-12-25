@@ -34,17 +34,17 @@ describe('manuals', () => {
 });
 
 describe('petanca formats', () => {
-    it('lists the four ways of playing in both tables', () => {
+    it('lists the five ways of playing in both tables', () => {
         for (const table of [WAYS_TABLE, DURATION_TABLE]) {
             if (table.kind !== 'table') throw new Error('not a table');
-            expect(table.rows).toHaveLength(4);
+            expect(table.rows).toHaveLength(5);
             expect(table.rows.every(r => r.length === table.head.length)).toBe(true);
         }
     });
 
     it('takes the durations from the estimate of the draw', () => {
         const times = variantsOf('petanca').map(p => formatDuration(p, 16, 8));
-        expect(times).toEqual(['5 h 45', '4 h 30', '3 h 45', '3 h 45']);
+        expect(times).toEqual(['5 h 45', '4 h 30', '5 h 45', '3 h 45', '3 h 45']);
     });
 });
 

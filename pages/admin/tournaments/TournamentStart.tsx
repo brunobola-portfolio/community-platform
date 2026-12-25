@@ -10,6 +10,7 @@ import { cn } from '../../../utils/cn';
 import type { Event } from '../../../types';
 import { Field } from '../components/Field';
 import { STD_INPUT_CLASS } from '../constants';
+import { LastRules } from './LastRules';
 import { TeamSizePicker } from './TeamSizePicker';
 import { VariantPicker } from './VariantPicker';
 import { useRun, type Notify } from './useRun';
@@ -37,6 +38,11 @@ export const TournamentStart: React.FC<TournamentStartProps> = ({ event, notify 
         'Torneio preparado. Agora junte as equipas.',
     );
 
+    const repeat = (copyFrom: Id<'tournaments'>, title: string) => void run(
+        () => create({ eventId: event.id as Id<'events'>, copyFrom }),
+        `Torneio preparado com as regras de «${title}». Agora junte as equipas.`,
+    );
+
     return (
         <section className="rounded-3xl border border-white/10 bg-linear-to-br from-brand-950/40 to-transparent p-6 md:p-8">
             <p className="text-xs font-bold uppercase tracking-widest text-brand-400">Passo 1 de 4 · Preparar</p>
@@ -45,6 +51,8 @@ export const TournamentStart: React.FC<TournamentStartProps> = ({ event, notify 
             <p className="mt-4 max-w-2xl text-sm text-slate-300">
                 Escolha a modalidade. As regras (formato, pontuação, desempates) vêm preenchidas e podem ser ajustadas em <b>Regras</b> até ao sorteio.
             </p>
+
+            <LastRules eventId={event.id} disabled={busy} onUse={repeat} />
 
             <div role="radiogroup" aria-label="Modalidade" className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 {presetFamilies().map(p => {
@@ -64,7 +72,7 @@ export const TournamentStart: React.FC<TournamentStartProps> = ({ event, notify 
                             {active && <Check size={16} className="absolute right-3 top-3 text-brand-400" aria-hidden="true" />}
                             <div className="font-semibold text-white">{p.label}</div>
                             <div className="mt-1 text-xs text-brand-300">{p.family ? 'Várias formas de jogar · individual, dupletes ou tripletes' : `${FORMAT_LABELS[p.format]} · ${p.teamSize === 1 ? 'individual' : `equipas de ${p.teamSize}`}`}</div>
-                            <p className="mt-2 text-xs leading-relaxed text-slate-400">{p.family ? 'Jogos a 13 pontos, com jornadas, grupos, sistema suíço ou eliminatória.' : p.hint}</p>
+                            <p className="mt-2 text-xs leading-relaxed text-slate-400">{p.family ? 'Jogos a 13 pontos: jornadas, séries com consolação, sistema suíço ou eliminatória.' : p.hint}</p>
                         </button>
                     );
                 })}

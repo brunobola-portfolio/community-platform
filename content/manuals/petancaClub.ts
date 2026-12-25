@@ -1,4 +1,4 @@
-import { DURATION_TABLE, WAYS_TABLE } from './petancaFormats';
+import { DURATION_TABLE, GLOSSARY, WAYS_TABLE } from './petancaFormats';
 import type { Manual } from './types';
 
 /**
@@ -12,7 +12,7 @@ export const PETANCA_CLUB_MANUAL: Manual = {
     title: 'Manual do Clube de Petanca',
     subtitle: 'Da primeira página ao pódio da época',
     audience: 'Direção e voluntários do clube',
-    version: '1.0',
+    version: '2.0',
     chapters: [
         {
             id: 'visao-geral',
@@ -77,7 +77,7 @@ export const PETANCA_CLUB_MANUAL: Manual = {
                     rows: [
                         ['Fevereiro', 'Torneio de abertura, uma tarde', '**Suíço**'],
                         ['Maio', 'Torneio da Primavera, o dia inteiro', '**Jornadas e fase final**'],
-                        ['Setembro', 'Torneio aberto a outros clubes', '**Grupos de 4 com barragem**'],
+                        ['Setembro', 'Torneio aberto a outros clubes', '**Séries de 4 com consolação**'],
                         ['Dezembro', 'Torneio de encerramento e prémios da época', '**Eliminatória direta**'],
                     ],
                 },
@@ -104,8 +104,29 @@ export const PETANCA_CLUB_MANUAL: Manual = {
                 WAYS_TABLE,
                 DURATION_TABLE,
                 { kind: 'callout', tone: 'info', title: 'De onde vêm estes tempos', text: 'São as contas que o site faz antes do sorteio: cerca de 45 minutos por jogo a 13 pontos e 40 a 11, sem contar o almoço. Ao fazer o sorteio, vê a conta certa para as suas equipas e pode mudar **Minutos por jogo**.' },
-                { kind: 'image', shot: 'petanca-formatos', caption: 'As quatro formas no site. Ao escolher uma, as regras ficam preenchidas.' },
+                { kind: 'image', shot: 'petanca-formatos', caption: 'As cinco formas no site. Ao escolher uma, as regras ficam preenchidas.' },
                 { kind: 'guide', id: 'petanca-formatos' },
+            ],
+        },
+        {
+            id: 'consolacao',
+            title: 'Quem perde continua a jogar',
+            lead: 'Ninguém gosta de viajar uma hora para jogar meia. Com a consolação, quem perde cedo ganha um quadro só seu.',
+            blocks: [
+                {
+                    kind: 'table',
+                    title: 'Os três quadros',
+                    head: ['Quadro', 'Quem lá joga', 'O que se ganha'],
+                    rows: [
+                        ['**Principal**', 'Quem passa a série ou as jornadas', 'O torneio: 1.º, 2.º, 3.º e 4.º lugar'],
+                        ['**Consolação**', 'Quem não passa, ou perde o primeiro jogo na eliminatória direta', 'Vencedor e lugares próprios'],
+                        ['**Complementar**', 'Quem perde o primeiro jogo da consolação', 'Vencedor e lugares próprios'],
+                    ],
+                },
+                { kind: 'guide', id: 'petanca-consolacao' },
+                { kind: 'image', shot: 'quadros', caption: 'Os quadros no site. Cada um tem o seu vencedor.' },
+                GLOSSARY,
+                { kind: 'callout', tone: 'tip', title: 'Anuncie antes do sorteio', text: 'Quem vai à consolação, que prémios tem e em que pistas se joga. A folha **Imprimir** › **Como se joga** já traz a primeira parte escrita.' },
             ],
         },
         {
@@ -137,6 +158,7 @@ export const PETANCA_CLUB_MANUAL: Manual = {
                 { kind: 'image', shot: 'inscricoes', caption: 'As inscrições do torneio: confirmar, acrescentar e imprimir a lista.' },
                 { kind: 'guide', id: 'torneio-equipas' },
                 { kind: 'image', shot: 'equipas', caption: 'As equipas com a sua letra, o clube e o pagamento. Em cima, o dinheiro recebido e em falta.' },
+                { kind: 'guide', id: 'petanca-melee' },
             ],
         },
         {
@@ -192,6 +214,8 @@ export const PETANCA_CLUB_MANUAL: Manual = {
                         ['Número ímpar de equipas', 'Nada. Em cada jornada uma equipa fica isenta e o jogo conta como 13–7.'],
                         ['Empate total na última vaga da fase final', 'Em **Classificação**, escolha quem passa ou use **Tirar à sorte**.'],
                         ['Chegou uma equipa atrasada, já com o sorteio feito', 'Sem resultados lançados: **Refazer sorteio**, acrescente-a e sorteie de novo. Com resultados, já não entra.'],
+                        ['Uma equipa perdeu e quer ir embora, mas está na consolação', '**Desistiu** nessa equipa. O adversário passa sem jogar.'],
+                        ['Há poucas equipas para a consolação', 'Nada. O site só a faz com duas ou mais equipas, e a complementar com seis ou mais na consolação.'],
                         ['Sorteei a ronda cedo de mais', '**Anular o último sorteio**, antes de lançar resultados dessa ronda.'],
                         ['Começou a chover', '**Adiar** nos jogos que pararam. Quando puderem jogar, **Retomar jogo**.'],
                         ['Falhou a internet', 'Aponte os resultados nas folhas das jornadas e lance-os quando voltar.'],
@@ -244,8 +268,8 @@ export const PETANCA_CLUB_MANUAL: Manual = {
             title: 'Listas de verificação',
             lead: 'Para imprimir e riscar.',
             blocks: [
-                { kind: 'checklist', title: 'Uma semana antes', items: ['Inscrições pendentes confirmadas', 'Quem telefonou, acrescentado em **Adicionar**', 'Anúncio enviado para os grupos', 'Forma de jogar escolhida e torneio preparado', 'Pistas contadas e marcadas com um número bem visível', 'Prémios comprados e folhas para os certificados', 'Quem vai estar nas pistas já entrou com o seu acesso'] },
-                { kind: 'checklist', title: 'No dia, antes do primeiro jogo', items: ['Telemóveis carregados e uma bateria de reserva', 'Equipas todas em **Equipas** e pagamentos marcados', 'Tempo previsto conferido, com a hora do almoço', 'Sorteio feito e folhas das jornadas afixadas', 'Televisor ligado em **Ecrã do pavilhão**', 'Regras lidas em voz alta: pontos, atrasos e limite de tempo', 'Fita métrica, bolas de reserva e água'] },
+                { kind: 'checklist', title: 'Uma semana antes', items: ['Inscrições pendentes confirmadas', 'Quem telefonou, acrescentado em **Adicionar**', 'Anúncio enviado para os grupos', 'Forma de jogar escolhida e torneio preparado', 'Pistas contadas e marcadas com um número bem visível', 'Prémios comprados, também os da consolação, e folhas para os certificados', 'Quem vai estar nas pistas já entrou com o seu acesso'] },
+                { kind: 'checklist', title: 'No dia, antes do primeiro jogo', items: ['Telemóveis carregados e uma bateria de reserva', 'Equipas todas em **Equipas** e pagamentos marcados', 'Tempo previsto conferido, com a hora do almoço', 'Sorteio feito e folhas das jornadas afixadas', 'Televisor ligado em **Ecrã do pavilhão**', 'Folha **Como se joga** afixada e lida em voz alta: pontos, atrasos e quem vai à consolação', 'Fita métrica, bolas de reserva e água'] },
                 { kind: 'checklist', title: 'Depois', items: ['Todos os resultados lançados e **Terminar torneio** confirmado', 'Certificados e classificação impressos', 'Dinheiro conferido com o total **Recebido**', 'Pódio partilhado nos grupos', 'Fotografias na galeria', 'Nomes e ranking conferidos em **Clubes** › **Ranking**'] },
             ],
         },
@@ -258,7 +282,7 @@ export const PETANCA_CLUB_MANUAL: Manual = {
             { label: '3. Chamar', text: '«Chamar os próximos». As equipas vão para a pista indicada.' },
             { label: '4. Resultado', text: '«Ganhou» na equipa vencedora › pontos de quem perdeu.' },
             { label: '5. Engano', text: '«Corrigir» no jogo. Faltou uma equipa: «Voltar à fila».' },
-            { label: '6. Fase final', text: 'Classificação › Gerar fase final › sortear cada ronda.' },
+            { label: '6. Fase final', text: 'Classificação › Gerar fase final. Quem não passa joga a consolação.' },
             { label: '7. Fecho', text: 'Terminar torneio › Imprimir › Certificados.' },
             { label: 'Ajuda', text: '«Como funciona», em cima, em qualquer separador.' },
         ],

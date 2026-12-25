@@ -1,6 +1,7 @@
 import { BARRAGE_ROUND_LABEL } from '../convex/lib/tournament/barrage';
 import { knockoutRoundTotal, roundName } from '../convex/lib/tournament/bracket';
 import { undoLastDraw } from '../convex/lib/tournament/draw';
+import type { MeleeMember } from '../convex/lib/tournament/melee';
 import { copyState, isPending as pending, type MatchState, type MatchStatus, type TeamState, type TournamentState } from '../convex/lib/tournament/model';
 import { phaseOf, type Phase } from '../convex/lib/tournament/phase';
 import { SIDE_LABEL, SIDE_STAGES, isSideStage, type BracketStage, type FormatRules, type MatchStage, type SideStage } from '../convex/lib/tournament/rules';
@@ -24,6 +25,8 @@ export interface ViewTeam extends TeamState {
     paid?: boolean;
     phone?: string;
     registrationId?: string;
+    /** Partners drawn on the day ("à mêlée"), and what each one brought. */
+    melee?: MeleeMember[];
     /** The registration this team came from was cancelled or deleted after the import. */
     registrationGone?: 'cancelled' | 'removed';
 }

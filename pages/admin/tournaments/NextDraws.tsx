@@ -7,6 +7,7 @@ import type { Doc, Id } from '../../../convex/_generated/dataModel';
 import { SIDE_LABEL } from '../../../convex/lib/tournament/rules';
 import type { NextDraw } from '../../../convex/lib/tournament/phase';
 import { cutoffTies, phaseFor, undoableDraw, type ViewMatch, type ViewTeam } from '../../../utils/tournamentView';
+import { courtNoun } from '../../../utils/tournamentText';
 import { ConfirmAction } from './ConfirmAction';
 import { TieChoice } from './TieChoice';
 import { useRun, type Notify } from './useRun';
@@ -32,7 +33,7 @@ function describe(draw: NextDraw, tournament: Doc<'tournaments'>): { text: strin
             return { text: 'Ronda completa. Quem ganhou volta a ser sorteado.', button: `Sortear ${plural(draw.label) ? (draw.label.startsWith('Meias') ? 'as ' : 'os ') : 'a '}${lowered(draw.label)}` };
         case 'consolation':
         case 'complementary':
-            return { text: `Já se sabe quem vai à ${draw.label}: ${draw.teams} equipas. Joga-se ao mesmo tempo, nas pistas ou mesas livres.`, button: `Sortear a ${draw.label}` };
+            return { text: `Já se sabe quem vai à ${draw.label}: ${draw.teams} equipas. Joga-se ao mesmo tempo que o resto, nas ${courtNoun(tournament).many} que forem ficando livres.`, button: `Sortear a ${draw.label}` };
         case 'knockout':
             if (tournament.format === 'rounds') return { text: `Jornadas terminadas. Passam as ${tournament.qualifiers ?? 8} melhores (a verde). Confira a tabela e gere a fase final.`, button: 'Gerar fase final' };
             return { text: `Fase de grupos terminada. Passam ${tournament.groupMode === 'barrage' ? 2 : tournament.qualifiersPerGroup ?? 2} por grupo (a verde). Confira as tabelas e gere a fase final.`, button: 'Gerar fase final' };

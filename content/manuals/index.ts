@@ -4,11 +4,12 @@
  */
 
 import { PETANCA_CLUB_MANUAL } from './petancaClub';
+import { PETANCA_TASKS_MANUAL } from './petancaTasks';
 import { TOURNAMENT_MANUAL } from './tournament';
 import { TOURNAMENT_PLAYERS_MANUAL } from './tournamentPlayers';
 import type { Manual } from './types';
 
-export const MANUALS: Manual[] = [TOURNAMENT_MANUAL, TOURNAMENT_PLAYERS_MANUAL, PETANCA_CLUB_MANUAL];
+export const MANUALS: Manual[] = [TOURNAMENT_MANUAL, TOURNAMENT_PLAYERS_MANUAL, PETANCA_CLUB_MANUAL, PETANCA_TASKS_MANUAL];
 
 export const getManual = (id: string): Manual | undefined => MANUALS.find((m) => m.id === id);
 

@@ -246,7 +246,7 @@ export const TOURNAMENT_MANUAL: Manual = {
                         ['Eliminatória direta', 'Quem perde sai. Isentos na 1.ª ronda quando faltam equipas.', 'Jogos rápidos e muitas inscrições.'],
                     ],
                 },
-                { kind: 'callout', tone: 'tip', title: 'Petanca', text: 'Tem um manual só seu, o **Manual do Clube de Petanca**: quatro formas de jogar, chamadas para as pistas, ranking da época e sorteios de prémios.' },
+                { kind: 'callout', tone: 'tip', title: 'Petanca', text: 'Tem um manual só seu, o **Manual do Clube de Petanca**: cinco formas de jogar, consolação para quem perde, chamadas para as pistas, ranking da época e sorteios de prémios.' },
             ],
         },
         {

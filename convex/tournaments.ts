@@ -5,7 +5,8 @@ import { validateMaxLength } from "./lib/validation";
 import { cascadeDeleteTournament } from "./lib/cascade";
 import { findPreset, presetForModality, presetRules } from "./lib/tournament/rules";
 import { awaitsKnockout, phaseOf } from "./lib/tournament/phase";
-import { changesStructure, settingsChanges } from "./lib/tournament/settings";
+import { registrationsIn } from "./lib/tournament/melee";
+import { changesStructure, copiedRules, settingsChanges } from "./lib/tournament/settings";
 import { assertSetup, loadState, matchesOf, refusing, teamsOf, requireTournament, type Tournament } from "./lib/tournament/store";
 import { inClubScope } from "./lib/permissions";
 import type { QueryCtx } from "./_generated/server";
@@ -45,9 +46,8 @@ export const forEvent = query({
         const [rawTeams, matches] = await Promise.all([teamsOf(ctx, tournament._id), matchesOf(ctx, tournament._id)]);
         // A team imported from a registration that was later cancelled or deleted would still be drawn
         const teams = await Promise.all(rawTeams.map(async (t) => {
-            if (!t.registrationId) return { ...t, registrationGone: undefined };
-            const row = await ctx.db.get(t.registrationId);
-            const registrationGone: "cancelled" | "removed" | undefined = !row ? "removed" : row.status === "cancelled" ? "cancelled" : undefined;
+            const rows = await Promise.all(registrationsIn(t).map((id) => ctx.db.get(id as Id<"registrations">)));
+            const registrationGone: "cancelled" | "removed" | undefined = rows.some((r) => !r) ? "removed" : rows.some((r) => r?.status === "cancelled") ? "cancelled" : undefined;
             return { ...t, registrationGone };
         }));
         return { tournament, teams, matches };
@@ -87,9 +87,25 @@ export const listSummaries = query({
     },
 });
 
-/** Prepares the tournament of an event with the rules of its modality. */
+/** The last tournament of the same club, whose rules most likely serve again. */
+export const lastOfClub = query({
+    args: { eventId: v.id("events") },
+    handler: async (ctx, args) => {
+        if (!(await getEventAccess(ctx, args.eventId))) return null;
+        const event = await ctx.db.get(args.eventId);
+        if (!event?.clubId) return null;
+        for (const t of await ctx.db.query("tournaments").order("desc").take(100)) {
+            const other = await ctx.db.get(t.eventId);
+            if (!other || other._id === event._id || other.clubId !== event.clubId) continue;
+            return { _id: t._id, title: other.title, date: other.date, preset: t.preset, teamSize: t.teamSize, tables: t.tables };
+        }
+        return null;
+    },
+});
+
+/** Prepares the tournament of an event with the rules of its modality, or with those of an earlier one. */
 export const create = mutation({
-    args: { eventId: v.id("events"), preset: v.optional(v.string()), teamSize: v.optional(v.number()), tables: v.optional(v.number()) },
+    args: { eventId: v.id("events"), preset: v.optional(v.string()), teamSize: v.optional(v.number()), tables: v.optional(v.number()), copyFrom: v.optional(v.id("tournaments")) },
     handler: async (ctx, args) => {
         await requireEventAccess(ctx, args.eventId);
         const event = await ctx.db.get(args.eventId);
@@ -100,12 +116,15 @@ export const create = mutation({
             .first();
         if (existing) return existing._id;
         const preset = args.preset ? findPreset(args.preset) : presetForModality(event.tournamentType ?? event.title);
-        const teamSize = args.teamSize ?? (event.teamSize && event.teamSize >= 1 ? event.teamSize : preset.teamSize);
-        const rules = { ...presetRules(preset), teamSize, publicResults: true, showPlayers: false };
+        const source = args.copyFrom ? await requireTournament(ctx, args.copyFrom) : null;
+        const usual = source?.teamSize ?? (event.teamSize && event.teamSize >= 1 ? event.teamSize : preset.teamSize);
+        // An event that takes teams says how big they are; one that takes people may still be played in teams
+        const teamSize = args.teamSize ?? (source && (event.teamSize ?? 1) >= 2 ? event.teamSize as number : usual);
+        const rules = source ? { ...copiedRules(source), teamSize } : { ...presetRules(preset), teamSize, publicResults: true, showPlayers: false };
         const id = await ctx.db.insert("tournaments", {
             eventId: args.eventId,
             ...rules,
-            ...refusing(() => settingsChanges(rules, { teamSize, tables: args.tables ?? 0 })),
+            ...refusing(() => settingsChanges(rules, { teamSize, tables: args.tables ?? source?.tables ?? 0 })),
             // A team event's price is per team; the tournament counts per player
             feePerPlayer: event.entryPrice ? Math.round((event.entryPrice / ((event.teamSize ?? 1) >= 2 ? teamSize : 1)) * 100) / 100 : undefined,
             status: "setup",

@@ -609,6 +609,14 @@ export default defineSchema({
     phone: v.optional(v.string()),
     club: v.optional(v.string()), // the club a visiting team represents
     paid: v.boolean(),
+    // Partners drawn on the day: what each one brought, to take the draw back or correct one name
+    melee: v.optional(v.array(v.object({
+      player: v.string(),
+      registrationId: v.optional(v.id("registrations")),
+      phone: v.optional(v.string()),
+      club: v.optional(v.string()),
+      paid: v.boolean(),
+    }))),
     seed: v.optional(v.number()),
     group: v.optional(v.string()),
     withdrawn: v.optional(v.boolean()),

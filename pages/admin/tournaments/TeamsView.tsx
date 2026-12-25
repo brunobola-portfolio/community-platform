@@ -6,6 +6,7 @@ import { EntityList } from '../components/EntityList';
 import { DeleteConfirmDialog } from '../components/DeleteConfirmDialog';
 import { TeamModal } from './TeamModal';
 import { ConfirmAction } from './ConfirmAction';
+import { MeleeCard } from './MeleeCard';
 import { TeamWarnings } from './TeamWarnings';
 import { api } from '../../../convex/_generated/api';
 import type { Doc, Id } from '../../../convex/_generated/dataModel';
@@ -117,6 +118,8 @@ export const TeamsView: React.FC<TeamsViewProps> = ({ event, tournament, teams, 
                 </div>
             </div>
 
+            <MeleeCard tournament={tournament} teams={teams} notify={notify} />
+
             <EntityList<ViewTeam>
                 items={teams}
                 getKey={t => t._id}
@@ -199,6 +202,7 @@ const TeamStatus: React.FC<{ team: ViewTeam; size: number }> = ({ team, size }) 
                 ? <Badge className="border-emerald-500/20 bg-emerald-500/10 text-emerald-400">Paga</Badge>
                 : <Badge className="border-amber-500/20 bg-amber-500/10 text-amber-300">Por pagar</Badge>}
         {team.players.length < size && !team.withdrawn && <Badge className="border-amber-500/20 bg-amber-500/10 text-amber-300" title="Edite a equipa para acrescentar o nome">Falta jogador</Badge>}
+        {team.melee && <Badge className="border-brand-500/20 bg-brand-500/10 text-brand-300" title="Parceiros sorteados">À sorte</Badge>}
         {team.registrationId && <Badge className="border-white/10 bg-white/5 text-slate-300" title="Importada do separador Inscrições">Inscrição</Badge>}
     </span>
 );
