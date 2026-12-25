@@ -5,6 +5,7 @@ import { Badge } from '../../../components/ui/UIComponents';
 import { api } from '../../../convex/_generated/api';
 import { AdminSelect } from '../components/AdminSelect';
 import { EntityList } from '../components/EntityList';
+import { PromoButton } from '../promo/PromoButton';
 import type { ListFilter, ListSort } from '../../../hooks/useAdminList';
 import type { AdminRecord, EntityHandlers } from '../types';
 import type { Event, Registration } from '../../../types';
@@ -155,6 +156,7 @@ export const EventsTab: React.FC<EventsTabProps> = ({ events, registrations = []
         onEdit={e => h.openEditModal('event', e as unknown as AdminRecord)}
         onDelete={e => h.handleDeleteRequest('event', e.id, e.title)}
         onDuplicate={h.handleDuplicate ? e => h.handleDuplicate?.('event', e as unknown as AdminRecord) : undefined}
+        extraActions={e => <PromoButton event={e} compact />}
         emptyIcon={CalendarOff}
         emptyTitle={filter ? 'Nenhum evento neste filtro' : 'Ainda não há eventos'}
         emptyDescription={filter ? 'Escolha outro clube, ou crie um evento e indique o clube no formulário.' : 'Crie o primeiro evento para o mostrar na agenda do portal e abrir inscrições.'}

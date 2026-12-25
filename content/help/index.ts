@@ -6,6 +6,7 @@
 
 import { HELP_CATEGORIES } from './categories';
 import { EVENT_TUTORIALS } from './events';
+import { PROMO_TUTORIALS } from './promo';
 import { TOURNAMENT_TUTORIALS } from './tournaments';
 import { CLUB_TUTORIALS } from './clubs';
 import { ACCESS_TUTORIALS, MEMBER_TUTORIALS } from './membersAccess';
@@ -26,6 +27,7 @@ export type * from './types';
 export const HELP_TUTORIALS: HelpTutorial[] = [
     ...START_TUTORIALS,
     ...EVENT_TUTORIALS,
+    ...PROMO_TUTORIALS,
     ...TOURNAMENT_TUTORIALS,
     ...CLUB_TUTORIALS,
     ...NEWS_TUTORIALS,

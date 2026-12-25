@@ -27,6 +27,7 @@ import { RegistrationModal } from './admin/components/RegistrationModal';
 import { RegistrationsTab } from './admin/tabs/RegistrationsTab';
 import { ClubsTab } from './admin/clubs/ClubsTab';
 import { RafflesTab } from './admin/raffles/RafflesTab';
+import { PromoProvider } from './admin/promo/PromoProvider';
 import { TournamentsTab } from './admin/tournaments/TournamentsTab';
 import { AdminDashboard } from './admin/AdminDashboard';
 import { AdminSettingsTab } from './admin/AdminSettingsTab';
@@ -427,6 +428,11 @@ export const AdminPage: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
             <AdminSidebar activeTab={activeTab} mobileMenuOpen={mobileMenuOpen} onTabSelect={handleTabSelect} onClose={() => setMobileMenuOpen(false)} onLogout={onLogout} pendingRegistrations={dashboardStats.pendingRegistrations.length} areas={areas} />
             {mobileMenuOpen && <div className="fixed inset-0 z-55 bg-black/60 md:hidden" onClick={() => setMobileMenuOpen(false)} />}
 
+            <PromoProvider
+                notify={notify}
+                onCreatePost={areas.includes('news') ? data => { openPrefilled('post', { categoryId: categories[0]?.id ?? '', ...data }); notify('Notícia preenchida. Reveja e guarde para publicar.', 'info'); } : undefined}
+                onAiPoster={event => { openEditModal('event', event as unknown as AdminRecord); notify('Em Cartaz ou imagem, escolha Gerar com IA.', 'info'); }}
+            >
             <main className="relative flex-1 overflow-y-auto bg-dark-bg pt-16 md:pt-0">
                 <div className="fixed left-0 right-0 top-0 z-50 flex h-16 items-center justify-between border-b border-white/10 bg-dark-surface/95 px-4 backdrop-blur-xl md:hidden">
                     <div className="truncate font-serif text-lg font-bold text-white">{settings.siteName} <span className="font-sans font-light text-brand-400">OS</span></div>
@@ -492,6 +498,7 @@ export const AdminPage: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
                     {activeTab === 'help' && <AdminHelpTab siteName={settings.siteName} selectedId={helpParam.id} onSelect={id => helpParam.set(id ?? '')} onGoToTab={handleTabSelect} />}
                 </div>
             </main>
+            </PromoProvider>
 
             {deleteConfirm && <DeleteConfirmDialog deleteConfirm={deleteConfirm} isDeleting={isDeleting} onCancel={() => setDeleteConfirm(null)} onConfirm={confirmDelete} />}
             {viewRegistration && (
