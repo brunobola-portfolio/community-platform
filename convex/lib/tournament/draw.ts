@@ -9,7 +9,7 @@ import { bracketSize, buildBracket, knockoutRoundTotal, roundName, seedFromGroup
 import { BARRAGE_QUALIFIERS, addBarrageGroups, barrageError, barrageGroups } from './barrage';
 import { knockoutConsolationTeams } from './consolation';
 import { settleWalkover } from './engine';
-import { RuleError, activeTeams, addMatch, isPending, stageOf, type TournamentState } from './model';
+import { RuleError, activeTeams, addMatch, isPending, stageOf, type MatchState, type TournamentState } from './model';
 import { clubKey, effectiveRounds, historyOf, randomRounds, reduceClashes, sharing, swissOrder, swissRound, type Meeting, type Random } from './pairing';
 import { DEFAULT_QUALIFIERS, DEFAULT_ROUNDS, byeScore } from './rules';
 import { MAX_MATCHES, assignTables, groupName, groupsError, roundRobin, roundRobinMatchCount, shuffle, splitIntoGroups, type Round } from './schedule';
@@ -252,18 +252,30 @@ export function drawConsolation(state: TournamentState, random: Random): number 
     return teams.length;
 }
 
+/** Takes matches out of the draw, unless somebody already played one of them. */
+function takeBack(state: TournamentState, gone: MatchState[]) {
+    if (gone.some((m) => m.status === 'played')) throw new RuleError('Esta ronda já tem resultados. Anule-os primeiro.');
+    const out = new Set(gone);
+    state.matches = state.matches.filter((m) => !out.has(m));
+}
+
 /**
- * Takes back the last draw while nobody has played it: a Swiss round, or a
- * knockout round drawn again. For the draw pressed before a correction.
+ * Takes back the last draw while nobody has played it: a Swiss round, a
+ * knockout round drawn again, or the whole final stage, so a wrong result
+ * found after it was made does not cost the day.
  */
 export function undoLastDraw(state: TournamentState): string {
-    const knockout = state.rules.redraw ? stageOf(state, 'knockout') : [];
-    const swiss = state.rules.pairing === 'swiss' && !stageOf(state, 'knockout').length ? stageOf(state, 'league') : [];
-    const list = knockout.length ? knockout : swiss;
+    const knockout = stageOf(state, 'knockout');
+    const list = knockout.length ? (state.rules.redraw ? knockout : []) : state.rules.pairing === 'swiss' ? stageOf(state, 'league') : [];
     const last = Math.max(0, ...list.map((m) => m.round));
-    if (last < 2) throw new RuleError('Não há nenhum sorteio seguinte para anular. Para repetir o primeiro, use «Refazer sorteio».');
-    const gone = new Set(list.filter((m) => m.round === last));
-    if ([...gone].some((m) => m.status === 'played')) throw new RuleError('Esta ronda já tem resultados. Anule-os primeiro.');
-    state.matches = state.matches.filter((m) => !gone.has(m));
-    return knockout.length ? roundName(last, knockoutRoundTotal(knockout)) : `${last}.ª jornada`;
+    if (last >= 2) {
+        const label = knockout.length ? roundName(last, knockoutRoundTotal(knockout)) : `${last}.ª jornada`;
+        takeBack(state, list.filter((m) => m.round === last));
+        return label;
+    }
+    if (knockout.length && state.rules.format !== 'knockout') {
+        takeBack(state, [...knockout, ...stageOf(state, 'consolation')]);
+        return 'Fase final';
+    }
+    throw new RuleError('Não há nenhum sorteio seguinte para anular. Para repetir o primeiro, use «Refazer sorteio».');
 }

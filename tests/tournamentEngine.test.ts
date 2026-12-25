@@ -1,23 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { callAll, callMatch, clockOf, freeCourts, readyMatches, releaseMatch, nextUp, suggestCalls } from '../convex/lib/tournament/courts';
 import { drawConsolation, drawFinalIfReady, drawKnockoutRound, drawNextRound, startKnockout, undoLastDraw } from '../convex/lib/tournament/draw';
-import { clearResult, recordResult, setVoid, setWithdrawn } from '../convex/lib/tournament/engine';
+import { clearResult, setVoid, setWithdrawn } from '../convex/lib/tournament/engine';
 import { isPending, type MatchState, type TournamentState } from '../convex/lib/tournament/model';
 import { maximumMatching } from '../convex/lib/tournament/matching';
 import { pairKey, swissRound } from '../convex/lib/tournament/pairing';
 import { phaseOf } from '../convex/lib/tournament/phase';
 import { finalPlacings } from '../convex/lib/tournament/placings';
 import { tournamentTables } from '../convex/lib/tournament/tables';
-import { drawn, names, playAll, rulesOf, seeded } from './support/tournamentSim';
+import { drawn, names, ordered, playAll, rulesOf, seeded, win } from './support/tournamentSim';
 
 const find = (state: TournamentState, stage: string, round: number, slot: number, thirdPlace = false) =>
   state.matches.find((m) => m.stage === stage && m.round === round && m.slot === slot && Boolean(m.thirdPlace) === thirdPlace) as MatchState;
-/** The given team wins its match; every other one is won by side A. */
-const win = (state: TournamentState, m: MatchState, winner = m.teamA, low = 5) => {
-  const high = m.stage === 'league' || m.stage === 'group' ? state.rules.scoring.targetScore : state.rules.scoring.targetScoreKnockout;
-  return recordResult(state, m._id, winner === m.teamA ? { scoreA: high ?? 3, scoreB: low } : { scoreA: low, scoreB: high ?? 3 });
-};
-const ordered = (preset: string, n: number, extra = {}) => drawn(rulesOf(preset, extra), n, seeded(1), { random: false });
 
 describe('pools with a decider', () => {
   it('fills the next matches from the results: winners, losers, then the decider', () => {
@@ -254,65 +247,5 @@ describe('clubs kept apart', () => {
     const crowded = drawn(rulesOf('petanca'), 6, seeded(3), { avoidSameClub: true }, ['Sul', 'Sul', 'Sul', 'Sul']);
     const sul = new Set(['A', 'B', 'C', 'D']);
     expect(crowded.matches.filter((m) => m.round === 1 && sul.has(m.teamA ?? '') && sul.has(m.teamB ?? ''))).toHaveLength(1);
-  });
-});
-
-describe('courts as they become free', () => {
-  const start = () => ordered('petanca', 8, { tables: 3 });
-
-  it('fills the free courts, never with a team that is playing', () => {
-    const state = start();
-    expect(state.matches.every((m) => m.table === undefined)).toBe(true);
-    expect(callAll(state, 1000)).toBe(3);
-    expect(freeCourts(state.matches, 3)).toEqual([]);
-    const busy = new Set(state.matches.filter((m) => m.startedAt).flatMap((m) => [m.teamA, m.teamB]));
-    expect(readyMatches(state.matches).some((m) => busy.has(m.teamA) || busy.has(m.teamB))).toBe(false);
-    expect(callAll(state, 2000)).toBe(0);
-    const playing = state.matches.filter((m) => m.startedAt);
-    win(state, playing[1]);
-    expect(freeCourts(state.matches, 3)).toEqual([playing[1].table]);
-    // The match left over from round 1 comes before any of round 2
-    expect(suggestCalls(state.matches, 3)).toEqual([{ matchId: state.matches.find((m) => m.round === 1 && isPending(m) && !m.startedAt)?._id, table: playing[1].table }]);
-  });
-
-  it('tells each team to get ready for one match only', () => {
-    const state = start();
-    const next = nextUp(state.matches, 20);
-    const teams = next.flatMap((m) => [m.teamA, m.teamB]);
-    expect(new Set(teams).size).toBe(teams.length);
-    expect(nextUp(state.matches, 20, new Set([next[0]._id])).map((m) => m._id)).not.toContain(next[0]._id);
-    expect(nextUp(state.matches, 1)).toHaveLength(1);
-  });
-
-  it('refuses a busy team, a busy court and a court that does not exist', () => {
-    const state = start();
-    const [first, second] = state.matches.filter((m) => m.round === 1);
-    callMatch(state, first._id, 1, 2);
-    const again = state.matches.find((m) => m.round === 2 && (m.teamA === first.teamA || m.teamB === first.teamA)) as MatchState;
-    expect(() => callMatch(state, again._id, 1)).toThrow(/ainda está a jogar/);
-    expect(() => callMatch(state, second._id, 1, 2)).toThrow(/ocupado/);
-    expect(() => callMatch(state, second._id, 1, 4)).toThrow(/Só há 3 disponíveis/);
-    releaseMatch(state, first._id);
-    expect(first).toMatchObject({ startedAt: undefined, table: undefined });
-    expect(callMatch(state, second._id, 1, 2)).toBe(2);
-  });
-
-  it('plays a whole day on two courts without ever using a team twice', () => {
-    for (const preset of ['petanca', 'petanca-suico', 'petanca-grupos', 'petanca-eliminatoria']) {
-      const random = seeded(77);
-      const state = drawn(rulesOf(preset, { tables: 2 }), 13, random);
-      playAll(state, random, { onStep: (s) => {
-        callAll(s, 1);
-        const teams = s.matches.filter((m) => m.startedAt !== undefined && m.status === 'scheduled').flatMap((m) => [m.teamA, m.teamB]);
-        expect(new Set(teams).size).toBe(teams.length);
-        expect(teams.length).toBeLessThanOrEqual(4);
-      } });
-    }
-  });
-
-  it('counts down with a limit and up without one', () => {
-    expect(clockOf(0, 60_000, 45)).toEqual({ ms: 44 * 60_000, over: false, limited: true });
-    expect(clockOf(0, 46 * 60_000, 45)).toEqual({ ms: 60_000, over: true, limited: true });
-    expect(clockOf(0, 5000, undefined)).toEqual({ ms: 5000, over: false, limited: false });
   });
 });

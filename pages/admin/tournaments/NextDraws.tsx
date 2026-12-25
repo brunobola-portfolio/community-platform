@@ -59,7 +59,7 @@ export const NextDraws: React.FC<NextDrawsProps> = ({ tournament, teams, matches
         return run(() => startKnockout(args), r => {
             const also = r.consolation ? ` As outras ${r.consolation} vão à consolação.` : '';
             return r.ties.length
-                ? `Fase final gerada com ${r.count} equipas.${also} Atenção, empate absoluto (decidido por ordem alfabética): ${r.ties.join('; ')}. Se preferir um jogo de desempate, refaça o sorteio depois de o lançar.`
+                ? `Fase final gerada com ${r.count} equipas.${also} Atenção, empate absoluto (decidido por ordem alfabética): ${r.ties.join('; ')}. Se decidirem de outra forma, use «Anular o último sorteio» em Jogos e resultados antes de lançar resultados.`
                 : `Fase final gerada com ${r.count} equipas.${also}`;
         });
     };
@@ -92,7 +92,7 @@ export const NextDraws: React.FC<NextDrawsProps> = ({ tournament, teams, matches
                     icon={<Undo2 size={20} />}
                     eyebrow={undoable}
                     title="Anular este sorteio?"
-                    description="Os jogos desta ronda são apagados. Ainda nenhum tem resultado, e as rondas anteriores ficam como estão."
+                    description="Os jogos deste sorteio são apagados. Ainda nenhum tem resultado, e os anteriores ficam como estão."
                     confirmLabel="Anular sorteio"
                     tone="warning"
                     busy={busy}

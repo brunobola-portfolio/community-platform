@@ -153,6 +153,7 @@ export const TOURNAMENT_TUTORIALS: HelpTutorial[] = [
             { text: 'Num torneio com grupos ou jornadas, acabe todos os jogos dessa fase.' },
             { text: 'Em **Classificação**, confira os apurados (a verde) e carregue em **Gerar fase final**.', why: 'Os primeiros de cada grupo defrontam segundos de outros grupos, nunca o próprio grupo.' },
             { text: 'Lance as eliminatórias em **Jogos e resultados**. O vencedor passa sozinho para o **Quadro**.' },
+            { text: 'Falta corrigir um jogo dos grupos? Carregue primeiro em **Anular o último sorteio**.', why: 'Só é possível enquanto a fase final não tiver resultados. Depois da correção, gere-a de novo.' },
             { text: 'Se cada ronda for sorteada, o botão **Sortear** aparece quando a anterior acaba.', why: 'A final não se sorteia: aparece sozinha, com o jogo do 3.º lugar se estiver previsto.' },
             { text: 'Há consolação? Joga-se ao mesmo tempo e tem o seu próprio vencedor.', why: 'É um segundo quadro para quem ficou pelo caminho. Não mexe nos lugares do torneio.' },
             { text: 'Com todos os jogos lançados, carregue em **Terminar torneio** e confirme.', why: 'A página pública e o televisor passam a mostrar o pódio e o resultado final.' },

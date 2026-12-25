@@ -70,7 +70,7 @@ export const PETANCA_TUTORIALS: HelpTutorial[] = [
             { text: 'O jogo acabou: carregue em **Ganhou** ao lado da equipa vencedora.' },
             { text: 'Toque nos pontos de quem perdeu. O resultado fica guardado e a pista livre.', tip: 'Acabou por tempo? Escolha primeiro os pontos de quem ganhou.' },
             { text: 'Enganou-se? Carregue em **Corrigir** no jogo e lance de novo.', why: 'Se mudar quem passa e a ronda seguinte já estiver sorteada, esse sorteio é anulado e repete-se.' },
-            { text: 'Sorteou cedo de mais? Carregue em **Anular o último sorteio** antes de lançar resultados.' },
+            { text: 'Sorteou cedo de mais? Carregue em **Anular o último sorteio** antes de lançar resultados.', why: 'Também serve para a fase final: anula-se, corrige-se o jogo das jornadas e gera-se de novo.' },
         ],
     },
 ];

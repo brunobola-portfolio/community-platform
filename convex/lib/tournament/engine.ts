@@ -90,7 +90,7 @@ export function settleWalkover(state: TournamentState, match: MatchState) {
 /** The results a final stage was built from stay put once it exists. */
 export function assertGroupsOpen(state: TournamentState) {
     if (stageOf(state, 'knockout').length) {
-        throw new RuleError('A fase final já foi gerada a partir destes resultados. Para os mudar, refaça o sorteio.');
+        throw new RuleError('A fase final já foi gerada a partir destes resultados. Para os mudar, use «Anular o último sorteio» (só enquanto a fase final não tiver resultados).');
     }
 }
 

@@ -84,3 +84,12 @@ export function playAll(state: TournamentState, random: () => number, { leave = 
   }
   throw new Error('never ended');
 }
+
+/** The given team wins its match; every other one is won by side A. */
+export const win = (state: TournamentState, m: MatchState, winner = m.teamA, low = 5) => {
+  const high = m.stage === 'league' || m.stage === 'group' ? state.rules.scoring.targetScore : state.rules.scoring.targetScoreKnockout;
+  return recordResult(state, m._id, winner === m.teamA ? { scoreA: high ?? 3, scoreB: low } : { scoreA: low, scoreB: high ?? 3 });
+};
+
+/** Drawn in the order of the list, so a test knows who meets whom. */
+export const ordered = (preset: string, n: number, extra = {}) => drawn(rulesOf(preset, extra), n, seeded(1), { random: false });
