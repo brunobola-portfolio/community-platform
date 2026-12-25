@@ -65,6 +65,14 @@ prints the round sheets, types the results, and the venue TV and every phone fol
 podium. Every frame is the real platform running the fictitious demo association; the music is
 synthesized from scratch. Regenerate it with the scripts in [`media/src`](media/src/README.md).
 
+### The life of a petanca club
+
+[![Community Platform: a petanca club, from training to the podium](media/petanca-poster.png)](media/community-platform-petanca.mp4)
+
+[Download the second film](media/community-platform-petanca.mp4) (78 seconds, in Portuguese): the club
+page, access for the person who runs it, a petanca tournament, posters for social networks, results
+in two taps, the venue TV, the prize draw and the season ranking.
+
 ## Screenshots
 
 Every screen below is the demo association that ships with the repository (`npx convex run

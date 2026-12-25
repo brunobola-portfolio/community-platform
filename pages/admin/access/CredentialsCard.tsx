@@ -41,7 +41,7 @@ const Row: React.FC<{ label: string; copyLabel: string; value: string; mono?: bo
     <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/30 px-4 py-3">
         <div className="min-w-0">
             <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{label}</p>
-            <p className={cn('text-white', mono ? 'whitespace-nowrap font-mono text-lg tracking-wide' : 'truncate text-sm')}>{value}</p>
+            <p className={cn('text-white', mono ? 'whitespace-nowrap font-mono text-lg tracking-wide' : 'break-all text-sm')}>{value}</p>
         </div>
         <CopyButton value={value} label={copyLabel}>Copiar</CopyButton>
     </div>

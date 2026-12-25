@@ -209,7 +209,11 @@ export function EntityList<T>({
                         />
                       )}
                       <div className="min-w-0 flex-1">
-                        <h2 className="truncate text-sm font-medium text-white">{getTitle(item)}</h2>
+                        <h2 className="text-sm font-medium text-white">
+                          <button type="button" onClick={() => onEdit(item)} className="block w-full truncate rounded-md text-left hover:text-brand-300 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500">
+                            {getTitle(item)}
+                          </button>
+                        </h2>
                         {subtitle && <p className="mt-0.5 truncate text-xs text-slate-400">{subtitle}</p>}
                         {status && <div className="mt-1.5">{status}</div>}
                       </div>

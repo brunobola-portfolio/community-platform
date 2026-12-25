@@ -79,15 +79,14 @@ npm run manual       # Manuais A4 com a marca de uma instância (docs/MANUALS.md
 - **Ações públicas de IA têm dois orçamentos**: bucket por utilizador ou por `sessionId` do
   browser mais um teto global anónimo (`ai:*:anonymous` em `convex/lib/rateLimit.ts`); o
   cliente nunca escolhe o modelo e `enableChatbot` é verificado no servidor, não só na UI. Dados de
-  pagamento das quotas saem de
-  `settings.getPaymentDetails` (requer sessão), nunca de `getPublic`.
+  pagamento das quotas saem de `settings.getPaymentDetails` (requer sessão), nunca de `getPublic`.
 - **Chaves de provedor são write-only**: aceites em `settings.update`, removidas de
   `getPublic`/`getAdmin` (substituídas por flags `has*ApiKey`). Nunca devolver segredos
   em queries. `GEMINI_API_KEY` vive só no deployment Convex, nunca em `.env`/bundle.
 - **O chat é uma só chamada com consultas** (`convex/lib/aiChat/`): `run.ts` junta o prompt, o pedido
   em contínuo (`request.ts`, `sse.ts`) e até 3 voltas de ferramentas (`tools.ts` declara-as, `data.ts`
   lê a BD, sempre só o que é público; conteúdo de sócio decide-se pela sessão). Rota HTTP
-  `POST /assistant/chat` (`route.ts`): só responde à origem `SITE_URL` (ou `localhost` quando `SITE_URL`
+  `POST /assistant/chat` (`route.ts`): só responde à origem `SITE_URL`, com ou sem `www` (ou `localhost` quando `SITE_URL`
   é local), e a CSP precisa de `https://*.convex.site`. O histórico que vem do browser é entrada não
   confiável. Não há classificador: pré-filtro regex de injection + regras no prompt. Dado novo para o
   assistente = ferramenta ou campo em `data.ts` + `shape.ts`, com teste.
@@ -151,10 +150,11 @@ npm run manual       # Manuais A4 com a marca de uma instância (docs/MANUALS.md
 - **Manuais impressos são dados**: `content/manuals/` junta guias de `content/help/` por id com
   capítulos próprios; `npm run manual -- <id> --brand <json> --shots <pasta>` gera HTML A4 com a
   marca da instância (`brand/manual.json` no repositório da instância). Ver `docs/MANUALS.md`.
-- **O filme do produto é código**: `media/src` captura a instância demo com Playwright (`stages.mjs`,
+- **Os filmes do produto são código**: `media/src` captura a instância demo com Playwright (`stages.mjs`,
   uma etapa por momento), compõe em HTML (`film.html`, `timeline.mjs`) e sintetiza a música
-  (`audio.mjs`); sai `media/community-platform-film.mp4` e `media/poster.png`; `square.mjs` corta dele o clipe quadrado para as redes. Só com a associação
-  fictícia e um deployment dev: a primeira etapa apaga o evento do filme. Ver `media/src/README.md`.
+  (`audio.mjs`). O filme dos torneios vive na raiz, o do clube de petanca em `petanca/`, com o desenho
+  comum em `shared/` e a lista em `films.mjs`; `square.mjs` corta o clipe quadrado para as redes. Só com
+  a associação fictícia e um deployment dev: a primeira etapa apaga o evento do filme. Ver `media/src/README.md`.
 - **Datas de eventos** guardam-se sem fuso (hora da sede). No servidor lêem-se com
   `parseEventDate` (`convex/lib/time.ts`, `Europe/Lisbon`); no cliente, "próximo/realizado"
   vem só de `utils/eventTime.ts`. Nunca `new Date(event.date)` para decidir prazos no servidor.

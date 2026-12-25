@@ -61,6 +61,8 @@ on the board opens only what they need; and an assistant that answers in seconds
 - Copying an event keeps its image, and changing one copy no longer deletes the other's file
 - Dialogs in the backoffice stay dark when the public site is in light mode
 - Lists of tournaments show the most recent first and no longer leave out the newest after 200
+- The bracket fits on the venue TV without scrolling, also at 720p, and fills a 1080p screen
+- In backoffice lists on a phone, tapping the title opens the item
 - Pages outside the menu no longer highlight «Início», and «Explorar» no longer covers the buttons on
   small laptop screens
 

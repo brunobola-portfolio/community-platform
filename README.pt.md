@@ -66,6 +66,14 @@ classificação até ao pódio. Cada imagem é a plataforma verdadeira com a ass
 demonstração; a música é sintetizada de raiz. Gera-se de novo com os scripts em
 [`media/src`](media/src/README.md).
 
+### A vida de um clube de petanca
+
+[![Community Platform: um clube de petanca, dos treinos ao pódio](media/petanca-poster.png)](media/community-platform-petanca.mp4)
+
+[Descarregar o segundo filme](media/community-platform-petanca.mp4) (78 segundos): a página do clube,
+o acesso de quem o gere, um torneio de petanca, cartazes para as redes, resultados em dois toques, o
+televisor, o sorteio de prémios e o ranking da época.
+
 ## Screenshots
 
 Todos os ecrãs abaixo são da associação de demonstração que vem no repositório (`npx convex
