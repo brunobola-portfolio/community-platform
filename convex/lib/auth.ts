@@ -25,7 +25,7 @@ export async function requireAuth(
 ): Promise<{ userId: string; user: Doc<"users"> }> {
   const userId = await getAuthUserId(ctx);
   if (!userId) {
-    throw new ConvexError("Autenticação necessária. Faz login para continuar.");
+    throw new ConvexError("Autenticação necessária. Inicie sessão para continuar.");
   }
   const user = await ctx.db.get(userId);
   if (!user) {

@@ -30,7 +30,10 @@ provider keys. When deploying an instance:
   never in `.env` files committed to git, and never in the frontend bundle
 - Provider keys stored via the admin panel are write-only: they are never returned by
   `settings.getPublic` / `settings.getAdmin`
-- All admin mutations are guarded by `requireAdmin(ctx)`; report any code path that isn't
+- Every backoffice mutation starts with `requireArea(ctx, area)` or `requireAdmin(ctx)`; the profiles
+  and what each may do live in `convex/lib/permissions.ts`. Report any code path that isn't guarded
+- A stored AI key is only sent to the address it was saved for, and an own server must use `https`
+  (`http` only on `localhost`)
 - Public mutations are rate-limited (token bucket); the chat has injection guardrails, but
   guardrails are a mitigation, not a boundary — the RAG context only contains published data
 - The Content-Security-Policy is generated at build time by `vite.config.ts` (the theme
@@ -67,8 +70,13 @@ Documented so deployers can decide whether they matter for their association:
   any account it did not create itself (the first-run `/setup` aside), so nobody can register
   someone else's address to read their dues record. Passwords are reset by an administrator,
   never sent by email.
-- **No sign-in throttling at the auth HTTP routes.** Convex Auth does not expose a hook for
-  it; the password policy (10+ chars, mixed case, digit) is the current control.
+- **Sign-in attempts are limited per account, not per visitor.** Convex Auth slows an account down
+  after ten failed attempts in an hour. There is no limit by IP address; the password policy (10+
+  chars, mixed case, digit) is the other control.
+- **A temporary password is shown once to the administrator who created it** and opens only the
+  screen that replaces it. The invitation message never carries it.
+- **Prize draws keep buyers' names and phone numbers** in the database until the raffle is deleted.
+  Only Administrador, Direção, Eventos and Tesouraria see them; the public page shows numbers only.
 - **Documents are visible to every signed-in account**, not only to dues-paying members;
   `documents.list` refuses anonymous callers but has no per-document visibility flag.
 - **Email provider keys live in the database unless the deployment provides them.** They are
@@ -77,11 +85,13 @@ Documented so deployers can decide whether they matter for their association:
   them. Deployers who prefer otherwise set `RESEND_API_KEY`, `BREVO_API_KEY`,
   `POSTMARK_SERVER_TOKEN`, `MS_GRAPH_CLIENT_SECRET` or `SMTP_PASSWORD` on the deployment and
   leave the field empty. The delivery log keeps each email's content for 90 days.
-- **A chat turn is refused when the guardrail classifier cannot run.** Since 2.8.0 the
-  classifier fails closed: it retries, then falls back to Gemini when a key is configured,
-  and if no verdict can be produced the assistant answers `ERR_UNAVAILABLE` rather than
-  forwarding an unchecked message to the model. A deployment whose only provider is an
-  unreachable custom endpoint therefore has no assistant until the endpoint recovers.
+- **Off-topic questions are refused by the assistant's own model, not by a separate check.** Until
+  2.25 every question went through a classifier first. Since 2.26 a pattern filter stops known
+  attempts to change the rules, and the model that answers is told what it may talk about. It is
+  faster and cheaper, and a determined visitor may still get an answer that is off topic. What
+  bounds the damage is on the server: the assistant can only read published data, member-only
+  answers are decided by the session and not by the question, links are limited to the site, the
+  conversation sent by the browser is treated as untrusted, and visitors share a global budget.
 - **Images replaced before 2.13.5 may still be in storage.** Uploads are reference-counted
   since then and unused ones are swept after 48 h; files swapped earlier were never linked to a
   record and can only be removed from the Convex dashboard.

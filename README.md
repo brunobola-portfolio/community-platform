@@ -127,6 +127,8 @@ in production for a real community first.
 | **About** | AI geo-assistant, interactive map, values pillars, contact form |
 | **Team** | Governing bodies by tabs, photos, hierarchy |
 | **Events** | A page per event with its full poster; registration **without an account**, per person or **per team**, with places, price, deadline and the event's own questions; confirmation **by email**; WhatsApp/Facebook sharing with the poster in the preview; calendar export (Google + ICS); a **live tournament page** (table, rounds, bracket, podium) with a big-screen mode for the venue TV and a **QR code** on the TV and on the printed sheets that opens it on any phone |
+| **Clubs** | A page per club or section (petanca, theatre, futsal…): training hours, venue, contacts, rules, its events and tournaments, and an optional **season ranking** of players |
+| **Prize draws** | Prizes, numbers left and the result of each draw; buyers' names never leave the backoffice |
 | **Blog** | Featured article, category filters with counts, search |
 | **Post** | Immersive reading, "Listen to article" TTS, tags, author bio, recommendations |
 | **Gallery** | Albums with lightbox, arrow/keyboard navigation |
@@ -135,13 +137,18 @@ in production for a real community first.
 
 ### AI assistant
 
-- **RAG**: injects live portal data (events, team, news, settings) into the model context
-- Input classification guardrails: `ASSOCIACAO / LOCAL / GERAL / FORA_DE_TEMA / INJECTION` + regex pre-filter
-- Multi-turn history (last 6 messages), clickable navigation links in answers, quick-reply chips
-- Portuguese TTS (Gemini TTS); guardrails, persona and models configurable by the admin
+- **Answers appear as they are written**, usually within a second, with stop, retry and follow-up suggestions
+- **Looks things up**: the model asks the server for the agenda, one event, a tournament's results,
+  clubs, news or the help guides, so an answer uses what is published now, not a fixed summary
+- **Three choices instead of a list of models**: Rápido, Equilibrado and Qualidade, each with its
+  cost per thousand questions and a **Testar** button that works before saving. The options were
+  picked by measuring models with `scripts/ai-bench.mjs`
+- Stays on the association's subjects: a filter stops attempts to change its rules, and the
+  model refuses the rest; links in answers only lead to pages of the site
+- Portuguese TTS (Gemini TTS); subjects, extra instructions and models set by the board
 - **Identity is dynamic**: the assistant introduces itself with the site name from settings
 
-### Admin panel — 20 management tabs, named the way a board speaks
+### Admin panel — 22 management tabs, named the way a board speaks
 
 Every list has search (`/`), filter chips with live counts, sort and a result counter.
 
@@ -149,17 +156,28 @@ Início (what needs attention) · Página inicial · Eventos (visual editor, pos
 browser, registrations per person or team, deadline, tournaments) · **Inscrições** (confirm all
 pending at once, add phone-ins, open or close registrations, a list for the door to print, Excel
 export with the teams and the event's own questions, copy every email, correct a registration) ·
+**Clubes** (page, calendar, contacts, season ranking) ·
 **Torneios** (Sueca, futsal, chinquilho, petanca, snooker, matraquilhos or any game: league,
-groups and knockout, or straight knockout; teams from confirmed registrations in one click,
-payments, a fair draw with tables and byes, results typed table by table — Sueca fills the other
-side up to 600 — postponements, withdrawals, tie-breaks, round sheets to print and a live table)
-· Notícias · Membros ·
+groups and knockout, straight knockout; for petanca also rounds with a final stage, pools with a
+decider, Swiss and consolation; teams from confirmed registrations in one click, payments, a fair
+draw, calling matches to courts with a clock, results in two taps, postponements, withdrawals,
+tie-breaks in the order the board wants, round sheets, certificates and a live table) ·
+**Sorteios** (numbers sold on the phone, who owes what, accounts per seller, printed tickets, the
+draw shown on the TV) · Notícias · Membros ·
 Parceiros · Galeria (drag-and-drop multi-upload, captions, ordering, cover pick, bulk delete) ·
 História · Mensagens recebidas (reply by email) · Sócios & Quotas · Documentos · Avisos aos
-sócios · Categorias · Níveis de Parceria · Acessos (accounts and roles, temporary passwords) ·
+sócios · Categorias · Níveis de Parceria · Acessos (access by profile, optionally limited to some clubs; invitation by WhatsApp; activity log) ·
 **Email** (service, sender, what is sent, live test, delivery log) · Assistente virtual
-(provider, models, guardrails, costs, a live test chat) · Definições (identity, brand, home
+(one key, three options, costs, a live test chat) · Definições (identity, brand, home
 photo, contacts, dues, About page, social links)
+
+**Give the right access in a minute.** Administrador, Direção, Eventos e torneios, Comunicação and
+Tesouraria each open only their own tabs; whoever runs the petanca club can be limited to that
+club. The temporary password must be changed before the backoffice opens.
+
+**Divulgar**: from any event or tournament, an A4 poster, images sized for Instagram, Facebook and
+WhatsApp and ready-to-paste texts, in the association's colours and with a QR code. Nothing is
+published on its own: the board downloads, copies or shares.
 
 Built for volunteers: a privacy notice at `/privacidade` written from the settings, guest data
 deleted 90 days after the event, and WCAG AA contrast in both themes, checked with axe.
@@ -198,10 +216,10 @@ are typed data in `content/help/` and name the association from the settings.
 
 The same guides feed **printable manuals** (`npm run manual`): A4 documents with cover,
 contents, chapters, checklists and a pocket card, rendered with each instance's brand (logo,
-colours, fonts) and the screenshots of that instance. Two come with the platform: the
+colours, fonts) and the screenshots of that instance. Three come with the platform: the
 **tournament manual** for the board, from the event to the podium, including what the venue TV
-and the phones show at each moment, and the **player's guide**, short enough to send to a
-WhatsApp group — see [docs/MANUALS.md](docs/MANUALS.md).
+and the phones show at each moment; the **petanca club manual**, from giving access to the season
+ranking and the prize draw; and the **player's guide**, short enough to send to a WhatsApp group — see [docs/MANUALS.md](docs/MANUALS.md).
 
 ### Media Studio
 
@@ -216,7 +234,7 @@ uploads go to Convex storage, never base64.
 | Build | Vite (Rolldown) | 8.3 |
 | Styling | Tailwind CSS (CSS-first, `@tailwindcss/vite`) + clsx + tailwind-merge | 4.3 |
 | Backend | Convex (serverless, realtime) | 1.47 |
-| Auth | @convex-dev/auth (password) | 0.0.95 |
+| Auth | @convex-dev/auth (password) | 0.0.101 |
 | AI | Google Gemini (@google/genai), multi-provider layer | 1.52 |
 | Sanitization | DOMPurify (client) + server-side | 3.4 |
 
@@ -230,17 +248,17 @@ Browser (React 19 + Vite)
     │
     └── Convex Backend (cloud)
          ├── Queries (public)          ← list, getById, getPublic
-         ├── Mutations (auth guards)   ← requireAdmin / requireAuth
+         ├── Mutations (auth guards)   ← requireArea / requireAdmin / requireAuth
          ├── Actions (server-side AI)  ← GEMINI_API_KEY never leaves the server
-         │    ├── chat (RAG + guardrails + classification)
          │    ├── tts · geoQuery · generateImage · enhanceText
+         ├── HTTP route                ← /assistant/chat: streamed answers with lookups
          └── Crons                     ← cleanupRateLimits (hourly), cleanupOldLogs (daily)
 ```
 
 ### Security patterns
 
-- **Auth guards**: `requireAdmin(ctx)` first line of every admin mutation, `requireAuth(ctx)` for user mutations
-- **Soft auth**: `isAdmin(ctx)` in queries that return `[]` for non-admins (no throw)
+- **Auth guards**: `requireArea(ctx, area)` first line of every backoffice mutation (`requireAdmin(ctx)` for keys, access and settings), `requireAuth(ctx)` for user mutations; the table of profiles is one tested file, `convex/lib/permissions.ts`
+- **Soft auth**: `getAccess(ctx, area)` in queries that return `[]` for people without that area (no throw)
 - **Rate limiting**: token bucket per action and per user
 - **Sanitization**: server-side + DOMPurify client-side; restrictive CSP generated at build
   time (`vite.config.ts`), injected into the built HTML and mirrored as a response header in
@@ -368,25 +386,25 @@ lowercase letter and a digit) and you land in `/admin`.
 
 ### Multi-provider
 
-Chat, guardrail classification and text enhancement can run on any OpenAI-compatible
-provider, configured in **Admin > AI & Chatbot** (keys are write-only — stored server-side,
+Chat and text enhancement can run on any OpenAI-compatible
+provider, configured in **Admin > Assistente virtual** (keys are write-only — stored server-side,
 never returned to the browser):
 
 | Provider | Configuration | Notes |
 |----------|--------------|-------|
 | `gemini` (default) | `GEMINI_API_KEY` | The only one with grounding (search/maps) |
-| `openrouter` | Key + model (e.g. `openai/gpt-4o-mini`) | Hundreds of models |
-| `custom` | Base URL + model (e.g. `http://localhost:11434/v1` + `llama3.1`) | Ollama, LM Studio, vLLM |
+| `openrouter` (recommended) | One key + Rápido, Equilibrado or Qualidade | If a model fails, another one answers |
+| `custom` | Base URL + model (e.g. `https://ai.example.org/v1` + `llama3.1`) | Ollama, LM Studio, vLLM; `https` required, `http` only on `localhost` |
 
 **TTS, image generation and geo queries always use Gemini**, regardless of the chat provider.
 
-The admin tab includes a **"Testar ligação"** button (round-trip test against the configured
-provider, reporting model and latency) and a **live model catalog** for OpenRouter and custom
-endpoints, so an operator validates the provider before saving — no CLI needed.
+The **Testar** button asks a real question with what is on screen, before saving. A stored key is
+only ever sent to the address it was saved for. **Avançado** keeps the live model catalogue for
+anyone who wants a specific model.
 
 ### Default models
 
-All configurable per-instance in Admin > AI & Chatbot; defaults live in
+All configurable per-instance in Admin > Assistente virtual; defaults live in
 [convex/lib/aiDefaults.ts](convex/lib/aiDefaults.ts):
 
 | Function | Default model | Fallback |
@@ -458,7 +476,7 @@ Full reference in [docs/DESIGN-SYSTEM.md](docs/DESIGN-SYSTEM.md).
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Highlights: function components only, strict
-TypeScript (no `any`), Tailwind exclusively, `requireAdmin(ctx)` first line of admin
+TypeScript (no `any`), Tailwind exclusively, `requireArea(ctx, area)` first line of backoffice
 mutations, files < 300 lines.
 
 Security reports: see [SECURITY.md](SECURITY.md). Release history: [CHANGELOG.md](CHANGELOG.md). Planned work: [ROADMAP.md](ROADMAP.md).

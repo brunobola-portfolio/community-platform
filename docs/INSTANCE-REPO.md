@@ -56,7 +56,7 @@ environment.
 ### 1.3 Database (admin panel)
 
 Deploy once (below), open `/setup` to create the admin, then fill **Admin → Definições**
-(identity & texts, contacts, logo URL, payments) and **Admin → IA & Chatbot** (provider,
+(identity & texts, contacts, logo URL, payments) and **Admin → Assistente virtual** (provider,
 models, test connection). Add content: events, news, team, founders (group "founder"),
 partners, gallery. The database is the source of truth; env values only cover the first
 render and build-time meta tags.
@@ -84,7 +84,7 @@ backs up the site folder, installs, smoke-tests the public URL and rolls back on
 | Content (events, news, settings) | Nothing — the admin panel publishes in realtime |
 | New platform version | Set `platform.lock` to the new tag, push. Backend goes first automatically with the secret; otherwise run `npx convex deploy --yes` from a platform checkout before pushing |
 | Brand or build-time texts | Edit `brand/` or `env/`, push |
-| Retired AI model | Admin → IA & Chatbot → pick the new one (the chat self-heals meanwhile) |
+| Retired AI model | Admin → Assistente virtual → pick the new one (the chat self-heals meanwhile) |
 
 Order rule: **backend before frontend** whenever the release touched `convex/`.
 

@@ -78,21 +78,38 @@ npm run manual       # Manuais A4 com a marca de uma instância (docs/MANUALS.md
   campos — ao precisar de um campo novo numa action, adicioná-lo lá, não usar `getAdmin`).
 - **Ações públicas de IA têm dois orçamentos**: bucket por utilizador ou por `sessionId` do
   browser mais um teto global anónimo (`ai:*:anonymous` em `convex/lib/rateLimit.ts`); o
-  cliente nunca escolhe o modelo (o argumento `model` foi removido) e `enableChatbot` é
-  verificado no servidor, não só na UI. Dados de pagamento das quotas saem de
+  cliente nunca escolhe o modelo e `enableChatbot` é verificado no servidor, não só na UI. Dados de
+  pagamento das quotas saem de
   `settings.getPaymentDetails` (requer sessão), nunca de `getPublic`.
 - **Chaves de provedor são write-only**: aceites em `settings.update`, removidas de
   `getPublic`/`getAdmin` (substituídas por flags `has*ApiKey`). Nunca devolver segredos
   em queries. `GEMINI_API_KEY` vive só no deployment Convex, nunca em `.env`/bundle.
-- **Guardrails do chat**: pré-filtro regex de injection + classificação
-  (ASSOCIACAO/LOCAL/GERAL/FORA_DE_TEMA/INJECTION) antes do modelo principal. Erros de
-  provider viram tokens estáveis `ERR_*` (ConvexError) que o `AIModal` mapeia para
-  mensagens amigáveis — mensagens de erro cruas nunca chegam ao cliente.
-- **Multi-provedor** em `convex/lib/aiProvider.ts`: chat/classificação/enhanceText correm em
-  gemini | openrouter | custom (OpenAI-compatível, ex: Ollama). TTS, imagem e geo são
-  SEMPRE Gemini, independentemente do provedor de chat.
-- **RAG**: `convex/lib/aiContext.ts` injeta dados reais do portal (eventos, equipa,
-  notícias, settings) no system prompt. Histórico multi-turno: últimas 6 mensagens.
+- **O chat é uma só chamada com consultas** (`convex/lib/aiChat/`): `run.ts` junta o prompt, o pedido
+  em contínuo (`request.ts`, `sse.ts`) e até 3 voltas de ferramentas (`tools.ts` declara-as, `data.ts`
+  lê a BD, sempre só o que é público; conteúdo de sócio decide-se pela sessão). Rota HTTP
+  `POST /assistant/chat` (`route.ts`): só responde à origem `SITE_URL` (ou `localhost` quando `SITE_URL`
+  é local), e a CSP precisa de `https://*.convex.site`. O histórico que vem do browser é entrada não
+  confiável. Não há classificador: pré-filtro regex de injection + regras no prompt. Dado novo para o
+  assistente = ferramenta ou campo em `data.ts` + `shape.ts`, com teste.
+- **`chatQuality`** (`fast|balanced|quality`) escolhe modelo e esforço em `OPENROUTER_CHAT_TIERS`/
+  `GEMINI_CHAT_TIERS` (`aiDefaults.ts`); mudar uma opção mede-se antes com `node scripts/ai-bench.mjs`
+  (perguntas fictícias em `scripts/ai-bench-data.mjs`). Erros de provider viram tokens estáveis `ERR_*`
+  que o cliente traduz (`components/ai/assistantCopy.ts`): mensagens cruas nunca chegam ao cliente.
+- **Multi-provedor** em `convex/lib/aiProvider.ts`: chat e enhanceText correm em gemini | openrouter |
+  custom (OpenAI-compatível; `https` obrigatório, `http` só em `localhost`). A chave guardada só segue
+  para o endereço para o qual foi gravada. TTS, imagem e geo são SEMPRE Gemini.
+- **Permissões têm uma tabela só** (`convex/lib/permissions.ts`): `role` admin | staff | user; staff tem
+  `profile` e, em `eventos`, `clubIds` opcional. `accessProblem` é a regra única por trás de
+  `requireArea`, `requireAdmin` e do que as actions perguntam antes de agir. Uma pessoa limitada a
+  clubes filtra-se com `inClubScope`: `undefined` é sem limite, lista vazia é nenhum clube.
+  `mustChangePassword` fecha tudo menos o ecrã que troca a palavra-passe.
+- **Clubes**: regras em `convex/lib/clubs/` (`ranking`, `season`, `similarNames`, `input`, `store`). O
+  que o público vê no ranking passa sempre por `selectSeason(…, 'public', …)`.
+- **Sorteios**: só há linha em `raffleTickets` para números vendidos. Regras puras em
+  `convex/lib/raffles/`; o resultado nasce só em `raffleDraws.ts`, no servidor. Qualquer escrita num
+  bilhete vendido passa por `amendTickets`. A página pública nunca recebe nomes nem telefones.
+- **Divulgar** (`components/promo/`): cartaz, imagens e textos nascem no browser a partir do evento;
+  nada é publicado nem enviado para fora.
 - **`DataContext` é só o provider**: tipos em `context/data/types.ts`, wrappers de mutation
   em `context/data/use<Entidade>Actions.ts` (um hook por domínio, devolve `ActionResult`).
   Actions IA: `convex/ai.ts` (chat), `aiMedia.ts` (TTS, imagem), `aiText.ts` (geo,
@@ -115,7 +132,8 @@ npm run manual       # Manuais A4 com a marca de uma instância (docs/MANUALS.md
   O cliente decide botões com `utils/registrationState.ts`, que espelha `closedReason`.
 - **Torneios vivem por cima de um evento** (`tournaments`, `tournamentTeams`, `tournamentMatches`;
   um por evento). Regras, sorteio, quadro e classificação são lógica pura em
-  `convex/lib/tournament/` (`rules`, `schedule`, `bracket`, `standings`), partilhada pelo servidor,
+  `convex/lib/tournament/` (`engine` sobre um `TournamentState`; o servidor aplica as diferenças com
+  `change` em `store.ts`; formatos em `presets`, desempates em `tieBreaks`), partilhada pelo servidor,
   pelo backoffice (`pages/admin/tournaments/`), pela página pública `/events/:slug/torneio`
   (`pages/Tournament.tsx`, modo `?ecra=1`) e pelas impressões (`utils/tournamentPrint.ts`); as
   derivações de vista estão em `utils/tournamentView.ts`. A Sueca da ARCVA ordena pelo total de
@@ -127,6 +145,9 @@ npm run manual       # Manuais A4 com a marca de uma instância (docs/MANUALS.md
   O ecrã do pavilhão e as folhas das jornadas levam um QR da página ao vivo (`utils/qr.ts`, um
   só `<path>` SVG, sem imagens); a etiqueta pública vem de `publicPhase` (só fica «Ao vivo» com o
   primeiro resultado). Anular, desistência, refazer sorteio e terminar pedem `ConfirmAction`.
+  Um isento é `status: "bye"` com vencedor; o texto do passo seguinte vem de `phaseOf`; o pódio de
+  `finalPlacings` (empatados partilham o lugar); empate absoluto na última vaga exige `picks` em
+  `startKnockout`. Mexer no motor = correr as simulações de `tests/support/tournamentSim.ts`.
 - **Manuais impressos são dados**: `content/manuals/` junta guias de `content/help/` por id com
   capítulos próprios; `npm run manual -- <id> --brand <json> --shots <pasta>` gera HTML A4 com a
   marca da instância (`brand/manual.json` no repositório da instância). Ver `docs/MANUALS.md`.
@@ -193,15 +214,17 @@ npm run manual       # Manuais A4 com a marca de uma instância (docs/MANUALS.md
 
 ## Regras Convex (obrigatórias)
 
-- Mutations admin: primeira linha `await requireAdmin(ctx)`. Mutations de user:
-  `await requireAuth(ctx)`. Queries públicas sem guard; queries "soft" usam `isAdmin(ctx)`
-  e devolvem `[]`/`null` para não-admins em vez de throw.
+- Mutations do backoffice: primeira linha `await requireArea(ctx, area)` (ou `requireEventAccess`
+  quando pendem de um evento); `requireAdmin(ctx)` só para chaves, acessos e definições. Mutations de
+  user: `await requireAuth(ctx)`. Queries públicas sem guard; queries "soft" usam
+  `getAccess(ctx, area)` e devolvem `[]`/`null` a quem não tem acesso, em vez de throw.
 - `.withIndex()` em vez de `.filter()`; `v.union(v.literal(...))` para enums.
 - `??` para defaults booleanos, nunca `||`.
 - Inputs validados com `validateMaxLength()`/`validateEmail()` de `convex/lib/validation.ts`;
   rate limiting em mutations públicas via `convex/lib/rateLimit.ts` (token bucket).
 - Cascade delete + storage cleanup via `convex/lib/cascade.ts`
-  (`cleanupStorageOnDelete`/`cleanupStorageOnUpdate`) ao apagar/atualizar entidades pai.
+  (`cleanupStorageOnDelete`/`reconcileImageUpdate`) ao apagar/atualizar entidades pai. Tabela nova com
+  ficheiro entra em `FILE_TABLES` (`lib/fileUse.ts`) e usa `claimUpload`/`retainUrl` no `create`.
 
 ## Standards de código
 

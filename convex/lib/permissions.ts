@@ -87,7 +87,7 @@ export function canUse(subject: AccessSubject | null | undefined, area: Area): b
  * that replaces it (access.changeOwnPassword).
  */
 export function accessProblem(subject: AccessSubject | null | undefined, need: Area | "any" | "admin"): string | null {
-    if (!subject) return "Autenticação necessária. Faz login para continuar.";
+    if (!subject) return "Autenticação necessária. Inicie sessão para continuar.";
     if (need === "admin") {
         if (subject.role !== "admin") return "Acesso negado. Permissões de administrador necessárias.";
     } else if (need === "any" ? areasFor(subject).length === 0 : !canUse(subject, need)) {

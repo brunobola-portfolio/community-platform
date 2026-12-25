@@ -6,6 +6,89 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.26.0] - 2026-12-25
+
+Clubs, petanca tournaments, prize draws and ready-made posters; access by profile, so each person
+on the board opens only what they need; and an assistant that answers in seconds.
+
+### Added
+
+- **Clubes**: a page per club or section (petanca, theatre, futsal…) with training hours, venue,
+  contacts, rules, its events and tournaments. An event can belong to a club. The optional
+  **season ranking** adds up points per player over the club's tournaments; the points are set by
+  the board and the ranking is public only when switched on
+- **Petanca tournaments** in four ways: rounds with a final stage, pools of four with a decider,
+  Swiss, and straight knockout with a consolation bracket. Points, rounds, time limit and the order
+  of the tie-breaks can be changed. The site estimates when the tournament will end
+- **Calling matches to courts**: «Chamar os próximos» fills the free courts, never with a team still
+  playing. The call and the clock show on the venue TV and on phones
+- **Results in two taps** next to the court: who won, then the loser's points
+- **A full tie for the last place** is decided by the board, who pick the teams or draw lots
+- **Certificates and the printed bracket** for any tournament, and the club of each team in the lists
+- **Sorteios**: sell numbers on the phone, see who owes what, accounts per seller, Excel export and
+  printed tickets with a QR code. The draw runs on the server and shows on the venue TV. The public
+  page shows numbers only, never names. Drawing again or changing a winner asks for a reason, kept
+  in the history
+- **Divulgar**: from an event or tournament, an A4 poster, images for Instagram, Facebook and
+  WhatsApp and ready-to-paste texts, in the association's colours and with a QR code. Nothing is
+  published automatically
+- **Access by profile**: Direção, Eventos e torneios, Comunicação and Tesouraria, next to
+  Administrador. Whoever runs a club can be limited to that club. The invitation goes by WhatsApp
+  without the password; the list shows the last sign-in, and a log shows who changed what
+- **Petanca club manual** (`npm run manual -- clube-petanca`), new help guides with pictures and
+  short videos, and a second film (`media/community-platform-petanca.mp4`)
+- `scripts/ai-bench.mjs` measures models with the assistant's own questions: correct answers, time
+  and cost
+
+### Changed
+
+- **The assistant writes the answer as it thinks it**, with stop, retry and suggestions. It looks up
+  the agenda, clubs, tournaments, news and guides instead of reading one long summary, and makes one
+  call per question where there were two or more
+- **Setting it up takes one key and one choice**: Rápido, Equilibrado or Qualidade, each with its
+  cost, and **Testar** before saving. Setup comes first in the tab; costs come after
+- A temporary password must be changed before the backoffice opens, and Início shows each profile
+  what it has to do
+- The podium shows teams that finished level in the same place. Without a match for third place,
+  both semi-finalists are third
+- Reopening a withdrawal («Voltou») also works in a bracket while the next match has not been played
+
+### Fixed
+
+- The public page of a tournament no longer shows the name of a player when names are hidden and the
+  team is named after them
+- Staff in Direção can answer contact messages
+- Copying an event keeps its image, and changing one copy no longer deletes the other's file
+- Dialogs in the backoffice stay dark when the public site is in light mode
+- Lists of tournaments show the most recent first and no longer leave out the newest after 200
+- Pages outside the menu no longer highlight «Início», and «Explorar» no longer covers the buttons on
+  small laptop screens
+
+### Security
+
+- Queries, mutations and server actions share one rule for who may do what, and a file still used
+  by any record is never deleted
+- A stored AI key is sent only to the address it was saved for. An own AI server must use `https`
+  (`http` only on `localhost`)
+- The conversation the browser sends to the assistant is treated as untrusted, and links in answers
+  only lead to pages of the site
+
+### Removed
+
+- The separate check that classified every question before the assistant answered. A pattern filter
+  and the model's own instructions keep it on subject; see [SECURITY.md](SECURITY.md)
+- The "reasoning budget" slider
+
+### Upgrading
+
+- `SITE_URL` on the Convex deployment must be the exact address people use. The assistant refuses
+  other origins
+- Servers that send their own Content-Security-Policy need `https://*.convex.site` in `connect-src`
+  (the `web.config` in the zip already has it)
+- Existing nginx sites need the updated rule in [docs/SHARING.md](docs/SHARING.md) for link previews
+  of club pages
+- An own AI server on a local network address over `http` stops working until it has `https`
+
 ## [2.25.1] - 2026-12-24
 
 Signing in works again on Convex's new function runtime.

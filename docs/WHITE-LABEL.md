@@ -38,7 +38,10 @@ criada em `/setup`:
 - **Admin > Definições > Geral / Contacto** — nome curto, email, **URL do logótipo**
   (ex: `/logo.svg`, servido pelo overlay), telefone, horário, morada, Maps, coordenadas,
   redes sociais, missão e pilares, quotas e pagamentos.
-- **Admin > IA & Chatbot** — fornecedor, modelos, guardrails, tópicos, prompt extra.
+- **Admin > Assistente virtual** — chave, opção (Rápido, Equilibrado ou Qualidade), temas e instruções extra.
+- **Admin > Acessos** — uma conta por pessoa, com o perfil certo (Direção, Eventos e torneios,
+  Comunicação, Tesouraria) e, se fizer sentido, limitada a um clube.
+- **Admin > Clubes** — as secções da associação (ex.: petanca, teatro), com horário, contactos e regulamento.
 - **Admin > História / Membros (grupo `founder`) / Eventos / Notícias / Parceiros /
   Galeria / Homepage** — substituir o conteúdo demo (ou não correr `seed:seed` de todo).
 
