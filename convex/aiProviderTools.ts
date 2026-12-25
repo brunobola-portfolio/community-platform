@@ -2,7 +2,8 @@
  * Admin-only diagnostics for the AI provider settings UI: connection test
  * and model discovery. Form values take precedence over stored settings so
  * the admin can validate before saving; secrets left blank in the form fall
- * back to the stored key (write-only fields never round-trip to the client).
+ * back to the stored key (write-only fields never round-trip to the client),
+ * and only for the address that key was saved with (lib/customEndpoint.ts).
  */
 
 import { GEMINI_CHAT_MODELS } from "./lib/aiDefaults";
@@ -12,6 +13,7 @@ import { api, internal } from "./_generated/api";
 import { createCostMeter } from "./lib/aiCost";
 import { logAiUsage } from "./lib/aiGuards";
 import { AI_FEATURE } from "./lib/aiUsageStats";
+import { customEndpoint } from "./lib/aiProvider";
 import { explainFailure, missingSetup } from "./lib/aiChat/diagnose";
 import { ProviderError, errorText } from "./lib/aiChat/errors";
 import { chatCandidates } from "./lib/aiChat/models";
@@ -33,17 +35,16 @@ interface FormValues {
 /** The stored settings with what is typed in the form on top, so a test needs no saving first. */
 function withForm(stored: AssistantSettings | null, form: FormValues): AssistantSettings {
     const { provider, model, apiKey } = form;
+    // Never the stored key with a typed address: customEndpoint pairs them
+    const endpoint = provider === "custom" ? customEndpoint(stored, { url: form.apiUrl, key: apiKey }) : null;
+    if (endpoint?.error) throw new ConvexError(endpoint.error);
     return {
         ...stored,
         aiProvider: provider,
         chatQuality: form.quality,
         ...(provider === "gemini" && model ? { chatModel: model } : {}),
         ...(provider === "openrouter" ? { openrouterApiKey: apiKey || stored?.openrouterApiKey, openrouterModel: model || stored?.openrouterModel } : {}),
-        ...(provider === "custom" ? {
-            customApiUrl: form.apiUrl || stored?.customApiUrl,
-            customApiKey: apiKey || stored?.customApiKey,
-            customModel: model || stored?.customModel,
-        } : {}),
+        ...(endpoint ? { customApiUrl: endpoint.baseUrl, customApiKey: endpoint.apiKey, customModel: model || stored?.customModel } : {}),
     };
 }
 
@@ -118,9 +119,8 @@ export const listModels = action({
 
         if (args.provider === "custom") {
             const stored = await ctx.runQuery(internal.settings.getForAI);
-            const baseUrl = (args.apiUrl || stored?.customApiUrl || process.env.CUSTOM_AI_URL || "").replace(/\/$/, "");
-            if (!baseUrl) throw new ConvexError("Preencha primeiro o URL do servidor.");
-            const apiKey = args.apiKey || stored?.customApiKey || process.env.CUSTOM_AI_API_KEY;
+            const { baseUrl, apiKey, error } = customEndpoint(stored, { url: args.apiUrl, key: args.apiKey });
+            if (error) throw new ConvexError(error);
             const headers: Record<string, string> = {};
             if (apiKey) headers["Authorization"] = `Bearer ${apiKey}`;
             const data = await fetchJson(`${baseUrl}/models`, headers);

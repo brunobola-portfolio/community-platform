@@ -3,7 +3,9 @@ import { AdminSelect } from '../components/AdminSelect';
 import { Field } from '../components/Field';
 import { ModelPicker } from '../components/ModelPicker';
 import { STD_INPUT_CLASS } from '../constants';
+import { useData } from '../../../context/DataContext';
 import { GEMINI_CHAT_MODELS, GEMINI_TTS_MODELS } from '../../../convex/lib/aiDefaults';
+import { dropsStoredKey } from '../../../convex/lib/customEndpoint';
 import type { AdminAITabProps } from '../types';
 import { chooseProvider, providerOf } from './assistantSetup';
 
@@ -37,17 +39,27 @@ const GeminiModels: React.FC<AdvancedSetupProps> = ({ form, patch }) => (
     </div>
 );
 
-const CustomServer: React.FC<AdvancedSetupProps> = ({ form, patch }) => (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <Field label="URL do servidor" hint="Compatível com a API da OpenAI e acessível pela internet: é o Convex que o contacta.">
-            <input value={form.customApiUrl ?? ''} onChange={e => patch({ customApiUrl: e.target.value })} className={STD_INPUT_CLASS} placeholder="https://ia.exemplo.pt/v1" />
-        </Field>
-        <Field label="Chave (opcional)" hint={form.hasCustomApiKey && !form.customApiKey ? 'Já há uma chave guardada. Deixe vazio para a manter.' : 'Deixe vazio se o servidor não pedir chave.'}>
-            <input type="password" autoComplete="off" value={form.customApiKey ?? ''} onChange={e => patch({ customApiKey: e.target.value })} className={STD_INPUT_CLASS} />
-        </Field>
-        <ModelPicker provider="custom" model={form.customModel ?? ''} onModelChange={customModel => patch({ customModel })} apiUrl={form.customApiUrl} apiKey={form.customApiKey} help="Por exemplo: llama3.1. Sem ferramentas, responde só com os dados essenciais." />
-    </div>
-);
+const CustomServer: React.FC<AdvancedSetupProps> = ({ form, patch }) => {
+    const { settings: saved } = useData();
+    const keyLeft = Boolean(form.hasCustomApiKey && dropsStoredKey(saved, form));
+    const keyHint = form.hasCustomApiKey && !keyLeft && !form.customApiKey ? 'Já há uma chave guardada. Deixe vazio para a manter.' : 'Deixe vazio se o servidor não pedir chave.';
+    return (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <Field label="URL do servidor" hint="Compatível com a API da OpenAI e acessível pela internet, com https://.">
+                <input value={form.customApiUrl ?? ''} onChange={e => patch({ customApiUrl: e.target.value })} className={STD_INPUT_CLASS} placeholder="https://ia.exemplo.pt/v1" />
+            </Field>
+            <Field label="Chave (opcional)" hint={keyHint}>
+                <input type="password" autoComplete="off" value={form.customApiKey ?? ''} onChange={e => patch({ customApiKey: e.target.value })} className={STD_INPUT_CLASS} />
+            </Field>
+            <ModelPicker provider="custom" model={form.customModel ?? ''} onModelChange={customModel => patch({ customModel })} apiUrl={form.customApiUrl} apiKey={form.customApiKey} help="Por exemplo: llama3.1. Sem ferramentas, responde só com os dados essenciais." />
+            {keyLeft && (
+                <p role="status" className="rounded-xl border border-amber-400/30 bg-amber-400/10 p-3 text-xs text-amber-200 md:col-span-3">
+                    Mudou o servidor. A chave guardada pertence ao anterior e não é enviada para este: escreva a chave de novo.
+                </p>
+            )}
+        </div>
+    );
+};
 
 /** Everything most associations never need, closed by default. */
 export const AdvancedSetup: React.FC<AdvancedSetupProps> = ({ form, patch }) => {

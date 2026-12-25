@@ -3,6 +3,7 @@ import { internalMutation, internalQuery } from "./_generated/server";
 import { v } from "convex/values";
 import { sanitizeContentServer } from "./lib/validation";
 import { cleanupStorageOnDelete } from "./lib/cascade";
+import { dropsStoredKey } from "./lib/customEndpoint";
 
 // Identity the seed writes; anything else in settings means a configured instance
 const DEMO_SITE_NAME = "ACR Vila Nova";
@@ -358,7 +359,7 @@ export const updateSettings = internalMutation({
     handler: async (ctx, args) => {
         const existing = await ctx.db.query("settings").first();
         if (existing) {
-            await ctx.db.patch(existing._id, args);
+            await ctx.db.patch(existing._id, { ...args, ...(dropsStoredKey(existing, args) ? { customApiKey: undefined } : {}) });
         } else {
             await ctx.db.insert("settings", {
                 siteName: args.siteName ?? "Associação",

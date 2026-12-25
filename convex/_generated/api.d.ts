@@ -66,6 +66,7 @@ import type * as lib_aiUsageStats from "../lib/aiUsageStats.js";
 import type * as lib_auth from "../lib/auth.js";
 import type * as lib_cascade from "../lib/cascade.js";
 import type * as lib_cleanupTestUsers from "../lib/cleanupTestUsers.js";
+import type * as lib_customEndpoint from "../lib/customEndpoint.js";
 import type * as lib_email_eventFormat from "../lib/email/eventFormat.js";
 import type * as lib_email_kinds from "../lib/email/kinds.js";
 import type * as lib_email_layout from "../lib/email/layout.js";
@@ -182,6 +183,7 @@ declare const fullApi: ApiFromModules<{
   "lib/auth": typeof lib_auth;
   "lib/cascade": typeof lib_cascade;
   "lib/cleanupTestUsers": typeof lib_cleanupTestUsers;
+  "lib/customEndpoint": typeof lib_customEndpoint;
   "lib/email/eventFormat": typeof lib_email_eventFormat;
   "lib/email/kinds": typeof lib_email_kinds;
   "lib/email/layout": typeof lib_email_layout;
