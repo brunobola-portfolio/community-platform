@@ -36,7 +36,26 @@ const SIZE_CLASSES = {
 };
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]):not([tabindex="-1"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-const FORM_FIELD = 'input:not([type="hidden"]):not([disabled]):not([readonly]), select:not([disabled]), textarea:not([disabled])';
+// A picture picker often comes first in a form, but the name is what people start by writing
+const FORM_FIELD = 'input:not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([disabled]):not([readonly]), select:not([disabled]), textarea:not([disabled])';
+
+/**
+ * Safari does not focus a button when it is clicked, so by the time a dialog
+ * opens the page no longer knows what opened it. The last control pressed does;
+ * a key press forgets it, because keyboard users do have a focused control.
+ */
+let lastPressed: HTMLElement | null = null;
+if (typeof document !== 'undefined') {
+  document.addEventListener('pointerdown', e => {
+    lastPressed = e.target instanceof Element ? e.target.closest<HTMLElement>('button, a[href], [tabindex]') : null;
+  }, true);
+  document.addEventListener('keydown', () => { lastPressed = null; }, true);
+}
+
+const findOpener = () => {
+  const active = document.activeElement as HTMLElement | null;
+  return lastPressed?.isConnected && active?.contains(lastPressed) ? lastPressed : active;
+};
 
 /**
  * The backoffice and the setup wizard are dark in both themes, but the portal
@@ -74,7 +93,7 @@ export const Modal: React.FC<ModalProps> = ({
     const modal = modalRef.current;
     if (!modal) return;
 
-    const previousFocus = document.activeElement as HTMLElement;
+    const previousFocus = findOpener();
     const getFocusable = () => modal.querySelectorAll<HTMLElement>(FOCUSABLE);
 
     // A form lands on its first field, where the user has to act. A dialog that
@@ -159,7 +178,7 @@ export const Modal: React.FC<ModalProps> = ({
             )}
             <div className="min-w-0 flex-1">
               {eyebrow && (
-                <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-brand-700 dark:text-brand-400">
+                <p className="mb-1 text-xs font-bold uppercase tracking-widest text-brand-700 dark:text-brand-400">
                   {eyebrow}
                 </p>
               )}
@@ -181,7 +200,7 @@ export const Modal: React.FC<ModalProps> = ({
               onClick={onClose}
               aria-label="Fechar"
               title="Fechar"
-              className="-mr-1 -mt-1 shrink-0 rounded-xl p-2.5 text-slate-600 dark:text-slate-400 transition-colors hover:bg-slate-900/5 hover:text-slate-900 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500 dark:hover:bg-white/5 dark:hover:text-white"
+              className="-mr-1 -mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-600 dark:text-slate-400 transition-colors hover:bg-slate-900/5 hover:text-slate-900 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500 dark:hover:bg-white/5 dark:hover:text-white"
             >
               <X size={18} />
             </button>

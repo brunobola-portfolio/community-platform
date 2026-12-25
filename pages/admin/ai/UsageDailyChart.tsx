@@ -33,7 +33,7 @@ export const UsageDailyChart: React.FC<UsageDailyChartProps> = ({ daily }) => {
         <figure className="rounded-xl border border-white/5 bg-black/30 p-4">
             <figcaption className="mb-3 flex items-baseline justify-between text-xs">
                 <span className="font-bold uppercase tracking-wider text-slate-400">{byCost ? 'Custo por dia' : 'Pedidos por dia'}</span>
-                <span className="text-slate-500">máximo {byCost ? formatUsd(max) : `${max} pedidos`}</span>
+                <span className="text-slate-400">máximo {byCost ? formatUsd(max) : `${max} pedidos`}</span>
             </figcaption>
             <svg viewBox={`0 0 ${width} ${HEIGHT}`} preserveAspectRatio="none" className="h-32 w-full" aria-hidden="true">
                 <line x1={0} x2={width} y1={HEIGHT - 0.5} y2={HEIGHT - 0.5} className="stroke-white/10" strokeWidth={1} vectorEffect="non-scaling-stroke" />
@@ -47,7 +47,7 @@ export const UsageDailyChart: React.FC<UsageDailyChartProps> = ({ daily }) => {
                 })}
             </svg>
             {first && last && (
-                <div className="mt-2 flex justify-between text-[11px] text-slate-500" aria-hidden="true">
+                <div className="mt-2 flex justify-between text-[11px] text-slate-400" aria-hidden="true">
                     <span>{dayLabel(first, { day: 'numeric', month: 'short' })}</span>
                     <span>{dayLabel(last, { day: 'numeric', month: 'short' })}</span>
                 </div>

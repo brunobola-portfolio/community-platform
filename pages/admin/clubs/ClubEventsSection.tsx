@@ -6,6 +6,7 @@ import { useData } from '../../../context/DataContext';
 import { api } from '../../../convex/_generated/api';
 import { isEventUpcoming } from '../../../utils/eventTime';
 import { formatEventDate } from '../../../utils/share';
+import { normalize } from '../../../utils/text';
 import type { Event } from '../../../types';
 import { AdminSelect } from '../components/AdminSelect';
 import { Field } from '../components/Field';
@@ -61,7 +62,7 @@ const EventRow: React.FC<EventRowProps> = ({ event, status, onOpenTournament, on
 
 /** The club's events and tournaments, with a way in for each. */
 export const ClubEventsSection: React.FC<ClubEventsSectionProps> = ({ club, isBoard, notify, onOpenTournament, onNewEvent, onEditEvent }) => {
-    const { adminEvents, updateEvent } = useData();
+    const { adminEvents, categories, updateEvent } = useData();
     const summaries = useQuery(api.tournaments.listSummaries);
     const { busy, run } = useRun(notify);
     const [toLink, setToLink] = useState('');
@@ -83,12 +84,16 @@ export const ClubEventsSection: React.FC<ClubEventsSectionProps> = ({ club, isBo
         if ((await setClub(event, null, `"${event.title}" deixou de ser do clube.`)).ok) setUnlinking(null);
     };
     const preset = { clubId: club._id, location: club.venue ?? '' };
+    // The form opens on the first category, which is rarely the one of a match; a theatre club keeps it
+    const sports = categories.find(c => normalize(c.name).startsWith('despor'));
+    const sporting = sports ? { categoryId: sports.id } : {};
+    const playsTournaments = mine.some(e => e.isTournament);
 
     return (
         <div className="space-y-6">
             <div className="flex flex-col gap-3 sm:flex-row">
-                <Button onClick={() => onNewEvent({ ...preset, isTournament: true, tournamentType: club.modality, registrationOpen: true })}><Trophy size={16} /> Novo torneio</Button>
-                <Button variant="outline" onClick={() => onNewEvent(preset)}><CalendarPlus size={16} /> Novo evento</Button>
+                <Button onClick={() => onNewEvent({ ...preset, ...sporting, isTournament: true, tournamentType: club.modality, registrationOpen: true })}><Trophy size={16} /> Novo torneio</Button>
+                <Button variant="outline" onClick={() => onNewEvent(playsTournaments ? { ...preset, ...sporting } : preset)}><CalendarPlus size={16} /> Novo evento</Button>
             </div>
             {mine.length ? (
                 <ul className="divide-y divide-white/10 rounded-2xl border border-white/10 bg-dark-surface">

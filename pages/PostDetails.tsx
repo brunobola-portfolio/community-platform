@@ -97,18 +97,18 @@ export const PostDetailsPage: React.FC<PostDetailsProps> = ({ postId, onBack }) 
          <ArticleMeta title={post.title} description={post.excerpt} image={post.coverUrl} path={`/blog/${post.slug}`} />
          {/* Cinematic Hero Header */}
          <div className="relative w-full h-[70vh] md:h-[80vh] overflow-hidden">
-            <div className="absolute top-8 left-8 z-50">
-               <Button variant="glass" size="sm" onClick={onBack} className="gap-2 rounded-full px-6 backdrop-blur-xl border-white/20 bg-black/20 hover:bg-black/40">
-                  <ArrowLeft size={16} /> Voltar
-               </Button>
-            </div>
-
             <div className="absolute inset-0">
                <img src={post.coverUrl || FALLBACK_IMAGES.post} alt={post.title} className="w-full h-full object-cover brightness-[0.5] scale-105" onError={(e) => { (e.target as HTMLImageElement).src = FALLBACK_IMAGES.post; }} />
                <div className="absolute inset-0 bg-linear-to-t from-dark-bg via-dark-bg/60 to-transparent"></div>
             </div>
 
-            <div className="absolute inset-0 flex flex-col justify-end z-30 px-6 pb-20 md:pb-32">
+            <div className="absolute inset-0 flex flex-col z-30 px-6 pt-24 pb-20 sm:pt-28 md:pb-32">
+               {/* In the column with the title, below the fixed menu: neither can cover it */}
+               <div className="mb-auto pb-4">
+                  <Button variant="glass" size="sm" onClick={onBack} className="gap-2 rounded-full px-6 backdrop-blur-xl border-white/20 bg-black/20 text-white hover:bg-black/40">
+                     <ArrowLeft size={16} /> Voltar
+                  </Button>
+               </div>
                <div className="max-w-4xl mx-auto w-full">
                   <div className="flex flex-wrap items-center gap-4 mb-8">
                      <Badge className="bg-brand-700 text-white border-none shadow-md px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider">

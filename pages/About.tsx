@@ -188,7 +188,7 @@ const LocationCommand: React.FC = () => {
                  aiError ? (
                    <div className="bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs p-3 rounded-xl animate-fade-in-up mt-2">
                       <p>{aiResponse}</p>
-                      <p className="mt-1 text-amber-700/70 dark:text-amber-300/70">Podes sempre usar o botão Obter Direções ao lado.</p>
+                      <p className="mt-1 text-amber-700/70 dark:text-amber-300/70">Pode sempre usar o botão Obter Direções ao lado.</p>
                    </div>
                  ) : (
                    <div className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed animate-fade-in-up italic mt-2">
@@ -381,7 +381,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate, onContact }) =
   return (
     <div className="bg-slate-50 dark:bg-dark-bg min-h-screen">
       <PageMeta title="Sobre Nós" description={settings.aboutMission || undefined} />
-      <div className="pt-40 pb-24 px-6 sm:px-10 lg:px-16 max-w-7xl mx-auto space-y-48">
+      <div className="pt-32 md:pt-40 pb-24 px-6 sm:px-10 lg:px-16 max-w-7xl mx-auto space-y-48">
 
         {/* Modern Hero Section */}
         <div className="text-center animate-fade-in-up max-w-5xl mx-auto">
@@ -390,7 +390,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate, onContact }) =
             A apoiar a <br/>
             <span className="text-transparent bg-clip-text bg-linear-to-r from-brand-display to-accent-600 dark:to-accent-400 font-bold">Comunidade</span>
           </h1>
-          <p className="text-2xl md:text-3xl text-slate-600 dark:text-slate-400 font-light leading-relaxed mb-16 max-w-4xl mx-auto">
+          <p className="text-2xl md:text-3xl text-slate-600 dark:text-slate-400 font-light leading-relaxed mb-10 md:mb-16 max-w-4xl mx-auto">
             {settings.aboutMission}
           </p>
           <div className="mx-auto flex w-full max-w-sm flex-col gap-4 sm:max-w-none sm:flex-row sm:justify-center sm:gap-6">

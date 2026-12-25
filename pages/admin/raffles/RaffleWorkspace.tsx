@@ -58,7 +58,7 @@ export const RaffleWorkspace: React.FC<RaffleWorkspaceProps> = ({ id, notify, on
         <div className="space-y-6">
             {back}
             <RaffleHeader raffle={raffle} view={view} onGo={setPicked} onEdit={() => setEditing(true)} notify={notify} />
-            <div role="tablist" aria-label="Secções do sorteio" className="no-scrollbar flex gap-1 overflow-x-auto rounded-2xl border border-white/10 bg-black/20 p-1">
+            <div role="tablist" aria-label="Secções do sorteio" className="grid grid-cols-2 gap-1 rounded-2xl border border-white/10 bg-black/20 p-1 sm:flex">
                 {views.map(v => (
                     <button
                         key={v.id}
@@ -67,7 +67,7 @@ export const RaffleWorkspace: React.FC<RaffleWorkspaceProps> = ({ id, notify, on
                         aria-selected={view === v.id}
                         onClick={() => setPicked(v.id)}
                         className={cn(
-                            'flex h-11 shrink-0 items-center gap-2 rounded-xl px-4 text-sm font-medium transition focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500',
+                            'flex h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-medium transition focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500',
                             view === v.id ? 'bg-brand-600 text-white shadow' : 'text-slate-400 hover:bg-white/5 hover:text-white',
                         )}
                     >

@@ -100,6 +100,15 @@ describe('printed paper', () => {
         expect(html).not.toContain('red;}');
     });
 
+    it('marks the numbers already sold on both papers', () => {
+        const sold = [3, 7, 99];
+        const tickets = ticketsHtml({ ...ctx, sold });
+        expect(tickets.match(/class="ticket taken"/g)).toHaveLength(2);
+        expect(tickets).toContain('N.º 3</span> <span class="sold">VENDIDO');
+        expect(recordSheetHtml({ ...ctx, sold }).match(/JÁ VENDIDO/g)).toHaveLength(2);
+        expect(ticketsHtml(ctx)).not.toContain('>VENDIDO');
+    });
+
     it('gives the seller a line per number and caps one print job', () => {
         expect(recordSheetHtml({ ...ctx, to: 60 }).match(/<td class="n">/g)).toHaveLength(60);
         expect(recordSheetHtml({ ...ctx, to: 5000 }).match(/<td class="n">/g)).toHaveLength(MAX_PRINT);

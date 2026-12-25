@@ -3,6 +3,7 @@ import { useMutation } from 'convex/react';
 import { ArrowRight, Ban, CheckCircle2, ExternalLink, MessageCircle, MonitorPlay, Pencil, Printer, RotateCcw, ShoppingBag } from 'lucide-react';
 import { Button } from '../../../components/ui/UIComponents';
 import { api } from '../../../convex/_generated/api';
+import { todayIso } from '../../../convex/lib/aiChat/dates';
 import { absoluteUrl, formatEventDate, whatsappShareUrl } from '../../../utils/share';
 import { percentSold, phaseLabel, plural, priceLabel, rafflePath, raffleShareText } from '../../../utils/raffleView';
 import { progressWidthClass } from '../../../utils/text';
@@ -36,6 +37,9 @@ function nextStep(raffle: AdminRaffle): NextStep {
     if (drawn) return { step: 2, text: `${drawn} de ${plural(raffle.prizes.length, 'prémio sorteado', 'prémios sorteados')}. As vendas estão fechadas.`, go: { label: 'Continuar o sorteio', view: 'draw' } };
     if (!raffle.soldCount) return { step: 1, text: 'Toque num número para o vender, ou imprima cadernos para os vendedores.', go: { label: 'Vender números', view: 'numbers' } };
     if (raffle.soldCount === raffle.ticketCount) return { step: 2, text: `Está tudo vendido!${unpaid ? ` Falta receber ${plural(unpaid, 'número', 'números')} antes de sortear.` : ' Pode sortear.'}`, go: unpaid ? { label: 'Ver quem falta', view: 'unpaid' } : { label: 'Ir para o sorteio', view: 'draw' } };
+    if (raffle.drawDate && raffle.drawDate.slice(0, 10) <= todayIso(Date.now())) {
+        return { step: 2, text: `Chegou o dia do sorteio. Vendidos ${raffle.soldCount} de ${raffle.ticketCount}.${unpaid ? ` Falta receber ${plural(unpaid, 'número', 'números')}: veja em Por pagar.` : ''}`, go: { label: 'Ir para o sorteio', view: 'draw' } };
+    }
     return { step: 1, text: `Vendidos ${raffle.soldCount} de ${raffle.ticketCount}.${unpaid ? ` ${plural(unpaid, 'número está', 'números estão')} por pagar.` : ''} No dia, abra Sorteio e o ecrã da sala.`, go: { label: 'Vender números', view: 'numbers' } };
 }
 

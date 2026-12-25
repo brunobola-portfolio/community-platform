@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
+import { ToastArea } from '../../../components/ui/Toast';
 import { cn } from '../../../components/ui/UIComponents';
 
 export type ToastType = 'success' | 'error' | 'info';
@@ -37,23 +38,25 @@ export const Toast: React.FC<ToastProps> = ({ message, type, onClose }) => {
     }, [message, type]);
 
     return (
-        <div
-            role={type === 'error' ? 'alert' : 'status'}
-            aria-live={type === 'error' ? 'assertive' : 'polite'}
-            className={cn(
-                'fixed bottom-6 right-6 z-200 flex max-w-md items-start gap-3 rounded-2xl border px-4 py-3 shadow-2xl backdrop-blur-md animate-fade-in-up',
-                STYLES[type],
-            )}
-        >
-            <Icon size={18} className="mt-0.5 shrink-0" />
-            <p className="min-w-0 flex-1 text-sm leading-relaxed">{message}</p>
-            <button
-                onClick={onClose}
-                aria-label="Fechar aviso"
-                className="-mr-1 -mt-1 shrink-0 rounded-lg p-1 opacity-70 transition-opacity hover:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/60"
+        <ToastArea>
+            <div
+                role={type === 'error' ? 'alert' : 'status'}
+                aria-live={type === 'error' ? 'assertive' : 'polite'}
+                className={cn(
+                    'flex max-w-xl items-center gap-3 rounded-2xl border px-4 py-1 shadow-2xl backdrop-blur-md animate-fade-in-up',
+                    STYLES[type],
+                )}
             >
-                <X size={15} />
-            </button>
-        </div>
+                <Icon size={18} className="shrink-0" />
+                <p className="min-w-0 flex-1 py-1 text-sm leading-snug">{message}</p>
+                <button
+                    onClick={onClose}
+                    aria-label="Fechar aviso"
+                    className="-mr-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg opacity-70 transition-opacity hover:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/60"
+                >
+                    <X size={15} />
+                </button>
+            </div>
+        </ToastArea>
     );
 };

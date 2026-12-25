@@ -13,7 +13,7 @@ interface AlbumPhotoGridProps {
     onRemoveMany: (ids: string[]) => void;
 }
 
-const ICON_BUTTON = 'p-1.5 rounded-lg bg-black/60 text-white hover:bg-brand-800 disabled:opacity-30 disabled:hover:bg-black/60 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500';
+const ICON_BUTTON = 'flex h-11 items-center justify-center text-slate-200 hover:bg-brand-800 disabled:opacity-30 disabled:hover:bg-transparent transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500';
 
 /**
  * Photo grid of one album: inline captions, arrow reordering, cover pick,
@@ -32,7 +32,7 @@ export const AlbumPhotoGrid: React.FC<AlbumPhotoGridProps> = ({ images, coverIma
         return (
             <div className="rounded-2xl border border-white/10 bg-black/20 p-10 text-center text-slate-400">
                 <ImageOff className="mx-auto mb-3" size={28} />
-                Este álbum ainda não tem fotos. Carrega as primeiras acima.
+                Este álbum ainda não tem fotos. Carregue as primeiras acima.
             </div>
         );
     }
@@ -58,22 +58,22 @@ export const AlbumPhotoGrid: React.FC<AlbumPhotoGridProps> = ({ images, coverIma
                         <Trash2 size={13} /> Apagar {selected.size} selecionada{selected.size > 1 ? 's' : ''}
                     </button>
                 )}
-                <span className="ml-auto">Usa as setas para ordenar · a estrela define a capa</span>
+                <span className="ml-auto">Use as setas para ordenar · a estrela define a capa</span>
             </div>
 
             <ul className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
                 {images.map((img, index) => {
                     const isCover = img.id === coverImageId;
                     return (
-                        <li key={img.id} className={cn('group rounded-xl overflow-hidden bg-black/30 border', isCover ? 'border-amber-400/70' : 'border-white/10')}>
+                        <li key={img.id} className={cn('rounded-xl overflow-hidden bg-black/30 border', isCover ? 'border-amber-400/70' : 'border-white/10')}>
                             <div className="relative aspect-square">
                                 {img.url ? (
                                     <img src={img.url} alt={img.caption || `Foto ${index + 1}`} loading="lazy" className="w-full h-full object-cover" />
                                 ) : (
                                     <div className="w-full h-full flex items-center justify-center text-slate-600"><ImageOff size={24} /></div>
                                 )}
-                                <label className="absolute top-2 left-2 cursor-pointer">
-                                    <input type="checkbox" checked={selected.has(img.id)} onChange={() => toggle(img.id)} className="accent-brand-500 w-4 h-4" aria-label={`Selecionar foto ${index + 1}`} />
+                                <label className="absolute top-0 left-0 cursor-pointer p-3">
+                                    <input type="checkbox" checked={selected.has(img.id)} onChange={() => toggle(img.id)} className="block accent-brand-500 h-5 w-5" aria-label={`Selecionar foto ${index + 1}`} />
                                 </label>
                                 {isCover && (
                                     <span className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-full bg-amber-400 text-black text-[10px] font-bold px-2 py-0.5">
@@ -81,12 +81,13 @@ export const AlbumPhotoGrid: React.FC<AlbumPhotoGridProps> = ({ images, coverIma
                                     </span>
                                 )}
                                 <span className="absolute bottom-2 left-2 text-[10px] font-mono text-white/70 bg-black/50 rounded-sm px-1.5">{index + 1}</span>
-                                <div className="absolute bottom-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
-                                    <button type="button" className={ICON_BUTTON} disabled={index === 0} onClick={() => onMove(img.id, -1)} aria-label="Mover para trás"><ChevronLeft size={14} /></button>
-                                    <button type="button" className={ICON_BUTTON} disabled={index === images.length - 1} onClick={() => onMove(img.id, 1)} aria-label="Mover para a frente"><ChevronRight size={14} /></button>
-                                    <button type="button" className={cn(ICON_BUTTON, isCover && 'bg-amber-500 text-black')} onClick={() => onSetCover(isCover ? null : img.id)} aria-label={isCover ? 'Remover como capa' : 'Definir como capa'}><Star size={14} fill={isCover ? 'currentColor' : 'none'} /></button>
-                                    <button type="button" className={cn(ICON_BUTTON, 'hover:bg-red-600')} onClick={() => onRemove(img.id)} aria-label="Apagar foto"><Trash2 size={14} /></button>
-                                </div>
+                            </div>
+                            {/* In plain sight: on a phone nothing hovers, and a hidden delete button still answers a tap */}
+                            <div className="grid grid-cols-4 border-t border-white/5">
+                                <button type="button" className={ICON_BUTTON} disabled={index === 0} onClick={() => onMove(img.id, -1)} aria-label="Mover para trás" title="Mover para trás"><ChevronLeft size={18} /></button>
+                                <button type="button" className={ICON_BUTTON} disabled={index === images.length - 1} onClick={() => onMove(img.id, 1)} aria-label="Mover para a frente" title="Mover para a frente"><ChevronRight size={18} /></button>
+                                <button type="button" className={cn(ICON_BUTTON, isCover && 'text-amber-400')} onClick={() => onSetCover(isCover ? null : img.id)} aria-label={isCover ? 'Remover como capa' : 'Definir como capa'} title={isCover ? 'Remover como capa' : 'Definir como capa'}><Star size={18} fill={isCover ? 'currentColor' : 'none'} /></button>
+                                <button type="button" className={cn(ICON_BUTTON, 'text-red-300 hover:bg-red-600 hover:text-white')} onClick={() => onRemove(img.id)} aria-label="Apagar foto" title="Apagar foto"><Trash2 size={18} /></button>
                             </div>
                             <input
                                 defaultValue={img.caption ?? ''}

@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Settings } from '../../types';
-import { loadFonts, loadImage, loadLogo } from './assets';
+import { canDisplay, loadFonts, loadImage, loadLogo } from './assets';
 import type { PromoAssets } from './renderPromo';
 
-/** "blocked": the picture shows on the site, but its host does not let anyone copy it into an image. */
-export type PhotoState = 'none' | 'loading' | 'ready' | 'blocked';
+/**
+ * "blocked": the picture shows on the site, but its host does not let anyone copy it into an image.
+ * "unreadable": this browser cannot show it at all (an AVIF on an older Safari, a file that is gone).
+ */
+export type PhotoState = 'none' | 'loading' | 'ready' | 'blocked' | 'unreadable';
 
 type BrandSettings = Pick<Settings, 'brandColor' | 'accentColor' | 'fontHeading' | 'fontBody' | 'logoUrl'>;
 
@@ -25,9 +28,13 @@ export function usePromoAssets(settings: BrandSettings, imageUrl: string | undef
     useEffect(() => {
         if (!imageUrl) return;
         let active = true;
-        loadImage(new URL(imageUrl, window.location.origin).href).then(
+        const url = new URL(imageUrl, window.location.origin).href;
+        loadImage(url).then(
             (image) => { if (active) { setPhoto(image); setPhotoState('ready'); } },
-            () => { if (active) setPhotoState('blocked'); },
+            async () => {
+                const shows = await canDisplay(url);
+                if (active) setPhotoState(shows ? 'blocked' : 'unreadable');
+            },
         );
         return () => { active = false; };
     }, [imageUrl]);

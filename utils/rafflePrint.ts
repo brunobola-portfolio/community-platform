@@ -24,6 +24,8 @@ export interface RafflePrintContext {
     url: string;
     from: number;
     to: number;
+    /** Numbers already sold: printed marked as such, so nobody sells them twice. */
+    sold?: readonly number[];
 }
 
 const escape = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -53,6 +55,7 @@ function page(ctx: RafflePrintContext, docTitle: string, body: string): string {
 .prizes{margin-top:1mm;max-height:4.1em;overflow:hidden}
 .foot{margin-top:auto;font-size:9px;color:#444}
 .num{font-weight:800;font-variant-numeric:tabular-nums;color:var(--c);line-height:1}
+.sold{font-weight:800;color:#b91c1c;letter-spacing:.06em}.ticket.taken .main{opacity:.45}
 .stub .num{font-size:20px}.side{width:30mm;text-align:center;flex:none}.side .num{font-size:26px}.side svg{width:20mm;height:20mm}
 header{display:flex;align-items:center;gap:12px;border-bottom:3px solid var(--c);padding-bottom:8px;margin-bottom:8px}
 .logo{height:40px;width:auto}h1{font-size:18px;margin:2px 0 0}.meta{margin-left:auto;text-align:right;color:#555}
@@ -72,7 +75,8 @@ export function ticketsHtml(ctx: RafflePrintContext): string {
     const shown = ctx.prizes.slice(0, 3).map((p, i) => `<div>${i + 1}.º ${escape(p)}</div>`).join('');
     const more = ctx.prizes.length > 3 ? `<div>e mais ${ctx.prizes.length - 3}</div>` : '';
     const foot = [ctx.when ? `Sorteio: ${ctx.when}` : '', ctx.permitReference ? `Autorização: ${ctx.permitReference}` : ''].filter(Boolean).map(escape).join(' · ');
-    const ticket = (n: number) => `<div class="ticket"><div class="stub"><div><span class="org">Talão do vendedor</span><br><span class="num">N.º ${n}</span></div><div class="line">Nome</div><div class="line">Telemóvel</div><div class="line">Vendedor</div></div><div class="main"><div class="text"><div class="org">${escape(ctx.brand.siteName)}</div><div class="title">${escape(ctx.title)}</div><div class="prizes">${shown}${more}</div><div class="foot"><b>${escape(priceLabel(ctx.ticketPrice))}</b>${foot ? `<br>${foot}` : ''}<br>Resultados em ${escape(shortUrl(ctx.url))}</div></div><div class="side"><div class="num">${n}</div><svg role="img" aria-label="Código QR da página do sorteio"><use href="#qr"/></svg></div></div></div>`;
+    const sold = new Set(ctx.sold);
+    const ticket = (n: number) => `<div class="ticket${sold.has(n) ? ' taken' : ''}"><div class="stub"><div><span class="org">Talão do vendedor</span><br><span class="num">N.º ${n}</span>${sold.has(n) ? ' <span class="sold">VENDIDO</span>' : ''}</div><div class="line">Nome</div><div class="line">Telemóvel</div><div class="line">Vendedor</div></div><div class="main"><div class="text"><div class="org">${escape(ctx.brand.siteName)}</div><div class="title">${escape(ctx.title)}</div><div class="prizes">${shown}${more}</div><div class="foot"><b>${escape(priceLabel(ctx.ticketPrice))}</b>${foot ? `<br>${foot}` : ''}<br>Resultados em ${escape(shortUrl(ctx.url))}</div></div><div class="side"><div class="num">${n}</div>${sold.has(n) ? '<div class="sold">VENDIDO</div>' : ''}<svg role="img" aria-label="Código QR da página do sorteio"><use href="#qr"/></svg></div></div></div>`;
     const sheets = inPages(numbersOf(ctx), TICKETS_PER_PAGE).map((group) => `<section class="sheet">${group.map(ticket).join('')}</section>`);
     return page(ctx, 'bilhetes', defs + sheets.join(''));
 }
@@ -80,8 +84,9 @@ export function ticketsHtml(ctx: RafflePrintContext): string {
 /** One line per number to fill in by hand; the seller brings it back with the money. */
 export function recordSheetHtml(ctx: RafflePrintContext): string {
     const logo = ctx.brand.logoUrl ? `<img src="${escape(ctx.brand.logoUrl)}" alt="" class="logo">` : '';
+    const sold = new Set(ctx.sold);
     const pages = inPages(numbersOf(ctx), LINES_PER_PAGE);
     const header = (group: number[]) => `<header>${logo}<div><div class="org">${escape(ctx.brand.siteName)}</div><h1>${escape(ctx.title)}</h1></div><div class="meta">Números ${group[0]} a ${group[group.length - 1]}<br>${escape(priceLabel(ctx.ticketPrice))}${ctx.when ? `<br>${escape(ctx.when)}` : ''}</div></header><p class="fill"><span>Vendedor:</span><span>Entregue em:</span><span>Total recebido:</span></p>`;
-    const sheets = pages.map((group) => `<section class="sheet">${header(group)}<table><thead><tr><th>N.º</th><th>Nome de quem comprou</th><th>Telemóvel</th><th>Pago</th></tr></thead><tbody>${group.map((n) => `<tr><td class="n">${n}</td><td></td><td class="phone"></td><td class="box">☐</td></tr>`).join('')}</tbody></table></section>`);
+    const sheets = pages.map((group) => `<section class="sheet">${header(group)}<table><thead><tr><th>N.º</th><th>Nome de quem comprou</th><th>Telemóvel</th><th>Pago</th></tr></thead><tbody>${group.map((n) => `<tr><td class="n">${n}</td><td>${sold.has(n) ? '<span class="sold">JÁ VENDIDO</span>' : ''}</td><td class="phone"></td><td class="box">${sold.has(n) ? '' : '☐'}</td></tr>`).join('')}</tbody></table></section>`);
     return page(ctx, 'folha de registo', sheets.join(''));
 }

@@ -13,6 +13,13 @@ const TYPE_STYLES: Record<string, string> = {
     urgent: 'bg-red-500/10 text-red-400 border-red-500/20',
 };
 
+const TYPE_LABELS: Record<string, string> = {
+    info: 'Informação',
+    success: 'Sucesso',
+    warning: 'Aviso',
+    urgent: 'Urgente',
+};
+
 const TARGET_LABELS: Record<string, string> = {
     all: 'Todos',
     user: 'Sócios',
@@ -33,7 +40,7 @@ const SORTS: ListSort<AppNotification>[] = [
 ];
 
 const TypeBadge: React.FC<{ type?: string }> = ({ type }) => (
-    <Badge className={TYPE_STYLES[type ?? 'info'] ?? TYPE_STYLES.info}>{type ?? 'info'}</Badge>
+    <Badge className={TYPE_STYLES[type ?? 'info'] ?? TYPE_STYLES.info}>{TYPE_LABELS[type ?? 'info'] ?? type}</Badge>
 );
 
 export const NotificationsTab: React.FC<EntityHandlers & { notifications: AppNotification[] }> = ({ notifications, ...h }) => (
@@ -44,7 +51,7 @@ export const NotificationsTab: React.FC<EntityHandlers & { notifications: AppNot
         getTitle={n => n.title}
         getSubtitle={n => n.message}
         getStatus={n => <TypeBadge type={n.type} />}
-        search={n => `${n.title} ${n.message} ${n.type ?? ''}`}
+        search={n => `${n.title} ${n.message} ${TYPE_LABELS[n.type ?? 'info'] ?? ''}`}
         filters={FILTERS}
         sorts={SORTS}
         searchPlaceholder="Pesquisar notificações por título ou mensagem"

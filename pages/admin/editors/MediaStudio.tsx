@@ -95,7 +95,7 @@ export const MediaStudio: React.FC<MediaStudioProps> = ({ imageUrl, onChange, on
                             <img src={imageUrl} alt="Pré-visualização" className="relative w-full h-full object-contain" />
                         </>
                     ) : (
-                        <div className="flex flex-col items-center justify-center text-slate-600">
+                        <div className="flex flex-col items-center justify-center text-slate-400">
                             <ImageIcon size={32} className="mb-2 opacity-50" />
                             <span className="text-xs">Sem imagem</span>
                         </div>

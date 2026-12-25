@@ -15,7 +15,7 @@ export const KpiCard: React.FC<KpiCardProps> = ({ label, value, hint, accent = '
     <div className="rounded-xl border border-white/5 bg-black/40 p-4">
         <p className="text-xs uppercase tracking-wider text-slate-400">{label}</p>
         <p className={cn('mt-1 text-2xl font-bold tabular-nums', accent)}>{value}</p>
-        {hint && <p className="mt-1 text-xs text-slate-500">{hint}</p>}
+        {hint && <p className="mt-1 text-xs text-slate-400">{hint}</p>}
     </div>
 );
 
@@ -37,7 +37,7 @@ export const BreakdownList: React.FC<BreakdownListProps> = ({ title, entries, sh
         <div className="rounded-xl border border-white/5 bg-black/30 p-4">
             <h4 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-400">{title}</h4>
             {entries.length === 0 ? (
-                <p className="text-sm text-slate-500">Sem pedidos neste período.</p>
+                <p className="text-sm text-slate-400">Sem pedidos neste período.</p>
             ) : (
                 <ul className="space-y-2.5">
                     {entries.slice(0, 8).map(e => {

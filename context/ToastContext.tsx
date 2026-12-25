@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useCallback, ReactNode } from 'react';
-import { Toast, ToastData, ToastType } from '../components/ui/Toast';
+import { Toast, ToastArea, ToastData, ToastType } from '../components/ui/Toast';
 
 interface ToastContextType {
   showToast: (message: string, type?: ToastType) => void;
@@ -30,14 +30,9 @@ export const ToastProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      {/* Toast Container */}
-      <div className="fixed bottom-6 right-6 z-200 flex flex-col gap-3 pointer-events-none">
-        {toasts.map((toast) => (
-          <div key={toast.id} className="pointer-events-auto">
-            <Toast toast={toast} onClose={removeToast} />
-          </div>
-        ))}
-      </div>
+      <ToastArea>
+        {toasts.map((toast) => <Toast key={toast.id} toast={toast} onClose={removeToast} />)}
+      </ToastArea>
     </ToastContext.Provider>
   );
 };

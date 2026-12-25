@@ -81,6 +81,15 @@ describe('moments', () => {
         expect(ids(closed, tournament({ status: 'finished', played: 20, podium: [{ place: 1, name: 'Os Ases', players: [] }] }), after)).toEqual(['podium']);
     });
 
+    it('stops inviting people once the games are drawn, and announcing once it is over', () => {
+        expect(ids(event(), tournament({ status: 'setup', total: 0 }))).toEqual(['registrations', 'announce']);
+        expect(ids(event(), tournament())).toEqual(['draw', 'announce']);
+        expect(ids(event({ currentParticipants: 13 }), tournament({ played: 3 }))).toEqual(['live', 'announce']);
+        const finished = tournament({ status: 'finished', played: 20, podium: [{ place: 1, name: 'Os Ases', players: [] }] });
+        expect(ids(event(), finished)).toEqual(['podium']);
+        expect(ids(event(), finished, new Date('2026-07-17T10:00:00Z'))).toEqual(['podium']);
+    });
+
     it('sends people to the live page only when it is public', () => {
         expect(pointsToTournament('draw', promoFacts(event(), tournament(), JULY_1))).toBe(true);
         expect(pointsToTournament('podium', promoFacts(event(), tournament({ isPublic: false }), JULY_1))).toBe(false);

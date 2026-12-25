@@ -28,6 +28,16 @@ const borders: Record<ToastType, string> = {
   info: 'border-brand-500/30',
 };
 
+/**
+ * One place for every message, at the top centre. Dialogs keep their buttons at
+ * the bottom and leave the top edge free, so a message never covers "Guardar".
+ */
+export const ToastArea: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div className="pointer-events-none fixed inset-x-3 top-[max(0.5rem,env(safe-area-inset-top))] z-200 flex flex-col items-center gap-2 *:pointer-events-auto">
+    {children}
+  </div>
+);
+
 export const Toast: React.FC<ToastProps> = ({ toast, onClose }) => {
   useEffect(() => {
     const timer = setTimeout(() => onClose(toast.id), 4000);
@@ -36,14 +46,14 @@ export const Toast: React.FC<ToastProps> = ({ toast, onClose }) => {
 
   return (
     <div
-      className={`flex items-center gap-3 px-5 py-4 rounded-2xl bg-white/95 dark:bg-dark-surface/95 backdrop-blur-xl border ${borders[toast.type]} shadow-2xl animate-fade-in-up max-w-md`}
+      className={`flex items-center gap-3 px-4 py-2 rounded-2xl bg-white/95 dark:bg-dark-surface/95 backdrop-blur-xl border ${borders[toast.type]} shadow-2xl animate-fade-in-up max-w-xl`}
       role="alert"
     >
-      {icons[toast.type]}
+      <span className="shrink-0">{icons[toast.type]}</span>
       <span className="text-sm text-slate-900 dark:text-white flex-1">{toast.message}</span>
       <button
         onClick={() => onClose(toast.id)}
-        className="p-1 rounded-lg hover:bg-slate-900/10 dark:hover:bg-white/10 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
+        className="-mr-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg hover:bg-slate-900/10 dark:hover:bg-white/10 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
         aria-label="Fechar"
       >
         <X size={14} />

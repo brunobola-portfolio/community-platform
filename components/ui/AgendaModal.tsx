@@ -66,7 +66,7 @@ export const AgendaModal: React.FC<AgendaModalProps> = ({ isOpen, onClose, event
               <div className="mb-3 flex items-center gap-3">
                 <h3 className="font-serif text-lg text-slate-900 dark:text-white">{month}</h3>
                 <span className="h-px flex-1 bg-linear-to-r from-slate-900/10 to-transparent dark:from-white/10" />
-                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-600 dark:text-slate-400">
+                <span className="text-xs font-bold uppercase tracking-widest text-slate-600 dark:text-slate-400">
                   {groupedEvents[month].length}
                 </span>
               </div>
@@ -82,18 +82,19 @@ export const AgendaModal: React.FC<AgendaModalProps> = ({ isOpen, onClose, event
                     >
                       <span className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-xl bg-white ring-1 ring-slate-900/10 transition-colors group-hover:ring-brand-500/30 dark:bg-black/40 dark:ring-white/10">
                         <span className="text-lg font-bold leading-none text-slate-900 tabular-nums dark:text-white">{date.getDate()}</span>
-                        <span className="mt-0.5 text-[9px] font-bold uppercase tracking-wide text-slate-600 dark:text-slate-400">
-                          {date.toLocaleString('pt-PT', { weekday: 'short' }).replace('.', '')}
+                        <span className="mt-0.5 text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-400">
+                          {/* Browsers disagree on "short" in pt-PT, and some write the whole word */}
+                          {date.toLocaleString('pt-PT', { weekday: 'long' }).slice(0, 3)}
                         </span>
                       </span>
 
                       <span className="min-w-0 flex-1">
                         <span className="mb-1 flex flex-wrap items-center gap-1.5">
-                          <Badge className="h-5 border-slate-900/10 bg-slate-900/5 px-1.5 py-0 text-[9px] text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300">
+                          <Badge className="h-5 border-slate-900/10 bg-slate-900/5 px-1.5 py-0 text-xs text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300">
                             {event.category}
                           </Badge>
                           {event.isTournament && (
-                            <Badge className="h-5 border-amber-500/20 bg-amber-500/15 px-1.5 py-0 text-[9px] text-amber-700 dark:text-amber-400">
+                            <Badge className="h-5 border-amber-500/20 bg-amber-500/15 px-1.5 py-0 text-xs text-amber-700 dark:text-amber-400">
                               Torneio
                             </Badge>
                           )}

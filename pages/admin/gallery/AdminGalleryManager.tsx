@@ -73,11 +73,11 @@ export const AdminGalleryManager: React.FC<AdminGalleryManagerProps> = ({ albums
         <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-6 animate-fade-in-up">
             <aside className="bg-dark-surface border border-white/10 rounded-2xl overflow-hidden self-start">
                 <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
-                    <span className="text-xs font-bold uppercase tracking-widest text-slate-400">{albums.length} álbum{albums.length === 1 ? '' : 's'}</span>
+                    <span className="text-xs font-bold uppercase tracking-widest text-slate-400">{albums.length} {albums.length === 1 ? 'álbum' : 'álbuns'}</span>
                     <Button size="sm" variant="glass" onClick={onNewAlbum}><Plus size={14} className="mr-1" /> Novo</Button>
                 </div>
                 {albums.length === 0 ? (
-                    <p className="p-6 text-sm text-slate-400">Cria o primeiro álbum para começar a carregar fotos.</p>
+                    <p className="p-6 text-sm text-slate-400">Crie o primeiro álbum para começar a carregar fotos.</p>
                 ) : (
                     <ul className="max-h-[70vh] overflow-y-auto divide-y divide-white/5" role="listbox" aria-label="Álbuns">
                         {albums.map(a => (
@@ -120,7 +120,7 @@ export const AdminGalleryManager: React.FC<AdminGalleryManagerProps> = ({ albums
                     />
                 ) : (
                     <>
-                        <header className="flex flex-col md:flex-row md:items-start gap-4">
+                        <header className="flex flex-col gap-4 md:flex-row md:flex-wrap md:items-start">
                             <div className="w-28 h-28 rounded-xl overflow-hidden bg-black/40 shrink-0 border border-white/10">
                                 {(detail?.coverUrl ?? selected.coverUrl) ? (
                                     <img src={detail?.coverUrl ?? selected.coverUrl ?? ''} alt={`Capa de ${selected.title}`} className="w-full h-full object-cover" />
@@ -128,7 +128,7 @@ export const AdminGalleryManager: React.FC<AdminGalleryManagerProps> = ({ albums
                                     <Images className="w-full h-full p-8 text-slate-600" />
                                 )}
                             </div>
-                            <div className="min-w-0 flex-1">
+                            <div className="min-w-0 flex-1 md:basis-60">
                                 <h3 className="text-2xl font-serif text-white truncate">{selected.title}</h3>
                                 <p className="text-xs text-slate-400 mt-1">{formatDate(selected.date)} · {images.length} fotos{detail?.coverImageId ? ' · capa escolhida entre as fotos' : ''}</p>
                                 {selected.description && <p className="text-sm text-slate-400 mt-2 line-clamp-2">{selected.description}</p>}

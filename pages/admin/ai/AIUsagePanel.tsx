@@ -80,7 +80,7 @@ export const AIUsagePanel: React.FC<AIUsagePanelProps> = ({ budgetUsd, onBudgetC
                         <KpiCard label="Tempo médio" value={seconds(usage.avgLatencyMs)} />
                     </div>
                     {(usage.unpricedCalls > 0 || usage.truncated) && (
-                        <p className="text-xs text-slate-500">
+                        <p className="text-xs text-slate-400">
                             {usage.unpricedCalls > 0 && 'Pedidos anteriores ao registo de custos aparecem com “—” e não entram no total. '}
                             {usage.truncated && 'O período tem muitos pedidos: os números contam os 5000 mais recentes.'}
                         </p>

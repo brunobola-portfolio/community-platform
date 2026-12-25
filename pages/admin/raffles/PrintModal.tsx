@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
+import { useQuery } from 'convex/react';
 import { Printer } from 'lucide-react';
 import { Button, Modal } from '../../../components/ui/UIComponents';
 import { useData } from '../../../context/DataContext';
 import { Field } from '../components/Field';
 import { STD_INPUT_CLASS } from '../constants';
-import { inRange, lastNumber } from '../../../convex/lib/raffles/numbers';
+import { api } from '../../../convex/_generated/api';
+import { formatNumbers, inRange, lastNumber } from '../../../convex/lib/raffles/numbers';
 import { printDoorList } from '../../../utils/doorList';
 import { MAX_PRINT, recordSheetHtml, ticketsHtml, type RafflePrintContext } from '../../../utils/rafflePrint';
-import { rafflePath } from '../../../utils/raffleView';
+import { plural, rafflePath } from '../../../utils/raffleView';
 import { absoluteUrl, formatEventDate } from '../../../utils/share';
 import { cn } from '../../../utils/cn';
 import type { Notify } from '../tournaments/useRun';
@@ -37,6 +39,8 @@ export const PrintModal: React.FC<PrintModalProps> = ({ raffle, notify, onClose 
         : a > b ? 'O primeiro número tem de ser menor do que o último.'
             : b - a + 1 > MAX_PRINT ? `Imprima no máximo ${MAX_PRINT} números de cada vez.` : null;
 
+    const sold = useQuery(api.raffleTickets.soldNumbers, problem ? 'skip' : { raffleId: raffle._id, from: a, to: b });
+
     const print = () => {
         const context: RafflePrintContext = {
             // The print window has no base URL of its own: give it an absolute one
@@ -49,6 +53,7 @@ export const PrintModal: React.FC<PrintModalProps> = ({ raffle, notify, onClose 
             url: absoluteUrl(rafflePath(raffle.slug)),
             from: a,
             to: b,
+            sold,
         };
         const html = PAPERS.find(p => p.id === paper)!.html(context);
         if (!printDoorList(html)) notify('O browser bloqueou a janela de impressão. Permita janelas para este site e tente de novo.', 'error');
@@ -63,7 +68,7 @@ export const PrintModal: React.FC<PrintModalProps> = ({ raffle, notify, onClose 
             title="Papel para os vendedores"
             description="Imprima um intervalo por vendedor. Os bilhetes levam um código QR para a página do sorteio."
             size="md"
-            footer={<div className="flex justify-end gap-3"><Button variant="ghost" onClick={onClose}>Fechar</Button><Button disabled={problem !== null} onClick={print}><Printer size={16} /> Imprimir</Button></div>}
+            footer={<div className="flex justify-end gap-3"><Button variant="ghost" onClick={onClose}>Fechar</Button><Button disabled={problem !== null || sold === undefined} onClick={print}><Printer size={16} /> Imprimir</Button></div>}
         >
             <div className="space-y-4">
                 <fieldset className="space-y-2">
@@ -80,6 +85,7 @@ export const PrintModal: React.FC<PrintModalProps> = ({ raffle, notify, onClose 
                     <Field label="Ao número"><input inputMode="numeric" value={to} onChange={e => setTo(e.target.value)} className={cn(STD_INPUT_CLASS, 'text-base')} /></Field>
                 </div>
                 {problem && <p role="alert" className="text-sm text-amber-200">{problem}</p>}
+                {!!sold?.length && <p role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-100">{plural(sold.length, 'número já está vendido', 'números já estão vendidos')}: {formatNumbers(sold, 12)}. No papel {sold.length === 1 ? 'sai marcado' : 'saem marcados'} como vendido{sold.length === 1 ? '' : 's'}.</p>}
                 {raffle.status === 'draft' && <p className="text-sm text-slate-400">O código QR só abre a página depois de abrir as vendas.</p>}
             </div>
         </Modal>

@@ -26,7 +26,7 @@ export const StudioProgress: React.FC<StudioProgressProps> = ({ stages, current,
                                 'flex h-7 w-7 shrink-0 items-center justify-center rounded-full ring-1 transition-colors',
                                 done && 'bg-emerald-500/15 text-emerald-400 ring-emerald-500/30',
                                 active && 'bg-brand-500/20 text-brand-300 ring-brand-500/40',
-                                !done && !active && 'bg-white/5 text-slate-600 ring-white/10',
+                                !done && !active && 'bg-white/5 text-slate-400 ring-white/10',
                             )}>
                                 {done ? <Check size={14} /> : active ? <Loader2 size={14} className="animate-spin" /> : <span className="h-1.5 w-1.5 rounded-full bg-current" />}
                             </span>

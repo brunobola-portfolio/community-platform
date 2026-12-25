@@ -26,7 +26,7 @@ const TOOLS: { label: string; icon: React.ElementType; action: Command }[] = [
     { label: 'Link', icon: Link2, action: { kind: 'link' } },
 ];
 
-const TOOL_CLASS = 'rounded-sm p-2 text-slate-400 transition-colors hover:bg-white/10 hover:text-white active:bg-white/20 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500';
+const TOOL_CLASS = 'rounded-sm p-3 text-slate-400 transition-colors hover:bg-white/10 hover:text-white active:bg-white/20 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500';
 
 /**
  * What the people who run an association need: type, press Enter for a new
@@ -55,6 +55,8 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({ value, onChange, lab
         // An emptied editor keeps a bare paragraph behind; that is no content
         const blank = !node.textContent?.trim() && !node.querySelector('img');
         const html = blank ? '' : node.innerHTML;
+        // Nothing written: the form must not think it was edited
+        if (html === (emitted.current ?? '')) return;
         emitted.current = html;
         onChange(html);
     };
@@ -130,10 +132,10 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({ value, onChange, lab
                 onFocus={startParagraph}
                 onInput={emit}
                 onBlur={() => {
-                    // Leaving it untouched clears the starter paragraph, so the hint shows again
+                    // Leaving it untouched clears the starter paragraph, so the hint shows again.
+                    // Every edit was already emitted; doing it here would mark a form nobody touched
                     const node = ref.current;
                     if (node && !node.textContent?.trim() && !node.querySelector('img')) node.innerHTML = '';
-                    emit();
                 }}
                 onPaste={handlePaste}
                 className={cn(

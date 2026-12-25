@@ -101,7 +101,7 @@ const SidebarItem: React.FC<SidebarItemProps> = ({ id, icon: Icon, label, active
             )}
         />
         <span className="font-medium text-sm flex-1">{label}</span>
-        {badge ? <><span aria-hidden="true" className="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold tabular-nums text-slate-950">{badge}</span><span className="sr-only">, {badge} por tratar</span></> : null}
+        {badge ? <><span aria-hidden="true" className="rounded-full bg-amber-400 px-2 py-0.5 text-xs font-bold tabular-nums text-slate-950">{badge}</span><span className="sr-only">, {badge} por tratar</span></> : null}
         {activeTab === id && <ChevronRight size={14} className="opacity-50" />}
     </button>
 );
@@ -133,7 +133,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ activeTab, mobileMen
                 </div>
                 <div>
                     <p className="font-serif font-bold text-lg text-white leading-none">Gestão do site</p>
-                    <span className="text-[10px] text-slate-400 uppercase tracking-widest font-semibold">Backoffice</span>
+                    <span className="text-xs text-slate-400 uppercase tracking-wider font-semibold">Backoffice</span>
                 </div>
             </div>
             <button
@@ -148,7 +148,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ activeTab, mobileMen
         <nav aria-label="Menu de administração" className="flex-1 px-4 space-y-6 overflow-y-auto py-4 custom-scrollbar">
             {sections.map(section => (
                 <div key={section.title}>
-                    <h2 className="px-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">{section.title}</h2>
+                    <h2 className="px-4 text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">{section.title}</h2>
                     <div className="space-y-1">
                         {section.items.map(item => (
                             <SidebarItem key={item.id} {...item} activeTab={activeTab} onSelect={onTabSelect} badge={item.id === 'registrations' ? pendingRegistrations : undefined} />

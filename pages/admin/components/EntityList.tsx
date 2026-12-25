@@ -143,15 +143,16 @@ export function EntityList<T>({
   }
 
   return (
-    <div className="space-y-4 animate-fade-in-up">
+    <div className="@container space-y-4 animate-fade-in-up">
       {hasToolbar && <AdminListToolbar list={list} placeholder={searchPlaceholder} noun={noun} />}
 
       {!isLoading && list.visible.length === 0 ? (
         <AdminListEmpty query={list.query} noun={noun[0]} />
       ) : (
         <>
-          {/* Desktop: scrolls horizontally instead of clipping long content */}
-          <div className="hidden overflow-hidden rounded-2xl border border-white/10 bg-dark-surface shadow-xs md:block">
+          {/* The list decides by its own width: beside the sidebar of a tablet the table
+              does not fit and its pinned actions would sit on the state column */}
+          <div className="hidden overflow-hidden rounded-2xl border border-white/10 bg-dark-surface shadow-xs @3xl:block">
             <div className="overflow-x-auto custom-scrollbar">
               <table className="w-full text-left text-sm">
                 <thead className="bg-white/5 text-slate-400">
@@ -187,8 +188,8 @@ export function EntityList<T>({
             </div>
           </div>
 
-          {/* Mobile: same actions as the desktop row, never a reduced set */}
-          <div className="space-y-3 md:hidden">
+          {/* Cards: same actions as the table row, never a reduced set */}
+          <div className="grid grid-cols-1 gap-3 @xl:grid-cols-2 @3xl:hidden">
             {isLoading
               ? [0, 1, 2].map(i => <div key={i} className="h-24 animate-pulse rounded-2xl bg-white/5" />)
               : list.visible.map(item => {
