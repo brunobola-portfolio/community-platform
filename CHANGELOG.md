@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A 37-second square clip of the petanca club for social feeds
+  (`media/community-platform-petanca-square.mp4`), cut by `node square.mjs petanca`
+
 ## [2.27.0] - 2026-12-25
 
 What happens to the teams that lose: the brackets that petanca clubs run next to the main one, checked
