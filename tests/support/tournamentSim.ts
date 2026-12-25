@@ -1,6 +1,9 @@
 import { drawConsolation, drawFinalIfReady, drawFirst, drawKnockoutRound, drawNextRound, startKnockout, type DrawOptions } from '../../convex/lib/tournament/draw';
-import { recordResult, setWithdrawn } from '../../convex/lib/tournament/engine';
+import { recordResult } from '../../convex/lib/tournament/engine';
 import { isPending, type MatchState, type TournamentState } from '../../convex/lib/tournament/model';
+import { cutoffTies } from '../../convex/lib/tournament/qualify';
+import { tournamentTables } from '../../convex/lib/tournament/tables';
+import { setWithdrawn } from '../../convex/lib/tournament/withdrawal';
 import { phaseOf } from '../../convex/lib/tournament/phase';
 import { findPreset, presetRules, matchTarget, needsWinner, type FormatRules } from '../../convex/lib/tournament/rules';
 import { teamCode } from '../../convex/lib/tournament/schedule';
@@ -46,6 +49,9 @@ export function anyResult(rules: FormatRules, match: MatchState, random: () => n
   return random() < 0.5 ? { scoreA: high, scoreB: low } : { scoreA: low, scoreB: high };
 }
 
+/** The choice a board would make of the teams level across the last place: the last ones listed. */
+export const anyPicks = (state: TournamentState) => cutoffTies(state.rules, tournamentTables(state.rules, state.teams, state.matches)).flatMap((t) => t.teams.slice(-t.places).map((x) => x.teamId));
+
 export function play(state: TournamentState, match: MatchState, random: () => number) {
   recordResult(state, match._id, anyResult(state.rules, match, random));
   drawFinalIfReady(state, random);
@@ -78,7 +84,7 @@ export function playAll(state: TournamentState, random: () => number, { leave = 
       return state;
     }
     if (draw.kind === 'round') drawNextRound(state, random);
-    else if (draw.kind === 'knockout') startKnockout(state, random);
+    else if (draw.kind === 'knockout') startKnockout(state, random, anyPicks(state));
     else if (draw.kind === 'knockoutRound') drawKnockoutRound(state, random);
     else drawConsolation(state, random);
   }

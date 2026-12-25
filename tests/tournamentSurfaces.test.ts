@@ -124,7 +124,7 @@ describe('certificates', () => {
   it('podium: the first three places and whoever won the consolation', () => {
     const list = certificatesFor(finished, { kind: 'podium', per: 'team' });
     expect(list.map((c) => c.place ?? 'consolação')).toEqual([1, 2, 3, 'consolação']);
-    expect(list[0].name).toBe(podium(finished.tournament, finished.teams, finished.matches)[0]?.name);
+    expect(list[0].name).toBe(podium(finished.tournament, finished.teams, finished.matches)[0]?.team.name);
     expect(list[3].name).toBe(consolationWinner(finished.teams, finished.matches)?.name);
   });
 

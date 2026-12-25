@@ -1,5 +1,5 @@
 import { DEFAULT_TIMEZONE, parseDeadline, parseEventDate } from '../../convex/lib/time';
-import { isAutoName } from '../../convex/lib/tournament/teamNames';
+import { isAutoName, publicTeamName } from '../../convex/lib/tournament/teamNames';
 import { isTeamEvent, placesLeft } from '../registrationState';
 import { entryNoun, podium, progress, type ViewMatch, type ViewTeam, type ViewTournament } from '../tournamentView';
 import type { Event } from '../../types';
@@ -167,10 +167,8 @@ export function promoFacts(event: PromoEvent, tournament?: PromoTournament, now:
 type StoredTournament = ViewTournament & { publicResults: boolean; showPlayers: boolean; teamSize: number };
 
 function podiumEntry(team: ViewTeam, place: PodiumEntry['place'], showPlayers: boolean): PodiumEntry {
-    // A name made from first names would give away the players the board chose to hide
-    const auto = isAutoName(team.name, team.players, team.code);
-    if (!showPlayers) return { place, name: auto ? `Equipa ${team.code}` : team.name, players: [] };
-    if (auto && team.players.length) return { place, name: joinNames(team.players), players: [] };
+    if (!showPlayers) return { place, name: publicTeamName(team, false), players: [] };
+    if (isAutoName(team.name, team.players, team.code) && team.players.length) return { place, name: joinNames(team.players), players: [] };
     return { place, name: team.name, players: team.players };
 }
 
@@ -183,8 +181,9 @@ function joinNames(names: string[]): string {
 export function promoTournament(tournament: StoredTournament, teams: ViewTeam[], matches: ViewMatch[]): PromoTournament {
     const { played, total } = progress(matches);
     const entries = podium(tournament, teams, matches)
-        .slice(0, 3)
-        .flatMap((team, i) => (team ? [podiumEntry(team, (i + 1) as PodiumEntry['place'], tournament.showPlayers)] : []));
+        // Without a 3rd place match both semi-finalists are 3rd; more names than that would not be read
+        .slice(0, 4)
+        .map(({ team, place }) => podiumEntry(team, place as PodiumEntry['place'], tournament.showPlayers));
     return {
         status: tournament.status,
         isPublic: tournament.publicResults,

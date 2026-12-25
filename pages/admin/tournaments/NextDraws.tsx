@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { useMutation } from 'convex/react';
-import { AlertTriangle, ArrowRight, Loader2, Shuffle, Undo2 } from 'lucide-react';
+import { ArrowRight, Loader2, Shuffle, Undo2 } from 'lucide-react';
 import { Button } from '../../../components/ui/UIComponents';
 import { api } from '../../../convex/_generated/api';
-import type { Doc } from '../../../convex/_generated/dataModel';
+import type { Doc, Id } from '../../../convex/_generated/dataModel';
 import type { NextDraw } from '../../../convex/lib/tournament/phase';
 import { cutoffTies, phaseFor, undoableDraw, type ViewMatch, type ViewTeam } from '../../../utils/tournamentView';
 import { ConfirmAction } from './ConfirmAction';
+import { TieChoice } from './TieChoice';
 import { useRun, type Notify } from './useRun';
 
 interface NextDrawsProps {
@@ -45,23 +46,22 @@ export const NextDraws: React.FC<NextDrawsProps> = ({ tournament, teams, matches
     const undo = useMutation(api.tournamentMatches.undoDraw);
     const { busy, run } = useRun(notify);
     const [asking, setAsking] = useState(false);
+    const [picks, setPicks] = useState<string[]>([]);
     if (tournament.status !== 'running') return null;
 
     const args = { tournamentId: tournament._id };
     const draws = phaseFor(tournament, teams, matches).draws.filter(d => (d.kind === 'knockout') === (place === 'standings'));
     const undoable = place === 'matches' ? undoableDraw(tournament, teams, matches) : null;
     const ties = place === 'standings' && draws.length ? cutoffTies(tournament, teams, matches) : [];
+    // A corrected result may have undone the tie a team was chosen in
+    const chosen = picks.filter(id => ties.some(t => t.teams.some(x => x.teamId === id)));
+    const undecided = chosen.length < ties.reduce((sum, t) => sum + t.places, 0);
 
     const work = (draw: NextDraw) => {
         if (draw.kind === 'round') return run(() => nextRound(args), n => `${n}.ª jornada sorteada.`);
         if (draw.kind === 'knockoutRound') return run(() => nextKnockout(args), name => `${name}: sorteio feito.`);
         if (draw.kind === 'consolation') return run(() => consolation(args), n => `Consolação sorteada com ${n} equipas.`);
-        return run(() => startKnockout(args), r => {
-            const also = r.consolation ? ` As outras ${r.consolation} vão à consolação.` : '';
-            return r.ties.length
-                ? `Fase final gerada com ${r.count} equipas.${also} Atenção, empate absoluto (decidido por ordem alfabética): ${r.ties.join('; ')}. Se decidirem de outra forma, use «Anular o último sorteio» em Jogos e resultados antes de lançar resultados.`
-                : `Fase final gerada com ${r.count} equipas.${also}`;
-        });
+        return run(() => startKnockout({ ...args, picks: chosen.length ? chosen as Id<'tournamentTeams'>[] : undefined }), r => `Fase final gerada com ${r.count} equipas.${r.consolation ? ` As outras ${r.consolation} vão à consolação.` : ''}`);
     };
 
     return (
@@ -69,16 +69,14 @@ export const NextDraws: React.FC<NextDrawsProps> = ({ tournament, teams, matches
             {draws.map(draw => {
                 const { text, button } = describe(draw, tournament);
                 return (
-                    <div key={draw.kind} className="flex flex-col gap-3 rounded-2xl border border-brand-500/40 bg-brand-500/10 p-4 sm:flex-row sm:items-center">
-                        <div className="flex-1 space-y-2 text-sm text-slate-100">
-                            <p>{text}</p>
-                            {ties.length > 0 && (
-                                <p role="status" className="flex items-start gap-2 text-amber-200"><AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden="true" /> Empate absoluto na última vaga: {ties.join('; ')}. Se avançar, decide a ordem alfabética.</p>
-                            )}
+                    <div key={draw.kind} className="space-y-4 rounded-2xl border border-brand-500/40 bg-brand-500/10 p-4">
+                        <TieChoice ties={ties} picks={chosen} disabled={busy} onChange={setPicks} />
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                            <p className="flex-1 text-sm text-slate-100">{text}</p>
+                            <Button disabled={busy || undecided} className="min-h-11" onClick={() => void work(draw).then(r => { if (r.ok) onDrawn?.(draw.kind); })}>
+                                {busy ? <Loader2 size={16} className="animate-spin" /> : draw.kind === 'knockout' ? <ArrowRight size={16} /> : <Shuffle size={16} />} {button}
+                            </Button>
                         </div>
-                        <Button disabled={busy} className="min-h-11" onClick={() => void work(draw).then(r => { if (r.ok) onDrawn?.(draw.kind); })}>
-                            {busy ? <Loader2 size={16} className="animate-spin" /> : draw.kind === 'knockout' ? <ArrowRight size={16} /> : <Shuffle size={16} />} {button}
-                        </Button>
                     </div>
                 );
             })}

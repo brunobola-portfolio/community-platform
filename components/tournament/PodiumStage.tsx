@@ -1,17 +1,19 @@
 import React from 'react';
 import { Trophy } from 'lucide-react';
 import { cn } from '../../utils/cn';
-import { teamLabel, type ViewTeam } from '../../utils/tournamentView';
+import { teamLabel, type PodiumPlace } from '../../utils/tournamentView';
 
 interface PodiumStageProps {
-    top: (ViewTeam | undefined)[];
+    top: PodiumPlace[];
     /** Points per team id, shown under the name when the table counts them. */
     scores?: Map<string, number>;
     scoreLabel?: string;
 }
 
 /** Second, first, third: the order of a real podium, so the champion stands in the middle. */
-const ORDER = [1, 0, 2];
+const ORDER = [2, 1, 3];
+/** Names one step can hold before they would run off the top of the screen. */
+const MAX_ON_STEP = 5;
 
 const STEP = [
     { place: '1.º', height: 'h-[42vh]', tone: 'from-amber-400/40 to-amber-500/5 border-amber-300/60', medal: 'bg-amber-400 text-amber-950' },
@@ -19,26 +21,43 @@ const STEP = [
     { place: '3.º', height: 'h-[24vh]', tone: 'from-orange-400/30 to-orange-500/5 border-orange-300/40', medal: 'bg-orange-400 text-orange-950' },
 ];
 
+interface StepNamesProps { entries: PodiumPlace[]; scores?: Map<string, number>; scoreLabel: string }
+
+/** Who stands on a step: one team in the biggest type, or several that share the place. */
+const StepNames: React.FC<StepNamesProps> = ({ entries, scores, scoreLabel }) => {
+    const shared = entries.length > 1;
+    const score = scores?.get(entries[0].team._id);
+    return (
+        <div className="space-y-3">
+            {entries.slice(0, MAX_ON_STEP).map(({ team }) => (
+                <div key={team._id} className="space-y-1">
+                    <p className={cn('font-bold leading-tight text-white', shared ? 'text-2xl xl:text-3xl' : 'text-4xl xl:text-5xl')}>{teamLabel(team)}</p>
+                    {team.players.length > 0 && entries.length <= 2 && <p className="text-xl text-slate-300">{team.players.join(' · ')}</p>}
+                </div>
+            ))}
+            {entries.length > MAX_ON_STEP && <p className="text-xl text-slate-300">e mais {entries.length - MAX_ON_STEP}</p>}
+            {score !== undefined && <p className="text-2xl tabular-nums text-slate-400">{score.toLocaleString('pt-PT')} {scoreLabel.toLowerCase()}</p>}
+        </div>
+    );
+};
+
 /**
  * The podium for the venue TV at prize-giving: three steps across the whole
- * screen, names in big type and the points each team made.
+ * screen, names in big type and the points each team made. Two champions
+ * share the first step, and the second stays empty.
  */
 export const PodiumStage: React.FC<PodiumStageProps> = ({ top, scores, scoreLabel = 'pontos' }) => (
     <div className="flex h-full items-end justify-center gap-6 pb-2">
-        {ORDER.map(i => {
-            const team = top[i];
-            if (!team) return <div key={i} className="w-1/4" />;
-            const score = scores?.get(team._id);
+        {ORDER.map(place => {
+            const entries = top.filter(p => p.place === place);
+            const step = STEP[place - 1];
+            if (!entries.length) return <div key={place} className="w-1/4" />;
             return (
-                <div key={team._id} className="flex w-1/4 flex-col items-center gap-4 text-center">
-                    {i === 0 && <Trophy size={64} className="text-amber-300" aria-hidden="true" />}
-                    <div className="space-y-1">
-                        <p className="text-4xl font-bold leading-tight text-white xl:text-5xl">{teamLabel(team)}</p>
-                        {team.players.length > 0 && <p className="text-xl text-slate-300">{team.players.join(' · ')}</p>}
-                        {score !== undefined && <p className="text-2xl tabular-nums text-slate-400">{score.toLocaleString('pt-PT')} {scoreLabel.toLowerCase()}</p>}
-                    </div>
-                    <div className={cn('flex w-full items-start justify-center rounded-t-3xl border border-b-0 bg-linear-to-b pt-6', STEP[i].height, STEP[i].tone)}>
-                        <span className={cn('flex h-20 w-20 items-center justify-center rounded-full text-3xl font-black shadow-lg', STEP[i].medal)}>{STEP[i].place}</span>
+                <div key={place} className="flex w-1/4 flex-col items-center gap-4 text-center">
+                    {place === 1 && <Trophy size={64} className="text-amber-300" aria-hidden="true" />}
+                    <StepNames entries={entries} scores={scores} scoreLabel={scoreLabel} />
+                    <div className={cn('flex w-full items-start justify-center rounded-t-3xl border border-b-0 bg-linear-to-b pt-6', step.height, step.tone)}>
+                        <span className={cn('flex h-20 w-20 items-center justify-center rounded-full text-3xl font-black shadow-lg', step.medal)}>{step.place}</span>
                     </div>
                 </div>
             );

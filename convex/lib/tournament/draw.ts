@@ -5,15 +5,16 @@
  * what cannot be drawn.
  */
 
-import { bracketSize, buildBracket, knockoutRoundTotal, roundName, seedFromGroups, seedOrder, type BracketMatch } from './bracket';
-import { BARRAGE_QUALIFIERS, addBarrageGroups, barrageError, barrageGroups } from './barrage';
-import { knockoutConsolationTeams } from './consolation';
+import { bracketSize, buildBracket, knockoutRoundTotal, roundName, seedOrder, type BracketMatch } from './bracket';
+import { addBarrageGroups, barrageError, barrageGroups } from './barrage';
+import { consolationDue, knockoutConsolationTeams } from './consolation';
 import { settleWalkover } from './engine';
 import { RuleError, activeTeams, addMatch, isPending, stageOf, type MatchState, type TournamentState } from './model';
 import { clubKey, effectiveRounds, historyOf, randomRounds, reduceClashes, sharing, swissOrder, swissRound, type Meeting, type Random } from './pairing';
-import { DEFAULT_QUALIFIERS, DEFAULT_ROUNDS, byeScore } from './rules';
+import { qualified } from './qualify';
+import { DEFAULT_ROUNDS, byeScore } from './rules';
 import { MAX_MATCHES, assignTables, groupName, groupsError, roundRobin, roundRobinMatchCount, shuffle, splitIntoGroups, type Round } from './schedule';
-import { cutoffTie, tournamentTables } from './tables';
+import { tournamentTables } from './tables';
 
 export interface DrawOptions {
     /** Shuffle the teams; otherwise they are taken in the order given. */
@@ -161,28 +162,7 @@ export function drawNextRound(state: TournamentState, random: Random): number {
 
 export interface KnockoutStart {
     count: number;
-    /** Teams level on every criterion across the qualifying line. */
-    ties: string[];
     consolation: number;
-}
-
-/** Who goes through, best first, and who is left, best first. */
-function qualified(state: TournamentState): { through: string[]; rest: string[]; ties: string[] } {
-    const tables = tournamentTables(state.rules, state.teams, state.matches).map((t) => ({ ...t, rows: t.rows.filter((r) => !r.withdrawn) }));
-    if (state.rules.format === 'rounds') {
-        const [{ rows }] = tables;
-        const count = state.rules.qualifiers ?? DEFAULT_QUALIFIERS;
-        const tie = cutoffTie(rows, count);
-        return { through: rows.slice(0, count).map((r) => r.teamId), rest: rows.slice(count).map((r) => r.teamId), ties: tie ? [tie] : [] };
-    }
-    const perGroup = state.rules.groupMode === 'barrage' ? BARRAGE_QUALIFIERS : state.rules.qualifiersPerGroup ?? 2;
-    const ties = tables.flatMap((t) => {
-        const tie = state.rules.groupMode === 'barrage' ? null : cutoffTie(t.rows, perGroup);
-        return tie ? [`Grupo ${t.group}: ${tie}`] : [];
-    });
-    const ids = tables.map((t) => t.rows.map((r) => r.teamId));
-    const left = ids.map((group) => group.slice(perGroup));
-    return { through: seedFromGroups(ids, perGroup), rest: seedFromGroups(left, Math.max(0, ...left.map((g) => g.length))), ties };
 }
 
 /** With a new draw every round the first one is drawn too; the best placed still get the byes. */
@@ -193,8 +173,12 @@ function drawSeeds(state: TournamentState, through: string[], random: Random): s
     return reduceClashes(order, bracketPairs, sharing(new Map(state.teams.map((t) => [t._id, t.group]))), byes);
 }
 
-/** The first stage is over: the best go to the knockout and, with a consolation, the others to theirs. */
-export function startKnockout(state: TournamentState, random: Random): KnockoutStart {
+/**
+ * The first stage is over: the best go to the knockout and, with a
+ * consolation, the others to theirs. `picks`: the teams the board chose where
+ * a full tie crosses the last place; required then, refused otherwise.
+ */
+export function startKnockout(state: TournamentState, random: Random, picks: string[] = []): KnockoutStart {
     if (state.rules.format !== 'groups' && state.rules.format !== 'rounds') throw new RuleError('Este torneio não tem fase de grupos.');
     if (stageOf(state, 'knockout').length) throw new RuleError('A fase final já foi gerada.');
     if (state.rules.format === 'rounds' && state.rules.qualifiers === 0) throw new RuleError('Neste torneio decide a classificação: não há fase final.');
@@ -202,12 +186,12 @@ export function startKnockout(state: TournamentState, random: Random): KnockoutS
     const stage = state.rules.format === 'groups' ? 'da fase de grupos' : 'das jornadas';
     if (pending) throw new RuleError(`Ainda ${pending === 1 ? 'falta 1 jogo' : `faltam ${pending} jogos`} ${stage}.`);
     if (roundsToDraw(state)) throw new RuleError('Ainda há jornadas por sortear.');
-    const { through, rest, ties } = qualified(state);
+    const { through, rest } = qualified(state, picks);
     if (through.length < 2) throw new RuleError('Não há equipas apuradas suficientes para a fase final.');
     addKnockout(state, state.rules.redraw ? drawSeeds(state, through, random) : through);
     const consolation = state.rules.consolation && rest.length >= 2 ? rest.length : 0;
     if (consolation) addBracket(state, 'consolation', buildBracket(rest, false));
-    return { count: through.length, ties, consolation };
+    return { count: through.length, consolation };
 }
 
 /** The knockout round waiting to be drawn, when winners are drawn again each time; null when none is. */
@@ -245,9 +229,10 @@ export function drawFinalIfReady(state: TournamentState, random: Random): boolea
 }
 
 export function drawConsolation(state: TournamentState, random: Random): number {
+    if (!state.rules.consolation) throw new RuleError('Este torneio não tem consolação: não foi ligada em Regras antes do sorteio.');
     if (stageOf(state, 'consolation').length) throw new RuleError('A consolação já foi sorteada.');
+    if (!consolationDue(state)) throw new RuleError('Ainda não se sabe quem vai à consolação: acabe primeiro os jogos da ronda.');
     const teams = knockoutConsolationTeams(state);
-    if (teams.length < 2) throw new RuleError('Ainda não há equipas suficientes para a consolação.');
     addBracket(state, 'consolation', buildBracket(shuffle(teams, random), false));
     return teams.length;
 }

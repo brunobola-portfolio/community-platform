@@ -1,6 +1,6 @@
 /**
  * Results and what they set in motion: the next match of a bracket or a pool,
- * walkovers, withdrawals, matches that will not be played. Everything works on
+ * walkovers, matches that will not be played. Everything works on
  * a copy of the tournament in memory; the server writes what changed. A
  * correction never leaves someone who lost still playing: when a later match
  * is already decided, it is refused with the reason.
@@ -10,7 +10,7 @@ import { knockoutRoundTotal, nextPosition } from './bracket';
 import { barrageFeeds } from './barrage';
 import { consolationRounds } from './consolation';
 import { RuleError, matchById, stageOf, type MatchState, type TournamentState } from './model';
-import { byeScore, matchResultError, needsWinner, resultSide, type ResultInput } from './rules';
+import { matchResultError, needsWinner, resultSide, type ResultInput } from './rules';
 
 const FINISHED = 'O torneio está terminado. Carregue em «Reabrir» para corrigir.';
 
@@ -99,7 +99,7 @@ export function assertGroupsOpen(state: TournamentState) {
  * when each round is drawn again, and the consolation bracket. Taken back if
  * nobody played them yet, refused otherwise. Returns true when one was undone.
  */
-function undoLaterDraws(state: TournamentState, match: MatchState): boolean {
+export function undoLaterDraws(state: TournamentState, match: MatchState): boolean {
     if (match.stage !== 'knockout' || match.thirdPlace) return false;
     const later = state.rules.redraw ? stageOf(state, 'knockout').filter((m) => m.round > match.round) : [];
     if (later.some((m) => m.status === 'played')) {
@@ -158,68 +158,12 @@ export function setVoid(state: TournamentState, id: string, voided: boolean) {
     assertGroupsOpen(state);
     if (voided) {
         if (match.status !== 'scheduled' && match.status !== 'postponed') throw new RuleError('Só um jogo por disputar pode ficar como «Não se joga».');
-        Object.assign(match, { status: 'void', startedAt: undefined });
+        // Told apart from a withdrawal, so a team that returns does not bring it back
+        Object.assign(match, { status: 'void', startedAt: undefined, skipped: true });
         return;
     }
     if (match.status !== 'void') return;
     const left = [match.teamA, match.teamB].some((t) => state.teams.find((x) => x._id === t)?.withdrawn);
     if (left) throw new RuleError('Uma das equipas desistiu. Para repor o jogo, desfaça primeiro a desistência em Equipas.');
-    match.status = 'scheduled';
-}
-
-/**
- * In the "rounds" format everyone plays the same number of matches, so the
- * opponent of a team that left is not robbed of one: it wins the round like an
- * exempt team. Worked out again from who is in, whichever way it changed.
- */
-function settleRound(state: TournamentState, match: MatchState) {
-    const isIn = (id: string | undefined) => !state.teams.find((t) => t._id === id)?.withdrawn;
-    const [inA, inB] = [isIn(match.teamA), isIn(match.teamB)];
-    const none = { scoreA: undefined, scoreB: undefined, winner: undefined, startedAt: undefined };
-    if (inA && inB) Object.assign(match, { ...none, status: 'scheduled' });
-    else if (!inA && !inB) Object.assign(match, { ...none, status: 'void' });
-    else {
-        const { won, lost } = byeScore(state.rules.scoring);
-        Object.assign(match, { ...none, status: 'void', winner: inA ? match.teamA : match.teamB, scoreA: inA ? won : lost, scoreB: inA ? lost : won });
-    }
-}
-
-/**
- * A team leaves mid-tournament, or comes back. Its results stay. League and
- * group matches to play are void; in "rounds" the opponent gets the win of an
- * exempt team; where matches decide who goes on, the opponent goes through.
- */
-export function setWithdrawn(state: TournamentState, teamId: string, withdrawn: boolean) {
-    const team = state.teams.find((t) => t._id === teamId);
-    if (!team) throw new RuleError('Equipa não encontrada.');
-    const mine = state.matches.filter((m) => m.teamA === teamId || m.teamB === teamId);
-    if (!withdrawn && stageOf(state, 'knockout').length && mine.some((m) => m.status === 'void')) {
-        throw new RuleError('A fase final já foi gerada a partir destes resultados: a equipa não pode voltar.');
-    }
-    team.withdrawn = withdrawn || undefined;
-    const rounds = state.rules.format === 'rounds';
-    for (const match of mine) {
-        const decides = needsWinner(state.rules, match.stage);
-        if (withdrawn) {
-            if (match.status !== 'scheduled' && match.status !== 'postponed') {
-                // Already a win for this team because the other left: nobody is left to have it
-                if (rounds && match.stage === 'league' && match.status === 'void' && match.winner) settleRound(state, match);
-            } else if (decides) settleWalkover(state, match);
-            else if (rounds && match.teamA && match.teamB) settleRound(state, match);
-            else Object.assign(match, { status: 'void', startedAt: undefined });
-        } else if (match.status === 'void') bringBack(state, match, teamId, decides, rounds);
-    }
-}
-
-/** One void match of a team that returned. */
-function bringBack(state: TournamentState, match: MatchState, teamId: string, decides: boolean, rounds: boolean) {
-    if (match.stage === 'knockout' || match.stage === 'consolation') return;
-    if (rounds) return settleRound(state, match);
-    if (decides) {
-        propagate(state, match, undefined, undefined);
-        Object.assign(match, { status: 'scheduled', winner: undefined });
-        return settleWalkover(state, match);
-    }
-    const other = state.teams.find((t) => t._id === (match.teamA === teamId ? match.teamB : match.teamA));
-    if (!other?.withdrawn) match.status = 'scheduled';
+    Object.assign(match, { status: 'scheduled', skipped: undefined });
 }

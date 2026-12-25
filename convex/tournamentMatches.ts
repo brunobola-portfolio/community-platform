@@ -133,11 +133,12 @@ export const setTable = mutation({
 
 /** Groups or rounds are over: the best go to the final stage, and the others to the consolation if there is one. */
 export const startKnockout = mutation({
-    args: { tournamentId: v.id("tournaments") },
+    // `picks`: who the board sends through where a full tie crosses the last place
+    args: { tournamentId: v.id("tournaments"), picks: v.optional(v.array(v.id("tournamentTeams"))) },
     handler: async (ctx, args) => {
         const tournament = await requireTournament(ctx, args.tournamentId);
         if (tournament.status !== "running") throw new ConvexError("Reabra o torneio antes de gerar a fase final.");
-        return await change(ctx, tournament, (state) => startInState(state, Math.random));
+        return await change(ctx, tournament, (state) => startInState(state, Math.random, args.picks));
     },
 });
 

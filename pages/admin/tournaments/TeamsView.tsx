@@ -9,6 +9,7 @@ import { ConfirmAction } from './ConfirmAction';
 import { TeamWarnings } from './TeamWarnings';
 import { api } from '../../../convex/_generated/api';
 import type { Doc, Id } from '../../../convex/_generated/dataModel';
+import { withdrawalText } from '../../../utils/tournamentText';
 import { eventFeePerPlayer, type ViewTeam } from '../../../utils/tournamentView';
 import type { ListFilter, ListSort } from '../../../hooks/useAdminList';
 import type { Event } from '../../../types';
@@ -34,12 +35,6 @@ const SORTS: ListSort<ViewTeam>[] = [
     { key: 'code', label: 'Por letra', compare: (a, b) => a.code.length - b.code.length || a.code.localeCompare(b.code) },
     { key: 'name', label: 'Nome A–Z', compare: (a, b) => a.name.localeCompare(b.name, 'pt') },
 ];
-
-/** What happens to the matches a team leaves behind depends on what they decide. */
-function withdrawalText(format: Doc<'tournaments'>['format']): string {
-    if (format === 'rounds') return 'os adversários ganham os jogos que faltam, como se estivessem isentos, e nas eliminatórias passam.';
-    return `os jogos que ainda não jogou ficam anulados${format === 'league' ? '' : ' e, nas eliminatórias, o adversário passa'}.`;
-}
 
 const euros = (value: number) => value.toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' });
 
@@ -147,7 +142,7 @@ export const TeamsView: React.FC<TeamsViewProps> = ({ event, tournament, teams, 
                             <CircleDollarSign size={16} /> {t.paid ? 'Tirar pago' : 'Pagou'}
                         </Button>
                         {!setup && (
-                            <Button size="sm" variant="ghost" disabled={busy} className="text-amber-300 hover:text-amber-200" onClick={() => (t.withdrawn ? void run(() => setWithdrawn({ id: t._id as Id<'tournamentTeams'>, withdrawn: false }), `${t.name} voltou ao torneio.`) : setToWithdraw(t))}>
+                            <Button size="sm" variant="ghost" disabled={busy} className="text-amber-300 hover:text-amber-200" onClick={() => (t.withdrawn ? void run(() => setWithdrawn({ id: t._id as Id<'tournamentTeams'>, withdrawn: false }), r => `${t.name} voltou ao torneio.${r.undone ? ' O sorteio seguinte foi anulado: acabe este jogo e sorteie de novo.' : ''}`) : setToWithdraw(t))}>
                                 {t.withdrawn ? <><Undo2 size={16} /> Voltou</> : <><UserMinus size={16} /> Desistiu</>}
                             </Button>
                         )}
@@ -174,14 +169,14 @@ export const TeamsView: React.FC<TeamsViewProps> = ({ event, tournament, teams, 
                     icon={<UserMinus size={20} />}
                     eyebrow="Desistência"
                     title={`A equipa ${toWithdraw.code} desistiu?`}
-                    description={`${toWithdraw.name}: ${withdrawalText(tournament.format)} Os resultados já lançados contam.`}
+                    description={`${toWithdraw.name}: ${withdrawalText(tournament)} Os resultados já lançados contam.`}
                     confirmLabel="Registar desistência"
                     tone="warning"
                     busy={busy}
                     onCancel={() => setToWithdraw(null)}
-                    onConfirm={() => { const team = toWithdraw; void run(() => setWithdrawn({ id: team._id as Id<'tournamentTeams'>, withdrawn: true }), `${team.name} desistiu: os jogos por disputar ${tournament.format === 'rounds' ? 'contam como ganhos para os adversários' : 'ficam anulados'}.`).then(r => { if (r.ok) setToWithdraw(null); }); }}
+                    onConfirm={() => { const team = toWithdraw; void run(() => setWithdrawn({ id: team._id as Id<'tournamentTeams'>, withdrawn: true }), `${team.name} desistiu: ${withdrawalText(tournament)}`).then(r => { if (r.ok) setToWithdraw(null); }); }}
                 >
-                    <p className="text-sm text-slate-400">Se foi engano, <b className="text-slate-200">Voltou</b> repõe os jogos enquanto a fase final não estiver gerada.</p>
+                    <p className="text-sm text-slate-400">Se foi engano, <b className="text-slate-200">Voltou</b> repõe os jogos, desde que ainda ninguém tenha jogado a ronda seguinte por causa da desistência.</p>
                 </ConfirmAction>
             )}
             {toRemove && (

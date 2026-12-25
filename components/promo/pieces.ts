@@ -118,7 +118,7 @@ export function drawQrCard(pen: Pen, card: PromoCard, x: number, y: number, w: n
 
 /** First, second and third with a rule between; the winner's row is the largest. */
 export function drawPodium(pen: Pen, card: PromoCard, box: Box): void {
-    const shares = card.podium.map((_, i) => (i === 0 ? 1.3 : 1));
+    const shares = card.podium.map((entry) => (entry.place === 1 ? 1.3 : 1));
     const total = shares.reduce((a, b) => a + b, 0);
     const unit = Math.min(box.h / total, 210);
     let y = box.y;

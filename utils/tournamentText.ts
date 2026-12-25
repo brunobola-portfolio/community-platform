@@ -65,6 +65,9 @@ export function orderText(scoring: ScoringRules): string {
 /** How a pool with a decider is ordered: by who beat whom, so no list of tie-breaks applies. */
 export const BARRAGE_TEXT = 'Em cada grupo: 1.º quem ganha 2 jogos, 2.º quem ganha a barragem. Passam os dois; os números servem só para consulta.';
 
+/** The question every three-way tie raises, wherever head-to-head is among the tie-breaks. */
+export const TIE_OF_THREE = 'No confronto direto entre três ou mais equipas, contam primeiro só os jogos entre elas, se todas se defrontaram.';
+
 export interface ExtraColumn { key: string; short: string; title: string; value: (row: StandingRow) => string }
 
 /** Tie-break values worth a column of their own: only the ones this tournament uses. */
@@ -124,9 +127,10 @@ function barrageText(rules: Rules, teams: number): string[] {
 /** What the new formats will produce, line by line; the older ones keep the sentences they had (DrawPanel). */
 export function planLines(rules: Rules, teams: number): string[] {
     const lines = rules.format === 'rounds' ? roundsText(rules, teams) : rules.format === 'groups' && rules.groupMode === 'barrage' ? barrageText(rules, teams) : [];
-    const { consolation } = planOf(rules, teams);
+    const { consolation, qualified } = planOf(rules, teams);
     if (!lines.length && rules.redraw) lines.push('Os vencedores voltam a ser sorteados em cada ronda da fase a eliminar.');
     if (consolation.length) lines.push(`Consolação para ${rules.format === 'knockout' ? 'quem perde o primeiro jogo' : 'quem não passa à fase final'}.`);
+    else if (rules.consolation && qualified) lines.push(`Com ${teams} equipas não há consolação: não sobram pelo menos duas para a jogar.`);
     return lines;
 }
 
@@ -138,4 +142,12 @@ export function timeText(rules: Rules, teams: number, perMatch: number | undefin
     const minutes = durationText(durationMinutes(rules, plan, rules.tables, perMatch));
     const where = rules.tables ? `com ${plural(rules.tables, court, many)}` : `com ${many} para todos os jogos ao mesmo tempo`;
     return `${plural(totalMatches(plan), 'jogo', 'jogos')} no total, cerca de ${minutes} ${where}.`;
+}
+
+/** What happens to the matches a team leaves behind, which depends on what they decide. */
+export function withdrawalText(rules: Pick<FormatRules, 'format' | 'groupMode'>): string {
+    if (rules.format === 'knockout') return 'o adversário passa sem jogar.';
+    if (rules.format === 'rounds') return 'os adversários ganham os jogos que faltam, como se estivessem isentos, e na fase final passam.';
+    if (rules.format === 'groups' && rules.groupMode === 'barrage') return 'o adversário ganha o jogo e segue no grupo; na fase final, passa.';
+    return `os jogos que ainda não jogou ficam anulados${rules.format === 'league' ? '' : ' e, na fase final, o adversário passa'}.`;
 }

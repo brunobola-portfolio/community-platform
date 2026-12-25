@@ -33,6 +33,8 @@ export interface MatchState {
     status: MatchStatus;
     thirdPlace?: boolean;
     startedAt?: number;
+    /** Void because the board said it will not be played, not because a team left. */
+    skipped?: boolean;
 }
 
 export interface TournamentState {
