@@ -69,7 +69,7 @@ export const AdvancedSetup: React.FC<AdvancedSetupProps> = ({ form, patch }) => 
             <summary className="flex min-h-11 cursor-pointer items-center rounded-xl px-4 text-sm font-semibold text-slate-300 hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500">Avançado</summary>
             <div className="space-y-5 px-4 pb-5 pt-2">
                 <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-slate-200">
-                    <input type="checkbox" checked={provider === 'custom'} onChange={e => patch(chooseProvider(form, e.target.checked ? 'custom' : 'openrouter'))} className="h-5 w-5 accent-brand-500" />
+                    <input type="checkbox" checked={provider === 'custom'} onChange={e => patch(chooseProvider(form, e.target.checked ? 'custom' : 'openrouter'))} className="h-5 w-5 shrink-0 accent-brand-500" />
                     Usar um servidor próprio (Ollama, LM Studio, vLLM)
                 </label>
                 {provider === 'custom' && <CustomServer form={form} patch={patch} />}

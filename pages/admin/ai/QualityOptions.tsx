@@ -25,7 +25,7 @@ export const QualityOptions: React.FC<QualityOptionsProps> = ({ provider, select
                     )}
                 >
                     <span className="flex items-center gap-2 text-sm font-semibold text-white">
-                        <input type="radio" name="chat-quality" value={option.id} checked={selected === option.id} onChange={() => onSelect(option.id)} className="h-4 w-4 accent-brand-500 outline-hidden" />
+                        <input type="radio" name="chat-quality" value={option.id} checked={selected === option.id} onChange={() => onSelect(option.id)} className="h-4 w-4 shrink-0 accent-brand-500 outline-hidden" />
                         {option.name}
                     </span>
                     <span className="mt-2 text-xs leading-relaxed text-slate-300">{option.description}</span>

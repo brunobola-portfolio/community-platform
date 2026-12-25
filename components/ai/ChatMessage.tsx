@@ -86,7 +86,7 @@ const AnswerBubble: React.FC<Pick<ChatMessageProps, 'message' | 'onNavigate'>> =
         <CloudOff size={13} aria-hidden="true" className="shrink-0" /> Sem resposta
       </span>
     )}
-    <AssistantText text={message.text} onNavigate={onNavigate} />
+    <AssistantText text={message.incomplete ? withoutPartialMarkup(message.text) : message.text} onNavigate={onNavigate} />
     {message.incomplete && !message.failed && <span className="mt-2 block text-xs text-slate-500 dark:text-slate-400">A resposta ficou incompleta.</span>}
   </div>
 );

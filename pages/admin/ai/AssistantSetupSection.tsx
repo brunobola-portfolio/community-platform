@@ -49,7 +49,7 @@ const ProviderChoice: React.FC<{ provider: Provider; onSelect: (provider: Provid
                         provider === option.id ? 'border-brand-500/60 bg-brand-500/10' : 'border-white/10 bg-black/20 hover:border-white/25',
                     )}
                 >
-                    <input type="radio" name="ai-provider" value={option.id} checked={provider === option.id} onChange={() => onSelect(option.id)} className="mt-0.5 h-4 w-4 accent-brand-500 outline-hidden" />
+                    <input type="radio" name="ai-provider" value={option.id} checked={provider === option.id} onChange={() => onSelect(option.id)} className="mt-0.5 h-4 w-4 shrink-0 accent-brand-500 outline-hidden" />
                     <span>
                         <span className="block text-sm font-semibold text-white">{option.name}</span>
                         <span className="mt-1 block text-xs text-slate-300">{option.description}</span>
