@@ -21,7 +21,8 @@ interface MatchActionsProps {
     onEdit: () => void;
 }
 
-const quiet = 'min-h-11 sm:min-h-0';
+// Tighter on phones, so three actions fit on one row
+const quiet = 'min-h-11 px-2 sm:min-h-0 sm:px-3';
 
 /** What can be done to a match besides typing its result: call, postpone, correct, take back. */
 export const MatchActions: React.FC<MatchActionsProps> = ({ match, tournament, teamA, teamB, busy, run, onEdit }) => {
