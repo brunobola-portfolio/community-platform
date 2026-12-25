@@ -64,6 +64,8 @@ export interface Manual {
     /** Bump when the content changes, like a document revision. */
     version: string;
     chapters: ManualChapter[];
+    /** Loose sheets, one per person, read standing up: larger type, and "Ficha" instead of "Capítulo". */
+    handout?: boolean;
     /** One-page summary printed last, to cut out and keep at the table. */
     quickCard?: { title: string; items: { label: string; text: string }[] };
 }

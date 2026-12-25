@@ -49,11 +49,11 @@ const TASKS: Task[] = [
         lead: 'Faz chegar o torneio às pessoas: o cartaz no café, a imagem no grupo, o pódio no fim.',
         facts: [['Quando', 'Um mês antes, na última semana, depois do sorteio e no fim.'], ['Precisa de', 'Telemóvel ou computador. Está tudo no botão **Divulgar** do evento.']],
         steps: [
-            'Em **Eventos**, abra o torneio e carregue em **Divulgar**.',
-            'Escolha o que quer anunciar: **Inscrições abertas**.',
-            'Escolha o formato: cartaz para imprimir, quadrado ou vertical para as redes.',
+            'Em **Eventos**, na linha do torneio, carregue no megafone (**Divulgar**).',
+            'Em **O que quer anunciar?**, escolha **Inscrições abertas**.',
+            'Escolha o formato: **Cartaz A4** para imprimir, **Quadrado** ou **História** para as redes.',
             'Confirme a data, a hora, o local e o preço na imagem.',
-            'Descarregue a imagem, copie o texto ao lado e envie para os grupos.',
+            'Carregue em **Descarregar** e em **Copiar texto**, e envie para os grupos.',
             'Repita com **Últimos lugares**, **Sorteio feito** e, no fim, **Pódio**.',
         ],
         trouble: [
@@ -73,11 +73,11 @@ const TASKS: Task[] = [
             'Ao receber o dinheiro, carregue em **Pagou** nessa equipa.',
             'Parceiros à sorte? Carregue em **Formar equipas à sorte** quando estiverem todos.',
             'Leia os avisos a amarelo e resolva-os.',
-            'Avise a mesa dos resultados: «equipas fechadas».',
+            'Avise a mesa dos sorteios: «equipas fechadas».',
         ],
         trouble: [
             ['Falta o parceiro a uma equipa', '**Editar** e escreva o nome de quem o substitui.'],
-            ['Chegou uma equipa depois do sorteio', 'Fale com a mesa dos resultados. Só entra se ainda não houver resultados.'],
+            ['Chegou uma equipa depois do sorteio', 'Fale com a mesa dos sorteios. Só entra se ainda não houver resultados.'],
             ['O dinheiro não bate certo', 'Compare com **Recebido**, em cima, e filtre por **Por pagar**.'],
         ],
     },
@@ -163,6 +163,7 @@ export const PETANCA_TASKS_MANUAL: Manual = {
     subtitle: 'Uma folha por tarefa, para entregar a quem ajuda',
     audience: 'Voluntários e Direção',
     version: '1.0',
+    handout: true,
     chapters: [
         {
             id: 'equipa',

@@ -71,13 +71,13 @@ export const PETANCA_TUTORIALS: HelpTutorial[] = [
         related: ['petanca-formatos', 'petanca-pistas', 'torneio-final'],
         keywords: ['consolação', 'complementar', 'principal', 'perdedores', 'perdem', 'perder', 'quem perde', 'repescagem', 'segundo quadro', 'terceiro quadro', 'série', 'séries', 'barragem', 'consolante', 'prémios'],
         media: [
-            video('petanca-consolacao', 'Acabada a primeira ronda, aparece o cartão que diz quantas equipas vão à consolação. Carrega-se em Sortear a consolação e os jogos novos aparecem ao lado dos do quadro principal. No Quadro veem-se os dois quadros.'),
+            video('petanca-consolacao', 'Lança-se o último jogo da primeira ronda da consolação e aparece o cartão que diz quantas equipas vão à complementar. Carrega-se em Sortear a complementar e os jogos novos entram nas pistas livres. No Quadro veem-se os três quadros.'),
             image('petanca-consolacao', 'O separador Quadro com o quadro principal, a consolação e a complementar, cada um com o seu vencedor'),
         ],
         steps: [
             { text: 'Um torneio pode ter três quadros: **principal**, **consolação** e **complementar**.', why: 'São os nomes mais usados nos torneios entre clubes. Em algumas regiões, o segundo quadro já se chama complementar: diga em voz alta como é no seu.' },
             { text: 'Nas séries, as duas primeiras equipas vão ao principal e as outras duas à consolação.', why: 'Na eliminatória direta, vai à consolação quem perde o primeiro jogo.' },
-            { text: 'À complementar vai quem perde o primeiro jogo da consolação.', tip: 'Só vale a pena com muitas equipas: a partir de 16.' },
+            { text: 'À complementar vai quem perde o primeiro jogo da consolação.', tip: 'Só vale a pena com muitas equipas, a partir de 16 (na consolação, 8).' },
             { text: 'Em **Regras**, no quadro **E quem perde?**, ligue **Consolação** e, se quiser, **Complementar**.', warning: 'Só se muda antes do sorteio. Decida também os prémios de cada quadro e anuncie-os.' },
             { text: 'Há prémio para o 3.º lugar? Ligue **3.º e 4.º lugar também na consolação**.', why: 'Sem esse jogo, as duas equipas que perdem as meias-finais ficam as duas em 3.º.' },
             { text: 'A barragem joga-se a menos pontos? Escreva-os em **Na barragem**.', why: 'A barragem é o último jogo da série, entre quem ganhou um e perdeu um. Joga-se muitas vezes a 11.' },
