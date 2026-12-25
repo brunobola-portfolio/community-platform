@@ -4,9 +4,11 @@ import { ConvexError, v } from "convex/values";
 import { validateMaxLength } from "./lib/validation";
 import { conflictMessage, formatNumbers, inRange, lastNumber, MAX_PER_SALE, nextFree } from "./lib/raffles/numbers";
 import { pickDistinct } from "./lib/raffles/draw";
+import { amendTickets, validReason, withoutPhones, type TicketChange, type TicketEdit } from "./lib/raffles/amend";
+import type { Access } from "./lib/auth";
 import { hasDraws, salesProblem } from "./lib/raffles/rules";
 import { groupByBuyer, matchesSearch, raffleTotals, type TicketRow } from "./lib/raffles/totals";
-import { allTickets, countersOf, logRaffle, readableRaffle, requireRaffle, ticketAt, ticketsByPayment, type Raffle, type Ticket } from "./lib/raffles/store";
+import { actorOf, allTickets, countersOf, logRaffle, readableRaffle, requireRaffle, ticketAt, ticketsByPayment, type Raffle, type Ticket } from "./lib/raffles/store";
 
 /**
  * The numbers of a raffle. A row exists only for a number that was sold, so a
@@ -142,34 +144,56 @@ async function soldAmong(ctx: MutationCtx, raffle: Raffle, numbers: number[]): P
 
 const plural = (n: number) => `${n} ${n === 1 ? "número" : "números"}`;
 
+/**
+ * Writes an edit to the tickets. A number that won a prize needs a written
+ * reason; the ticket keeps what it said before and the log says why.
+ */
+async function amend(ctx: MutationCtx, access: Access, raffle: Raffle, tickets: Ticket[], edit: TicketEdit, reason: string | undefined): Promise<TicketChange<Ticket>[]> {
+    const result = amendTickets(raffle.prizes, tickets, edit, { reason, by: actorOf(access), at: Date.now() });
+    if (result.error !== undefined) throw new ConvexError(result.error);
+    for (const { ticket, patch } of result.changes) await ctx.db.patch(ticket._id, patch);
+    const what = edit.paid === undefined ? "dados do comprador corrigidos" : edit.paid ? "marcado como pago" : "marcado por pagar";
+    for (const { ticket } of result.changes.filter((c) => c.won)) {
+        await logRaffle(ctx, access, "update", `${raffle.title}: número premiado ${ticket.number}, ${what}. Motivo: ${withoutPhones(validReason(reason)!)}`);
+    }
+    const others = result.changes.filter((c) => !c.won).map((c) => c.ticket.number);
+    // Once numbers were drawn, who paid decides who could win: it leaves a trace
+    if (others.length && hasDraws(raffle)) {
+        await logRaffle(ctx, access, "update", `${raffle.title}: ${plural(others.length)} (${formatNumbers(others)}), ${what} depois do primeiro prémio`);
+    }
+    return result.changes;
+}
+
 export const setPaid = mutation({
-    args: { raffleId: v.id("raffles"), numbers: v.array(v.number()), paid: v.boolean() },
+    args: { raffleId: v.id("raffles"), numbers: v.array(v.number()), paid: v.boolean(), reason: v.optional(v.string()) },
     handler: async (ctx, args) => {
         const { access, raffle } = await requireRaffle(ctx, args.raffleId);
         if (raffle.ticketPrice === 0) throw new ConvexError("Este sorteio é grátis: não há pagamentos a marcar.");
         const tickets = await soldAmong(ctx, raffle, args.numbers);
-        const changed = tickets.filter((t) => t.paid !== args.paid);
         const counters = await countersOf(ctx, raffle);
-        for (const t of changed) await ctx.db.patch(t._id, { paid: args.paid });
-        await ctx.db.patch(raffle._id, { soldCount: counters.soldCount, paidCount: counters.paidCount + (args.paid ? changed.length : -changed.length), updatedAt: Date.now() });
-        // Once numbers were drawn, who paid decides who could win: it leaves a trace
-        if (changed.length && hasDraws(raffle)) {
-            await logRaffle(ctx, access, "update", `${raffle.title}: ${plural(changed.length)} (${formatNumbers(changed.map((t) => t.number))}) ${args.paid ? "marcados como pagos" : "marcados por pagar"} depois do primeiro prémio`);
-        }
-        return { changed: changed.length, notSold: new Set(args.numbers).size - tickets.length };
+        const changed = (await amend(ctx, access, raffle, tickets, { paid: args.paid }, args.reason)).length;
+        await ctx.db.patch(raffle._id, { soldCount: counters.soldCount, paidCount: counters.paidCount + (args.paid ? changed : -changed), updatedAt: Date.now() });
+        return { changed, notSold: new Set(args.numbers).size - tickets.length };
     },
 });
 
 /** Corrects the name, phone or seller of numbers already sold. */
 export const correct = mutation({
-    args: { raffleId: v.id("raffles"), numbers: v.array(v.number()), buyerName: v.string(), buyerPhone: v.optional(v.string()), seller: v.optional(v.string()) },
+    args: { raffleId: v.id("raffles"), numbers: v.array(v.number()), buyerName: v.string(), buyerPhone: v.optional(v.string()), seller: v.optional(v.string()), reason: v.optional(v.string()) },
     handler: async (ctx, args) => {
         const { access, raffle } = await requireRaffle(ctx, args.raffleId);
         const buyer = cleanBuyer(args);
         const tickets = await soldAmong(ctx, raffle, args.numbers);
-        for (const t of tickets) await ctx.db.patch(t._id, buyer);
-        if (hasDraws(raffle)) await logRaffle(ctx, access, "update", `${raffle.title}: dados de comprador corrigidos depois do primeiro prémio, ${formatNumbers(tickets.map((t) => t.number))}`);
-        return { changed: tickets.length };
+        return { changed: (await amend(ctx, access, raffle, tickets, buyer, args.reason)).length };
+    },
+});
+
+/** What a winning ticket said before each change, for whoever runs the raffle. */
+export const history = query({
+    args: { raffleId: v.id("raffles"), number: v.number() },
+    handler: async (ctx, args) => {
+        if (!(await readableRaffle(ctx, args.raffleId))) return [];
+        return (await ticketAt(ctx, args.raffleId, args.number))?.history ?? [];
     },
 });
 
@@ -178,8 +202,8 @@ export const voidSale = mutation({
     args: { raffleId: v.id("raffles"), numbers: v.array(v.number()) },
     handler: async (ctx, args) => {
         const { access, raffle } = await requireRaffle(ctx, args.raffleId);
-        // A cancelled raffle still lets the board clear the sales it is refunding
-        const problem = raffle.status === "cancelled" ? null : salesProblem(raffle);
+        // A cancelled raffle still lets the board clear the sales it is refunding, but never after a prize came out
+        const problem = raffle.status === "cancelled" && !hasDraws(raffle) ? null : salesProblem(raffle);
         if (problem) throw new ConvexError(problem);
         const tickets = await soldAmong(ctx, raffle, args.numbers);
         const counters = await countersOf(ctx, raffle);

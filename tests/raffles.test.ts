@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { conflictMessage, formatNumbers, nextFree, parseNumbers } from '../convex/lib/raffles/numbers';
 import { drawWinners, pickDistinct, uniformIndex } from '../convex/lib/raffles/draw';
-import { fieldsProblem, mergePrizes, salesProblem, statusProblem, tariffProblem, type Prize } from '../convex/lib/raffles/rules';
+import { amendTickets, removalProblem, withoutPhones, wonNumbers } from '../convex/lib/raffles/amend';
+import { fieldsProblem, mergePrizes, resultsKept, salesProblem, statusProblem, tariffProblem, type Prize } from '../convex/lib/raffles/rules';
 import { amount, groupByBuyer, matchesSearch, raffleTotals, NO_SELLER } from '../convex/lib/raffles/totals';
 
 const RANGE = { firstNumber: 1, ticketCount: 200 };
@@ -172,9 +173,22 @@ describe('changing a raffle', () => {
         expect(mergePrizes([], [{ name: ' ' }]).error).toBeDefined();
     });
 
-    it('gives a prize sent twice its own identity', () => {
-        const ids = mergePrizes([{ id: 'p1', name: 'A' }], [{ id: 'p1', name: 'A' }, { id: 'p1', name: 'B' }]).prizes?.map((p) => p.id);
-        expect(ids).toEqual(['p1', 'p2']);
+    it('refuses the same prize sent twice, which used to move a drawn result', () => {
+        const current: Prize[] = [{ id: 'p1', name: 'Presunto' }, { id: 'p2', name: 'Vinho', winningNumber: 7, drawnAt: 1 }];
+        const attack = [{ id: 'p2', name: 'Vinho' }, { id: 'p2', name: 'Vinho' }];
+        expect(mergePrizes(current, attack).error).toContain('duas vezes');
+        expect(mergePrizes([{ id: 'p1', name: 'A' }], [{ id: 'p1', name: 'A' }, { id: 'p1', name: 'B' }]).error).toContain('duas vezes');
+    });
+
+    it('checks that every drawn prize is where it was, with the same name and number', () => {
+        const drawn: Prize = { id: 'p1', name: 'Presunto', winningNumber: 7, drawnAt: 1 };
+        const open: Prize = { id: 'p2', name: 'Vinho' };
+        expect(resultsKept([drawn, open], [drawn, { ...open, name: 'Bolo' }])).toBe(true);
+        expect(resultsKept([drawn, open], [open, drawn])).toBe(false);
+        expect(resultsKept([drawn, open], [open])).toBe(false);
+        for (const change of [{ id: 'p9' }, { name: 'Outro' }, { winningNumber: 8 }, { winningNumber: undefined }]) {
+            expect(resultsKept([drawn, open], [{ ...drawn, ...change }, open])).toBe(false);
+        }
     });
 
     it('does not cancel or hide a raffle that already has winners', () => {
@@ -183,6 +197,61 @@ describe('changing a raffle', () => {
         expect(statusProblem({ ...base, soldCount: 3 }, 'draft')).toContain('vendidos');
         expect(statusProblem({ ...base, soldCount: 3 }, 'cancelled')).toBeNull();
         expect(statusProblem({ ...base, status: 'cancelled', soldCount: 3 }, 'open')).toBeNull();
+    });
+});
+
+describe('changing a ticket after the draw', () => {
+    const prizes: Prize[] = [
+        { id: 'p1', name: 'Presunto', winningNumber: 7, redraws: [{ number: 3, reason: 'Prescindiu', at: 1 }] },
+        { id: 'p2', name: 'Vinho' },
+    ];
+    const winner = { number: 7, buyerName: 'Ana', buyerPhone: '910000001', seller: 'João', paid: true };
+    const other = { number: 8, buyerName: 'Rui', paid: true };
+    const why = { reason: 'Nome trocado no talão', by: 'direcao@exemplo.pt', at: 50 };
+    const buyer = { buyerName: 'Marta', buyerPhone: undefined, seller: undefined };
+
+    it('counts the numbers that came out, also the ones set aside', () => {
+        expect([...wonNumbers(prizes)].sort()).toEqual([3, 7]);
+    });
+
+    it('does not change the buyer of a winning number without a written reason', () => {
+        for (const reason of [undefined, '', '  ab  ']) {
+            const refused = amendTickets(prizes, [other, winner], buyer, { ...why, reason });
+            expect(refused.error).toContain('número 7');
+            expect(refused.changes).toBeUndefined();
+        }
+    });
+
+    it('asks the same for a payment, in both directions', () => {
+        expect(amendTickets(prizes, [winner], { paid: false }, { ...why, reason: undefined }).error).toContain('motivo');
+        expect(amendTickets(prizes, [{ ...winner, paid: false }], { paid: true }, { ...why, reason: undefined }).error).toContain('motivo');
+        expect(amendTickets(prizes, [{ ...other, number: 3 }], { paid: false }, { ...why, reason: undefined }).error).toContain('número 3');
+    });
+
+    it('keeps who had the winning number, and adds to what was already kept', () => {
+        const first = amendTickets(prizes, [winner, other], buyer, why).changes!;
+        const kept = { at: 50, by: 'direcao@exemplo.pt', reason: 'Nome trocado no talão', buyerName: 'Ana', buyerPhone: '910000001', seller: 'João', paid: true };
+        expect(first[0]).toEqual({ ticket: winner, won: true, patch: { ...buyer, history: [kept] } });
+        expect(first[1]).toEqual({ ticket: other, won: false, patch: buyer });
+        const again = amendTickets(prizes, [{ number: 7, buyerName: 'Marta', paid: true, history: [kept] }], { paid: false }, { ...why, at: 60 }).changes!;
+        expect(again[0].patch.history).toEqual([kept, { at: 60, by: why.by, reason: why.reason, buyerName: 'Marta', paid: true }]);
+    });
+
+    it('leaves alone what does not change, and other numbers need no reason', () => {
+        expect(amendTickets(prizes, [winner], { paid: true }, { ...why, reason: undefined }).changes).toEqual([]);
+        expect(amendTickets(prizes, [other], buyer, { ...why, reason: undefined }).changes).toHaveLength(1);
+    });
+
+    it('asks a reason to delete a raffle that has results', () => {
+        expect(removalProblem(prizes, undefined)).toContain('motivo');
+        expect(removalProblem(prizes, 'Era um teste')).toBeNull();
+        expect(removalProblem([prizes[1]], undefined)).toBeNull();
+    });
+
+    it('never lets a phone number written in the reason reach the log', () => {
+        expect(withoutPhones('Afinal é o 910 000 001 da Marta')).toBe('Afinal é o [telemóvel] da Marta');
+        expect(withoutPhones('+351 910-000-001 e 910000002')).toBe('[telemóvel] e [telemóvel]');
+        expect(withoutPhones('Trocou o 7 pelo 1250 em 24/12/2026')).toBe('Trocou o 7 pelo 1250 em 24/12/2026');
     });
 });
 

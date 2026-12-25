@@ -3,6 +3,7 @@ import type { MutationCtx } from "./_generated/server";
 import { ConvexError, v } from "convex/values";
 import { validateMaxLength } from "./lib/validation";
 import { drawWinners } from "./lib/raffles/draw";
+import { withoutPhones } from "./lib/raffles/amend";
 import { isDrawn, MIN_REASON } from "./lib/raffles/rules";
 import { allTickets, logRaffle, requireRaffle, ticketsByPayment, type Raffle } from "./lib/raffles/store";
 
@@ -88,7 +89,7 @@ export const redraw = mutation({
         const [won] = outcome.winners;
         const prizes = raffle.prizes.map((p) => (p.id === prize.id ? { ...p, winningNumber: won.number, poolSize: won.poolSize, drawnAt: Date.now(), redraws } : p));
         await ctx.db.patch(raffle._id, { prizes, updatedAt: Date.now() });
-        await logRaffle(ctx, access, "update", `Prémio sorteado de novo em ${raffle.title}: ${prize.name}, saiu o número ${won.number} em vez do ${previous} (${entered(won.poolSize, args.includeUnpaid, raffle)}). Motivo: ${reason}`);
+        await logRaffle(ctx, access, "update", `Prémio sorteado de novo em ${raffle.title}: ${prize.name}, saiu o número ${won.number} em vez do ${previous} (${entered(won.poolSize, args.includeUnpaid, raffle)}). Motivo: ${withoutPhones(reason)}`);
         return { number: won.number };
     },
 });

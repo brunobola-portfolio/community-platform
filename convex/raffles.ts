@@ -9,6 +9,7 @@ import { cleanupStorageOnDelete, reconcileImageUpdate } from "./lib/cascade";
 import { retainUrl } from "./lib/uploads";
 import { parseEventDate } from "./lib/time";
 import { uniqueSlug, validateMaxLength, validateRequired } from "./lib/validation";
+import { removalProblem, validReason, withoutPhones, wonNumbers } from "./lib/raffles/amend";
 import { formatNumbers } from "./lib/raffles/numbers";
 import { fieldsProblem, hasDraws, isDrawn, mergePrizes, salesProblem, statusProblem, tariffProblem } from "./lib/raffles/rules";
 import { allTickets, countersOf, logRaffle, readableRaffle, requireRaffle, soldSpan, ticketAt, type Raffle } from "./lib/raffles/store";
@@ -188,20 +189,22 @@ export const setStatus = mutation({
     },
 });
 
-/** Deletes the raffle and its tickets. With sales or results it asks to be told twice, and the log keeps the winners. */
+/** Deletes the raffle and its tickets. With sales it asks to be told twice; with results it also needs a reason, and the log keeps the winners. */
 export const remove = mutation({
-    args: { id: v.id("raffles"), discardTickets: v.optional(v.boolean()) },
+    args: { id: v.id("raffles"), discardTickets: v.optional(v.boolean()), reason: v.optional(v.string()) },
     handler: async (ctx, args) => {
         const { access, raffle } = await requireRaffle(ctx, args.id);
         const tickets = await allTickets(ctx, raffle._id);
         if ((tickets.length > 0 || hasDraws(raffle)) && !args.discardTickets) {
             throw new ConvexError(`Este sorteio tem ${tickets.length} números vendidos. Confirme que quer apagar também as vendas e os resultados.`);
         }
+        const problem = removalProblem(raffle.prizes, args.reason);
+        if (problem) throw new ConvexError(problem);
         for (const ticket of tickets) await ctx.db.delete(ticket._id);
         await cleanupStorageOnDelete(ctx, raffle, ["image"], ["externalImage"]);
         await ctx.db.delete(raffle._id);
-        const won = raffle.prizes.filter(isDrawn).map((p) => p.winningNumber!);
-        await logRaffle(ctx, access, "delete", `Sorteio apagado: ${raffle.title} (${tickets.length} números vendidos${won.length ? `; saíram ${formatNumbers(won)}` : ""})`);
+        const won = [...wonNumbers(raffle.prizes)];
+        await logRaffle(ctx, access, "delete", `Sorteio apagado: ${raffle.title} (${tickets.length} números vendidos${won.length ? `; saíram ${formatNumbers(won)}` : ""})${won.length ? `. Motivo: ${withoutPhones(validReason(args.reason)!)}` : ""}`);
     },
 });
 

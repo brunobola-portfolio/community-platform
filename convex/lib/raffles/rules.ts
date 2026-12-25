@@ -66,12 +66,20 @@ export function tariffProblem(current: NumberRange & { ticketPrice: number } & R
 
 export type MergedPrizes = { prizes: Prize[]; error?: undefined } | { prizes?: undefined; error: string };
 
+/** Whatever an edit did, every drawn prize is still in its place with the same id, name and number. */
+export const resultsKept = (before: readonly Prize[], after: readonly Prize[]) =>
+    before.every((prize, i) => !isDrawn(prize)
+        || (after[i]?.id === prize.id && after[i].name === prize.name && after[i].winningNumber === prize.winningNumber));
+
 /** Applies the edited list, keeping every result where it was announced. */
 export function mergePrizes(current: readonly Prize[], next: readonly { id?: string; name: string }[]): MergedPrizes {
     const cleaned = next.map((p) => ({ id: p.id, name: p.name.trim() })).filter((p) => p.name);
     if (!cleaned.length) return { error: 'Escreva pelo menos um prémio.' };
     if (cleaned.length > MAX_PRIZES) return { error: `Um sorteio tem no máximo ${MAX_PRIZES} prémios.` };
     if (cleaned.some((p) => p.name.length > 120)) return { error: 'O nome de cada prémio tem no máximo 120 caracteres.' };
+    const ids = cleaned.flatMap((p) => (p.id === undefined ? [] : [p.id]));
+    // The second copy would push a drawn prize, result included, to another place
+    if (new Set(ids).size !== ids.length) return { error: 'O mesmo prémio foi enviado duas vezes. Atualize a página e tente de novo.' };
     for (const [i, prize] of current.entries()) {
         if (!isDrawn(prize)) continue;
         if (cleaned[i]?.id !== prize.id || cleaned[i].name !== prize.name) {
@@ -85,12 +93,9 @@ export function mergePrizes(current: readonly Prize[], next: readonly { id?: str
     let counter = Math.max(0, ...current.map((p) => Number(/^p(\d+)$/.exec(p.id)?.[1] ?? 0)));
     const prizes = cleaned.map((p) => {
         const existing = p.id === undefined ? undefined : known.get(p.id);
-        if (existing) {
-            known.delete(existing.id); // an id sent twice is a new prize the second time
-            return { ...existing, name: p.name };
-        }
-        return { id: `p${++counter}`, name: p.name };
+        return existing ? { ...existing, name: p.name } : { id: `p${++counter}`, name: p.name };
     });
+    if (!resultsKept(current, prizes)) return { error: 'Essa alteração mexia num prémio já sorteado. Não se gravou nada.' };
     return { prizes };
 }
 

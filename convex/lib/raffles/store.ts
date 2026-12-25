@@ -69,13 +69,16 @@ export async function soldSpan(ctx: QueryCtx, raffleId: Id<'raffles'>): Promise<
     return { lowest: first?.number, highest: last?.number };
 }
 
+/** Who is doing it, as the activity log writes it. */
+export const actorOf = (access: Access) => access.user.email ?? access.user.name ?? 'Utilizador';
+
 /** One line in the activity log. Never a buyer's name: only numbers, prizes and reasons. */
 export async function logRaffle(ctx: MutationCtx, access: Access, action: 'create' | 'update' | 'delete', description: string) {
     await ctx.db.insert('activityLogs', {
         action,
         target: 'Sorteio de prémios',
         description,
-        user: access.user.email ?? access.user.name ?? 'Utilizador',
+        user: actorOf(access),
         timestamp: Date.now(),
     });
 }

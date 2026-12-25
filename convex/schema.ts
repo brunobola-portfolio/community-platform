@@ -143,6 +143,16 @@ export default defineSchema({
     buyerPhone: v.optional(v.string()),
     seller: v.optional(v.string()),
     paid: v.boolean(),
+    // What a winning ticket said before each change. Only added to, and only read in the raffles area
+    history: v.optional(v.array(v.object({
+      at: v.number(),
+      by: v.string(),
+      reason: v.string(),
+      buyerName: v.string(),
+      buyerPhone: v.optional(v.string()),
+      seller: v.optional(v.string()),
+      paid: v.boolean(),
+    }))),
     createdAt: v.number(),
   })
     .index("by_raffle_number", ["raffleId", "number"])
