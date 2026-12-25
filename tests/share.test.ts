@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { absoluteUrl, eventPath, eventShareText, facebookShareUrl, postPath, whatsappShareUrl } from '../utils/share';
+import { absoluteUrl, clubPath, eventPath, eventShareText, facebookShareUrl, postPath, whatsappShareUrl } from '../utils/share';
 import { escapeHtml, renderSharePage, resolveImageUrl, scriptString, shortDescription, SHARE_DESCRIPTION_LENGTH } from '../convex/lib/shareHtml';
 import { convexSiteOrigin, sharePreviewRule } from '../vite.config';
 
@@ -7,6 +7,7 @@ describe('share links', () => {
   it('builds addresses a slug cannot break out of', () => {
     expect(eventPath('festa de verão')).toBe('/events/festa%20de%20ver%C3%A3o');
     expect(postPath('a/b')).toBe('/blog/a%2Fb');
+    expect(clubPath('petanca')).toBe('/clubes/petanca');
     expect(absoluteUrl('/events/x', 'https://example.org')).toBe('https://example.org/events/x');
   });
 
@@ -109,6 +110,14 @@ describe('crawler proxy rule', () => {
     expect(rule).toContain('facebookexternalhit');
     expect(rule).not.toMatch(/Googlebot|bingbot/i);
     expect(rule).toContain('url="https://x.convex.site/share/{R:1}/{R:2}"');
+  });
+
+  it('covers events, articles and clubs, and nothing below their pages', () => {
+    const match = sharePreviewRule('https://x.convex.site').match(/match url="([^"]+)"/);
+    const pattern = new RegExp(match?.[1] ?? 'missing');
+    expect(['events/arraial', 'blog/noticia', 'clubes/petanca/'].every((p) => pattern.test(p))).toBe(true);
+    expect(pattern.test('events/arraial/torneio')).toBe(false);
+    expect(pattern.test('clubes')).toBe(false);
   });
 
   it('proxies with ARR and redirects without it', () => {

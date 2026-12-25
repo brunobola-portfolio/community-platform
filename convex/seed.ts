@@ -1,10 +1,11 @@
 import { internalAction } from "./_generated/server";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
 import {
 
     INITIAL_EVENTS, INITIAL_POSTS, INITIAL_MEMBERS, INITIAL_SPONSORS,
-    INITIAL_CATEGORIES, INITIAL_NOTIFICATIONS,
+    INITIAL_CATEGORIES, INITIAL_CLUBS, INITIAL_NOTIFICATIONS,
     INITIAL_ACTION_AREAS, INITIAL_STATS, INITIAL_SPONSOR_TIERS, INITIAL_DOCUMENTS, INITIAL_ALBUMS, INITIAL_MILESTONES
 } from "./mockData";
 
@@ -188,6 +189,15 @@ export const seed = internalAction({
             if (match) categorySlugMap[cat.id] = match._id;
         }
 
+        // Clubs come before the events that belong to them
+        console.log("Seeding Clubs...");
+        const clubByEventSlug = new Map<string, Id<"clubs">>();
+        for (const { eventSlugs, imageUrl, ...club } of INITIAL_CLUBS) {
+            const image = (await ctx.runQuery(internal.seedHelpers.rowExists, { table: "clubs", key: club.slug })) ? undefined : await uploadImage(imageUrl, club.name);
+            const clubId: Id<"clubs"> = await ctx.runMutation(internal.seedHelpers.createClub, { ...club, image, externalImage: imageUrl });
+            for (const slug of eventSlugs) clubByEventSlug.set(slug, clubId);
+        }
+
         // 2. Events
         console.log("Seeding Events...");
         const eventIdMap: Record<number, string> = {};
@@ -200,6 +210,7 @@ export const seed = internalAction({
 
             const realId = await ctx.runMutation(internal.seedHelpers.createEvent, {
                 ...eventData,
+                clubId: clubByEventSlug.get(event.slug),
                 categoryId: categorySlugMap[categoryId] || String(categoryId),
                 image: storageId,
                 externalImage: imageUrl,

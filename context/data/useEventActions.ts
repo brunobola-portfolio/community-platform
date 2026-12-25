@@ -27,6 +27,7 @@ export function useEventActions({ logActivity, describeAction }: ActionDeps) {
           location: data.location || 'Sede da associação',
           slug: data.slug?.trim() || slugify(data.title),
           categoryId: String(data.categoryId),
+          clubId: (data.clubId || undefined) as Id<"clubs"> | undefined,
           externalImage: imageUrl || data.externalImage,
           status: (data.status || 'published') as 'published' | 'draft',
         });
@@ -44,7 +45,7 @@ export function useEventActions({ logActivity, describeAction }: ActionDeps) {
     async (id: string, data: Partial<EventCreateArgs>): Promise<ActionResult> => {
       try {
         // category is joined client-side for display; the validator rejects it
-        const { imageUrl, status, category: _category, ...rest } =
+        const { imageUrl, status, clubId, category: _category, ...rest } =
           data as Partial<EventCreateArgs> & { category?: string };
         if (rest.categoryId) rest.categoryId = String(rest.categoryId);
         // '' means the admin removed the image; undefined means untouched
@@ -53,6 +54,7 @@ export function useEventActions({ logActivity, describeAction }: ActionDeps) {
           id: id as Id<"events">,
           ...rest,
           ...(status !== undefined ? { status: status as 'published' | 'draft' } : {}),
+          ...(clubId !== undefined ? { clubId: clubId as Id<"clubs"> | null } : {}),
         });
         logActivity('update', 'Evento', describeAction('Evento atualizado', id));
         return { success: true };

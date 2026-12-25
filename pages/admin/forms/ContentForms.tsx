@@ -14,6 +14,7 @@ import { RegistrationFormBuilder } from '../editors/RegistrationFormBuilder';
 import type { AdminFormData, AdminFormModalProps } from '../types';
 import type { FieldHelpers, NumHelper } from './types';
 import { Field } from '../components/Field';
+import { ClubField } from './ClubField';
 
 /** A record may still hold a category that no longer exists; list it so the select does not lie. */
 const CategoryOptions: React.FC<{ categories: AdminFormModalProps['categories']; current: string }> = ({ categories, current }) => (
@@ -96,6 +97,7 @@ export const EventForm: React.FC<EventFormProps> = ({
         <div className="md:col-span-1 space-y-6">
             <Field label="Título"><input required value={str('title')} onChange={e => setField('title', e.target.value)} className={STD_INPUT_CLASS} /></Field>
             <Field label="Categoria"><AdminSelect value={str('categoryId')} onChange={e => setField('categoryId', e.target.value)}><CategoryOptions categories={categories} current={str('categoryId')} /></AdminSelect></Field>
+            <ClubField value={str('clubId')} onChange={clubId => setField('clubId', clubId)} />
             <Field label="Data"><input type="datetime-local" value={str('date')} onChange={e => setField('date', e.target.value)} className={STD_INPUT_CLASS} required /></Field>
             <Field label="Estado"><AdminSelect value={str('status', 'published')} onChange={e => setField('status', e.target.value)}>
                     <option value="published">Publicado</option>

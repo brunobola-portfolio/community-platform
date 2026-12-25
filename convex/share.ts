@@ -6,7 +6,7 @@ import { parseEventDate } from "./lib/time";
 import { renderSharePage, resolveImageUrl, type ShareCard } from "./lib/shareHtml";
 
 /**
- * Link previews for shared events and articles. Only published content is
+ * Link previews for shared events, articles and clubs. Only published content is
  * described: a draft's slug leaked in a message must not preview its contents.
  */
 
@@ -72,6 +72,33 @@ export const postCard = internalQuery({
     },
 });
 
+export const clubCard = internalQuery({
+    args: { slug: v.string() },
+    returns: cardShape,
+    handler: async (ctx, { slug }) => {
+        const club = await ctx.db
+            .query("clubs")
+            .withIndex("by_slug", (q) => q.eq("slug", slug))
+            .first();
+        if (!club || !club.published) return null;
+
+        const image = club.image ? (await ctx.storage.getUrl(club.image)) ?? undefined : club.externalImage;
+        return {
+            title: club.name,
+            description: [club.tagline || club.modality, club.schedule, club.tagline ? "" : toExcerpt(club.description ?? "")].filter(Boolean).join(" · "),
+            image: image || undefined,
+            siteName: await siteName(ctx),
+        };
+    },
+});
+
+/** What `/share/<kind>/<slug>` can describe; the kind is also the public path. */
+const SHARED = {
+    events: { card: internal.share.eventCard, type: "event" },
+    blog: { card: internal.share.postCard, type: "article" },
+    clubes: { card: internal.share.clubCard, type: "page" },
+} as const;
+
 /**
  * The public site origin, from SITE_URL only. Request headers are never used:
  * Host and X-Forwarded-Host are chosen by the caller, and a page cached for
@@ -104,7 +131,11 @@ function htmlResponse(body: string, status = 200): Response {
     });
 }
 
-/** `/share/events/<slug>` and `/share/blog/<slug>`. */
+function isShared(kind: string): kind is keyof typeof SHARED {
+    return Object.hasOwn(SHARED, kind);
+}
+
+/** `/share/events/<slug>`, `/share/blog/<slug>` and `/share/clubes/<slug>`. */
 export const sharePage = httpAction(async (ctx, request) => {
     const url = new URL(request.url);
     const [, , kind, rawSlug] = url.pathname.split("/");
@@ -123,13 +154,12 @@ export const sharePage = httpAction(async (ctx, request) => {
         });
     }
 
-    if (!slug || (kind !== "events" && kind !== "blog")) {
+    if (!slug || !isShared(kind)) {
         return Response.redirect(origin, 302);
     }
 
-    const card = kind === "events"
-        ? await ctx.runQuery(internal.share.eventCard, { slug })
-        : await ctx.runQuery(internal.share.postCard, { slug });
+    const { card: cardQuery, type } = SHARED[kind];
+    const card = await ctx.runQuery(cardQuery, { slug });
 
     const canonicalUrl = `${origin}/${kind}/${encodeURIComponent(slug)}`;
     if (!card) {
@@ -143,7 +173,7 @@ export const sharePage = httpAction(async (ctx, request) => {
         description: card.description,
         image: resolveImageUrl(card.image, origin),
         canonicalUrl,
-        type: kind === "events" ? "event" : "article",
+        type,
     };
     return htmlResponse(renderSharePage(page));
 });

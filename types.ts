@@ -171,6 +171,8 @@ export interface Event {
   // Relationships
   categoryId: string;
   category?: string; // Denormalized field populated in DataContext enrichment
+  /** The club (section) that runs it; unset = the association itself. */
+  clubId?: string;
 
   // Display
   isHighlight?: boolean;
