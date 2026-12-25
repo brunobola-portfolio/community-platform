@@ -29,7 +29,7 @@ export const ClubRankingSection: React.FC<ClubRankingSectionProps> = ({ club, dr
                 <input type="checkbox" checked={draft.showRanking} onChange={e => set('showRanking', e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-brand-500" />
                 <span>
                     <span className="block font-medium text-white">Mostrar o ranking na página do clube</span>
-                    <span className="mt-1 block text-sm leading-relaxed text-slate-400">Os nomes dos jogadores ficam públicos, mesmo os de torneios que não mostram jogadores. Avise-os antes. Desligado, só a Direção vê a tabela.</span>
+                    <span className="mt-1 block text-sm leading-relaxed text-slate-400">Os nomes dos jogadores ficam públicos: avise-os antes. Só contam os torneios que já mostram a classificação e os jogadores no site. Desligado, só a Direção vê a tabela.</span>
                 </span>
             </label>
 

@@ -49,6 +49,7 @@ import type * as lib_cascade from "../lib/cascade.js";
 import type * as lib_cleanupTestUsers from "../lib/cleanupTestUsers.js";
 import type * as lib_clubs_input from "../lib/clubs/input.js";
 import type * as lib_clubs_ranking from "../lib/clubs/ranking.js";
+import type * as lib_clubs_season from "../lib/clubs/season.js";
 import type * as lib_clubs_similarNames from "../lib/clubs/similarNames.js";
 import type * as lib_clubs_store from "../lib/clubs/store.js";
 import type * as lib_email_eventFormat from "../lib/email/eventFormat.js";
@@ -151,6 +152,7 @@ declare const fullApi: ApiFromModules<{
   "lib/cleanupTestUsers": typeof lib_cleanupTestUsers;
   "lib/clubs/input": typeof lib_clubs_input;
   "lib/clubs/ranking": typeof lib_clubs_ranking;
+  "lib/clubs/season": typeof lib_clubs_season;
   "lib/clubs/similarNames": typeof lib_clubs_similarNames;
   "lib/clubs/store": typeof lib_clubs_store;
   "lib/email/eventFormat": typeof lib_email_eventFormat;

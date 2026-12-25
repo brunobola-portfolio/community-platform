@@ -118,7 +118,8 @@ export const bySlug = query({
 });
 
 /**
- * The season table with players' names, only when the board turned it on.
+ * The season table with players' names, only when the board turned it on and
+ * only from tournaments that already show their players.
  * Apart from `bySlug` so that changing the year reloads the table alone.
  */
 export const ranking = query({
@@ -126,7 +127,7 @@ export const ranking = query({
     handler: async (ctx, args) => {
         const club = await visibleClub(ctx, args.slug);
         if (!club || club.showRanking !== true) return null;
-        const table = await seasonRanking(ctx, club, args.season);
+        const table = await seasonRanking(ctx, club, "public", args.season);
         return table && { season: table.season, seasons: table.seasons, rows: table.rows };
     },
 });
@@ -151,19 +152,20 @@ export const listAll = query({
     },
 });
 
-/** The season table for the board, public or not, with what may be wrong in it. */
+/** The full season table for the board, with what may be wrong in it and what the public table leaves out. */
 export const rankingPreview = query({
     args: { id: v.id("clubs"), season: v.optional(v.number()) },
     handler: async (ctx, args) => {
         const access = await getAccess(ctx, "events");
         const club = await ctx.db.get(args.id);
         if (!access || !club || !inClubScope(access.clubIds, club._id)) return null;
-        const table = await seasonRanking(ctx, club, args.season);
+        const table = await seasonRanking(ctx, club, "board", args.season);
         return table && {
             season: table.season,
             seasons: table.seasons,
             rows: table.rows,
             tournamentCount: table.tournaments.length,
+            leftOut: table.leftOut,
             similar: similarNames(table.rows.map((r) => r.name), table.tournaments),
             teamsWithoutPlayers: teamsWithoutPlayers(table.tournaments),
         };

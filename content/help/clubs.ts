@@ -40,11 +40,12 @@ export const CLUB_TUTORIALS: HelpTutorial[] = [
         keywords: ['ranking', 'época', 'pontos', 'classificação', 'ano', 'campeão', 'jogadores', 'participação', 'desempate', 'nomes'],
         steps: [
             { text: 'Nos torneios do clube, escreva os nomes dos jogadores em cada equipa.', why: 'O ranking é por jogador. Uma equipa sem nomes não dá pontos a ninguém.' },
-            { text: 'No fim de cada torneio, carregue em **Terminar torneio**.', why: 'Só contam torneios terminados, de eventos publicados e com a classificação visível no site.' },
+            { text: 'No fim de cada torneio, carregue em **Terminar torneio**.', why: 'Só os torneios terminados dão pontos.' },
             { text: 'Abra **Clubes**, escolha o clube e entre em **Ranking**.', tip: 'A época é o ano civil, de janeiro a dezembro.' },
             { text: 'Ajuste os pontos de cada lugar e da **Participação**.', why: 'O habitual é 10, 8, 6, 5, 4, 3, 2 e 1. Mudar os pontos refaz a tabela de todas as épocas.' },
             { text: 'Leia o aviso **Confira os nomes** e corrija os que são da mesma pessoa.', tip: 'Corrige-se em **Torneios**, na lista de equipas, mesmo com o torneio terminado.' },
             { text: 'Para o público ver, ligue **Mostrar o ranking na página do clube** e guarde.', warning: 'Os nomes dos jogadores ficam públicos. Avise-os antes.' },
+            { text: 'Veja, por baixo da tabela, se há torneios fora do ranking público.', why: 'O público só vê torneios com **Classificação ao vivo no site** e **Mostrar nomes dos jogadores no site** ligados em **Regras**. A sua tabela conta todos.' },
             { text: 'Empate em pontos? Fica à frente quem tem mais vitórias, depois mais segundos lugares, e assim por diante.' },
         ],
     },

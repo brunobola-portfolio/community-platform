@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery } from 'convex/react';
-import { AlertTriangle, Loader2 } from 'lucide-react';
+import { AlertTriangle, EyeOff, Loader2 } from 'lucide-react';
+import type { HiddenReason } from '../../../convex/lib/clubs/season';
 import { RankingTable } from '../../../components/clubs/RankingTable';
 import { api } from '../../../convex/_generated/api';
 import type { Id } from '../../../convex/_generated/dataModel';
@@ -28,6 +29,26 @@ const NameWarnings: React.FC<{ similar: { a: string; b: string }[]; nameless: nu
     );
 };
 
+const REASON_TEXT: Record<HiddenReason, string> = {
+    draftEvent: 'com o evento em rascunho',
+    hiddenResults: 'com a classificação escondida do site',
+    hiddenPlayers: 'sem os nomes dos jogadores no site',
+};
+
+/** The board sees the full table; this says what a visitor does not get, and where to change it. */
+const PublicDifference: React.FC<{ leftOut: Record<HiddenReason, number> }> = ({ leftOut }) => {
+    const reasons = (Object.keys(REASON_TEXT) as HiddenReason[]).filter(r => leftOut[r] > 0);
+    if (!reasons.length) return null;
+    const total = reasons.reduce((sum, r) => sum + leftOut[r], 0);
+    return (
+        <div className="border-t border-white/10 p-5 text-sm leading-relaxed text-slate-300">
+            <p className="flex items-center gap-2 font-semibold text-white"><EyeOff size={16} aria-hidden="true" /> {total === 1 ? '1 torneio fica' : `${total} torneios ficam`} fora do ranking público</p>
+            <ul className="mt-2 list-disc space-y-1 pl-5">{reasons.map(r => <li key={r}>{leftOut[r]} {REASON_TEXT[r]}</li>)}</ul>
+            <p className="mt-2 text-slate-400">Para os incluir, publique o evento e ligue as duas opções do site em Torneios, no separador Regras.</p>
+        </div>
+    );
+};
+
 /** The table as it stands now, with what may be wrong in it. */
 export const RankingPreview: React.FC<RankingPreviewProps> = ({ clubId, pointsChanged }) => {
     const [season, setSeason] = useState<number>();
@@ -37,7 +58,7 @@ export const RankingPreview: React.FC<RankingPreviewProps> = ({ clubId, pointsCh
     if (data === null) {
         return (
             <p className="rounded-2xl border border-dashed border-white/15 p-8 text-center text-sm leading-relaxed text-slate-400">
-                A tabela aparece quando terminar o primeiro torneio deste clube. Contam os torneios terminados de eventos publicados, com a classificação visível no site.
+                A tabela aparece quando terminar o primeiro torneio deste clube.
             </p>
         );
     }
@@ -56,6 +77,7 @@ export const RankingPreview: React.FC<RankingPreviewProps> = ({ clubId, pointsCh
                 )}
             </div>
             {data.rows.length ? <RankingTable key={data.season} season={data.season} rows={data.rows} /> : <p className="p-5 text-sm text-slate-400">Nenhuma equipa tem nomes de jogadores nesta época.</p>}
+            <PublicDifference leftOut={data.leftOut} />
             <NameWarnings similar={data.similar} nameless={data.teamsWithoutPlayers} />
         </section>
     );

@@ -4,7 +4,8 @@ import { cleanupStorageOnDelete } from "../cascade";
 import { finalPlacings } from "../tournament/placings";
 import { matchesOf, teamsOf, type Team, type Tournament } from "../tournament/store";
 import { isAutoName } from "../tournament/teamNames";
-import { computeRanking, rankingRules, seasonOf, type RankingRow, type RankingTournament } from "./ranking";
+import { computeRanking, rankingRules, type RankingRow, type RankingTournament } from "./ranking";
+import { selectSeason, type HiddenReason, type RankingAudience } from "./season";
 
 /** Database helpers of the clubs: their events, the season table and the delete. */
 
@@ -19,22 +20,22 @@ export async function clubImageUrl(ctx: QueryCtx, club: Club): Promise<string | 
     return (club.image ? await ctx.storage.getUrl(club.image) : club.externalImage) || undefined;
 }
 
-/** Published events of a club, latest date first. */
-export async function publishedEventsOf(ctx: QueryCtx, clubId: Id<"clubs">, limit = MAX_CLUB_EVENTS): Promise<Doc<"events">[]> {
-    const events = await ctx.db
-        .query("events")
-        .withIndex("by_club", (q) => q.eq("clubId", clubId))
-        .order("desc")
-        .take(limit);
-    return events.filter((e) => e.status === "published");
+/** Events of a club, drafts included, latest date first. */
+function eventsOf(ctx: QueryCtx, clubId: Id<"clubs">, limit: number): Promise<Doc<"events">[]> {
+    return ctx.db.query("events").withIndex("by_club", (q) => q.eq("clubId", clubId)).order("desc").take(limit);
+}
+
+export async function publishedEventsOf(ctx: QueryCtx, clubId: Id<"clubs">, limit: number): Promise<Doc<"events">[]> {
+    return (await eventsOf(ctx, clubId, limit)).filter((e) => e.status === "published");
+}
+
+function tournamentOf(ctx: QueryCtx, eventId: Id<"events">): Promise<Tournament | null> {
+    return ctx.db.query("tournaments").withIndex("by_event", (q) => q.eq("eventId", eventId)).first();
 }
 
 /** The event's tournament once the public may see it: drawn, and not hidden by the board. */
 export async function publicTournamentOf(ctx: QueryCtx, eventId: Id<"events">): Promise<Tournament | null> {
-    const tournament = await ctx.db
-        .query("tournaments")
-        .withIndex("by_event", (q) => q.eq("eventId", eventId))
-        .first();
+    const tournament = await tournamentOf(ctx, eventId);
     return tournament && tournament.publicResults && tournament.status !== "setup" ? tournament : null;
 }
 
@@ -71,29 +72,29 @@ export interface SeasonRanking {
     rows: RankingRow[];
     /** What the rows came from, for the notes the backoffice adds. */
     tournaments: RankingTournament[];
+    /** How many of them the public table does not count, and why. */
+    leftOut: Record<HiddenReason, number>;
 }
 
 /**
- * The season table of a club, or null while no tournament has finished. Only
- * tournaments the public can open count (published event, public results), so
- * the ranking never reveals a result the board kept to itself.
+ * The season table of a club, or null while there is nothing to show. For the
+ * public it is built only from tournaments that show results and players (see
+ * season.ts), so it never names someone a board chose to keep off the site.
  */
-export async function seasonRanking(ctx: QueryCtx, club: Club, wanted?: number): Promise<SeasonRanking | null> {
-    const events = await publishedEventsOf(ctx, club._id);
-    const found = await Promise.all(events.map(async (event) => ({ event, tournament: await publicTournamentOf(ctx, event._id) })));
-    const finished = found.flatMap(({ event, tournament }) => {
-        const season = seasonOf(event.date);
-        return tournament?.status === "finished" && season !== null ? [{ date: event.date, season, tournament }] : [];
-    });
-    if (!finished.length) return null;
-    const seasons = [...new Set(finished.map((f) => f.season))].sort((a, b) => b - a);
-    const season = wanted !== undefined && seasons.includes(wanted) ? wanted : seasons[0];
-    const inSeason = finished.filter((f) => f.season === season).slice(0, MAX_SEASON_TOURNAMENTS);
-    const tournaments = await Promise.all(inSeason.map(async ({ date, tournament }) => {
+export async function seasonRanking(ctx: QueryCtx, club: Club, audience: RankingAudience, wanted?: number): Promise<SeasonRanking | null> {
+    const events = await eventsOf(ctx, club._id, MAX_CLUB_EVENTS);
+    const found = await Promise.all(events.map(async (event) => ({ event, tournament: await tournamentOf(ctx, event._id) })));
+    const finished = found.flatMap(({ event, tournament }) => (tournament?.status === "finished"
+        ? [{ date: event.date, eventPublished: event.status === "published", publicResults: tournament.publicResults, showPlayers: tournament.showPlayers, tournament }]
+        : []));
+    const selection = selectSeason(finished, audience, wanted);
+    if (!selection) return null;
+    const { season, seasons, leftOut } = selection;
+    const tournaments = await Promise.all(selection.tournaments.slice(0, MAX_SEASON_TOURNAMENTS).map(async ({ date, tournament }) => {
         const [teams, matches] = await Promise.all([teamsOf(ctx, tournament._id), matchesOf(ctx, tournament._id)]);
         return { date, teams, placings: finalPlacings(tournament, teams, matches) };
     }));
-    return { season, seasons, rows: computeRanking(tournaments, rankingRules(club)), tournaments };
+    return { season, seasons, rows: computeRanking(tournaments, rankingRules(club)), tournaments, leftOut };
 }
 
 /**

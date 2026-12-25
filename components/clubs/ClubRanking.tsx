@@ -37,12 +37,12 @@ export const ClubRanking: React.FC<ClubRankingProps> = ({ slug }) => {
             </div>
             <div className={cn(CARD, 'mt-4 overflow-hidden transition-opacity', data === undefined && table && 'opacity-60')} aria-busy={data === undefined}>
                 {table === null && data === undefined && <div className="space-y-3 p-5"><Skeleton className="h-10" /><Skeleton className="h-10" /><Skeleton className="h-10" /></div>}
-                {table === null && data === null && <p className="p-6 text-slate-600 dark:text-slate-400">O ranking começa com o primeiro torneio terminado.</p>}
+                {table === null && data === null && <p className="p-6 text-slate-600 dark:text-slate-400">O ranking ainda não tem torneios para mostrar.</p>}
                 {table && (table.rows.length
                     ? <RankingTable key={table.season} season={table.season} rows={table.rows} />
                     : <p className="p-6 text-slate-600 dark:text-slate-400">Ainda não há pontos em {table.season}.</p>)}
             </div>
-            {table && table.rows.length > 0 && <p className="mt-3 text-sm text-slate-600 dark:text-slate-400">Soma os torneios terminados em {table.season}. Com os mesmos pontos, fica à frente quem ganhou mais torneios.</p>}
+            {table && table.rows.length > 0 && <p className="mt-3 text-sm text-slate-600 dark:text-slate-400">Soma os torneios terminados em {table.season} que mostram os nomes dos jogadores. Com os mesmos pontos, fica à frente quem ganhou mais torneios.</p>}
         </section>
     );
 };
