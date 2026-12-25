@@ -1,7 +1,6 @@
 import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
-import { assertClubScope, getAccess, getEventAccess, requireArea, requireEventAccess } from "./lib/auth";
-import { inClubScope } from "./lib/permissions";
+import { assertClubScope, eventsOfClubs, getAccess, getEventAccess, requireArea, requireEventAccess } from "./lib/auth";
 import type { Doc } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { cascadeDeleteEvent, reconcileImageUpdate } from "./lib/cascade";
@@ -10,7 +9,7 @@ import { assertCategoryExists, assertUniqueSlug, uniqueSlug, validateMaxLength, 
 // subscribes to the whole list, so the public query ships a plain-text excerpt
 // and the detail view loads the body on demand through getById.
 import { toExcerpt } from "./lib/text";
-import { retainUrl } from "./lib/uploads";
+import { claimUpload, retainUrl } from "./lib/uploads";
 import { normalizeRegistrationSettings } from "./lib/registrationRules";
 
 export const list = query({
@@ -63,14 +62,12 @@ export const listAll = query({
         const access = await getAccess(ctx, "events");
         if (!access) return null;
 
-        const all = await ctx.db
-            .query("events")
-            .withIndex("by_date")
-            .order("desc")
-            .take(500);
+        const visible = access.clubIds === undefined
+            ? await ctx.db.query("events").withIndex("by_date").order("desc").take(500)
+            : await eventsOfClubs(ctx, access.clubIds);
 
         return Promise.all(
-            all.filter((event) => inClubScope(access.clubIds, event.clubId)).map(async (event) => ({
+            visible.map(async (event) => ({
                 ...event,
                 imageUrl: event.image ? await ctx.storage.getUrl(event.image) : event.externalImage,
             }))
@@ -151,6 +148,7 @@ export const create = mutation({
         // Sanitize HTML description (defense-in-depth)
         const sanitizedDescription = sanitizeContentServer(args.description);
 
+        await claimUpload(ctx, args.image);
         await retainUrl(ctx, args.externalImage);
         const eventId = await ctx.db.insert("events", { ...args, ...normalizeRegistrationSettings(args), slug, description: sanitizedDescription });
         return eventId;

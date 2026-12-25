@@ -3,7 +3,7 @@ import { query, mutation } from "./_generated/server";
 import { requireArea } from "./lib/auth";
 import { cleanupStorageOnDelete, reconcileImageUpdate } from "./lib/cascade";
 import { validateMaxLength } from "./lib/validation";
-import { retainUrl } from "./lib/uploads";
+import { claimUpload, retainUrl } from "./lib/uploads";
 
 export const list = query({
     handler: async (ctx) => {
@@ -41,6 +41,7 @@ export const create = mutation({
             .first();
         if (existing) throw new ConvexError("Já existe uma área de atuação com este título.");
 
+        await claimUpload(ctx, args.image);
         await retainUrl(ctx, args.externalImage);
         return await ctx.db.insert("actionAreas", args);
     },

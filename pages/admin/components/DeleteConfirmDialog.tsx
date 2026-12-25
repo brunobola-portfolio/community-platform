@@ -29,6 +29,7 @@ const CASCADE_NOTES: Record<string, string> = {
     member: 'O membro deixa de aparecer na página Equipa.',
     tier: 'Os parceiros neste nível mantêm-se, mas o nível deixa de estar disponível no formulário.',
     sponsor: 'O parceiro deixa de aparecer na faixa de apoios do portal.',
+    account: 'A pessoa deixa de poder entrar no site e as sessões abertas terminam. A quota e as inscrições ficam guardadas.',
     memberProfile: 'O sócio passa a ver "sem registo" na área reservada até ser criado um novo registo.',
     contactSubmission: 'A mensagem é removida do backoffice; o email do remetente continua no histórico da caixa de correio.',
     sponsorshipRequest: 'O pedido de parceria deixa de constar na lista de leads.',

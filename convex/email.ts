@@ -211,6 +211,25 @@ export const removeLog = mutation({
     },
 });
 
+/** Whether a message can be answered from here, for profiles that read messages but not the email setup. */
+export const replyStatus = query({
+    args: {},
+    handler: async (ctx) => {
+        if (!(await getAccess(ctx, "messages"))) return null;
+        return { ready: missingForSending(await loadEmailConfig(ctx)).length === 0 };
+    },
+});
+
+/** How the sending of one answer went; the rest of the delivery log stays in the Email tab. */
+export const replyDelivery = query({
+    args: { id: v.id("emailLogs") },
+    handler: async (ctx, args) => {
+        if (!(await getAccess(ctx, "messages"))) return null;
+        const log = await ctx.db.get(args.id);
+        return log?.kind === "contact_reply" ? { status: log.status, error: log.error } : null;
+    },
+});
+
 /** The board answers a message from the contact form without leaving the backoffice. */
 export const replyToContact = mutation({
     args: { id: v.id("contactSubmissions"), message: v.string() },

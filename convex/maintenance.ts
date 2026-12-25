@@ -72,7 +72,7 @@ export const sweepAbandonedUploads = internalMutation({
     args: {},
     handler: async (ctx) => {
         const removed = await sweepUploads(ctx, Date.now(), UPLOAD_SWEEP_BATCH);
-        if (removed > 0) console.log(`Removed ${removed} abandoned uploads.`);
+        if (removed > 0) console.log(`Settled ${removed} uploads without references.`);
         if (removed === UPLOAD_SWEEP_BATCH) await ctx.scheduler.runAfter(0, internal.maintenance.sweepAbandonedUploads, {});
     },
 });

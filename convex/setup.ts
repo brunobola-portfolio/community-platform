@@ -13,7 +13,6 @@
 import { mutation, query } from "./_generated/server";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError } from "convex/values";
-import type { UserWithRole } from "./lib/auth";
 
 /**
  * Public probe used by the routing gate. Returns true when at least one
@@ -61,11 +60,11 @@ export const bootstrapInitialAdmin = mutation({
             throw new ConvexError("Conta de utilizador não encontrada.");
         }
 
-        await ctx.db.patch(userId, { role: "admin" });
+        await ctx.db.patch(userId, { role: "admin", profile: undefined, clubIds: undefined });
 
         return {
             success: true,
-            email: (user as unknown as UserWithRole).email ?? null,
+            email: user.email ?? null,
         };
     },
 });

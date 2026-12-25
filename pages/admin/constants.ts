@@ -67,6 +67,10 @@ export const canOpenTab = (tab: Tab, areas: readonly string[]): boolean => {
     return area === undefined || areas.includes(area);
 };
 
+/** Names of the tabs these areas open, in menu order; Início and Ajuda are open to everyone. */
+export const visibleTabNames = (areas: readonly string[]): string[] =>
+    (Object.keys(TAB_AREAS) as Tab[]).filter(tab => canOpenTab(tab, areas)).map(tab => TAB_NAMES[tab]);
+
 export const TAB_NAMES: Record<Tab, string> = {
     dashboard: "Início",
     events: "Eventos",

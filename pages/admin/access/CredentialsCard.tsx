@@ -1,73 +1,90 @@
 import React, { useState } from 'react';
-import { Check, Copy, MessageSquareText, ShieldAlert } from 'lucide-react';
-import { Button, cn } from '../../../components/ui/UIComponents';
+import { Check, Copy, MessageCircle, MessageSquareText, ShieldAlert } from 'lucide-react';
+import { Button } from '../../../components/ui/UIComponents';
+import { cn } from '../../../utils/cn';
+import { absoluteUrl, whatsappShareUrl } from '../../../utils/share';
+import { welcomeMessage, welcomeText } from '../../../utils/accessView';
+import { entryPath, type AccessKind } from './accessKinds';
 
 interface CredentialsCardProps {
     email: string;
     password: string;
     name?: string;
     siteName: string;
+    kind: AccessKind;
 }
 
-/** Message the admin pastes into WhatsApp or email: everything the person needs to enter. */
-export function welcomeMessage({ email, password, name, siteName }: CredentialsCardProps, origin: string): string {
-    const hello = name ? `Olá ${name.split(' ')[0]}!` : 'Olá!';
-    return [
-        `${hello} Já tens acesso ao portal ${siteName}.`,
-        '',
-        `Entra em ${origin} (botão "Reservado" ou "Sócio") com:`,
-        `Email: ${email}`,
-        `Palavra-passe temporária: ${password}`,
-        '',
-        'Depois de entrares, muda a palavra-passe em "Alterar palavra-passe".',
-    ].join('\n');
+async function copyText(value: string): Promise<boolean> {
+    try {
+        await navigator.clipboard.writeText(value);
+        return true;
+    } catch {
+        return false;
+    }
 }
 
-const CopyButton: React.FC<{ value: string; label: string; icon?: React.ReactNode }> = ({ value, label, icon }) => {
+const CopyButton: React.FC<{ value: string; label: string; icon?: React.ReactNode; className?: string }> = ({ value, label, icon, className }) => {
     const [copied, setCopied] = useState(false);
     const copy = async () => {
-        try {
-            await navigator.clipboard.writeText(value);
-            setCopied(true);
-            setTimeout(() => setCopied(false), 1800);
-        } catch {
-            setCopied(false);
-        }
+        if (!(await copyText(value))) return;
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1800);
     };
     return (
-        <Button type="button" size="sm" variant="outline" onClick={copy} className="shrink-0" aria-label={label}>
+        <Button type="button" size="sm" variant="outline" onClick={copy} className={cn('h-11 shrink-0', className)} aria-label={label}>
             {copied ? <Check size={14} /> : icon ?? <Copy size={14} />} {copied ? 'Copiado' : label}
         </Button>
     );
 };
 
-/** Shown once after creating an account or resetting a password: the password is never shown again. */
-export const CredentialsCard: React.FC<CredentialsCardProps> = props => {
-    const message = welcomeMessage(props, window.location.origin);
-    const row = 'flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/30 px-4 py-3';
+const Row: React.FC<{ label: string; copyLabel: string; value: string; mono?: boolean }> = ({ label, copyLabel, value, mono }) => (
+    <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/30 px-4 py-3">
+        <div className="min-w-0">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{label}</p>
+            <p className={cn('text-white', mono ? 'font-mono text-lg tracking-wider' : 'truncate text-sm')}>{value}</p>
+        </div>
+        <CopyButton value={value} label={copyLabel} />
+    </div>
+);
+
+/**
+ * Shown once after creating an account or resetting a password: the password
+ * is never shown again. The WhatsApp link carries the invitation only, because
+ * its text stays in the browser history; the password is copied in the same tap
+ * for the message that follows.
+ */
+export const CredentialsCard: React.FC<CredentialsCardProps> = ({ email, password, name, siteName, kind }) => {
+    const [sent, setSent] = useState<'copied' | 'manual' | null>(null);
+    const link = absoluteUrl(entryPath(kind));
+    const message = welcomeMessage({ name, email, siteName, link, password });
+
     return (
         <div className="space-y-3">
-            <div className={row}>
-                <div className="min-w-0">
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Email</p>
-                    <p className="truncate text-sm text-white">{props.email}</p>
+            <Row label="Email" copyLabel="Copiar email" value={email} />
+            <Row label="Palavra-passe temporária" copyLabel="Copiar palavra-passe" value={password} mono />
+            <div className="space-y-3 rounded-xl border border-white/10 bg-black/30 p-4">
+                <p className="text-sm font-semibold text-white">Enviar à pessoa</p>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                    <a
+                        href={whatsappShareUrl(welcomeText({ name, email, siteName }), link)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => { void copyText(password).then(ok => setSent(ok ? 'copied' : 'manual')); }}
+                        className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-600 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500"
+                    >
+                        <MessageCircle size={16} aria-hidden="true" /> Enviar por WhatsApp
+                    </a>
+                    <CopyButton value={message} label="Copiar mensagem" icon={<MessageSquareText size={14} />} className="flex-1" />
                 </div>
-                <CopyButton value={props.email} label="Copiar" />
-            </div>
-            <div className={row}>
-                <div className="min-w-0">
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Palavra-passe temporária</p>
-                    <p className="font-mono text-lg tracking-wider text-white">{props.password}</p>
-                </div>
-                <CopyButton value={props.password} label="Copiar" />
-            </div>
-            <div className={cn(row, 'items-start')}>
-                <p className="whitespace-pre-line text-xs leading-relaxed text-slate-300">{message}</p>
-                <CopyButton value={message} label="Copiar mensagem" icon={<MessageSquareText size={14} />} />
+                <p aria-live="polite" className={cn('text-xs leading-relaxed', sent ? 'text-emerald-300' : 'text-slate-400')}>
+                    {sent === 'copied' && 'A palavra-passe ficou copiada: volte à conversa e cole-a na mensagem seguinte.'}
+                    {sent === 'manual' && 'Falta a palavra-passe: copie-a acima e envie-a na mensagem seguinte.'}
+                    {sent === null && 'No WhatsApp, a palavra-passe segue à parte. «Copiar mensagem» junta tudo num só texto.'}
+                </p>
             </div>
             <p className="flex items-start gap-2 text-xs text-amber-300">
-                <ShieldAlert size={14} className="mt-0.5 shrink-0" />
-                Esta palavra-passe só é mostrada agora. Envie-a por um canal privado.
+                <ShieldAlert size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+                Esta palavra-passe só é mostrada agora. Envie-a em privado, nunca para um grupo.
             </p>
         </div>
     );

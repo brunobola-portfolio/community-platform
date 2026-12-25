@@ -1,6 +1,6 @@
 import { MutationCtx } from "../_generated/server";
 import { Id } from "../_generated/dataModel";
-import { releaseUrl, swapUrl } from "./uploads";
+import { claimUpload, releaseFiles, retainUrl } from "./uploads";
 
 /**
  * Delete an event and all related registrations + storage.
@@ -25,10 +25,7 @@ export async function cascadeDeleteEvent(ctx: MutationCtx, eventId: Id<"events">
   if (tournament) await cascadeDeleteTournament(ctx, tournament._id);
 
   // Clean up storage
-  await releaseUrl(ctx, event.externalImage);
-  if (event.image) {
-    try { await ctx.storage.delete(event.image as Id<"_storage">); } catch (e) { console.error("Failed to delete storage:", e); }
-  }
+  await cleanupStorageOnDelete(ctx, event, ["image"], ["externalImage"]);
 
   await ctx.db.delete(eventId);
 }
@@ -55,30 +52,23 @@ export async function cascadeDeleteAlbum(ctx: MutationCtx, albumId: Id<"albums">
   const album = await ctx.db.get(albumId);
   if (!album) return;
 
-  // Delete all gallery images and their storage
   const images = await ctx.db
     .query("galleryImages")
     .withIndex("by_album", (q) => q.eq("albumId", albumId))
     .collect();
-  for (const img of images) {
-    if (img.storageId) {
-      try { await ctx.storage.delete(img.storageId); } catch (e) { console.error("Failed to delete storage:", e); }
-    }
-    await ctx.db.delete(img._id);
-  }
-
-  // Clean up cover storage
-  await releaseUrl(ctx, album.externalCover);
-  if (album.coverId) {
-    try { await ctx.storage.delete(album.coverId as Id<"_storage">); } catch (e) { console.error("Failed to delete storage:", e); }
-  }
+  await releaseFiles(ctx, {
+    storageIds: [...images.map((img) => img.storageId), album.coverId],
+    urls: [...images.map((img) => img.externalUrl), album.externalCover],
+    leaving: [albumId, ...images.map((img) => img._id)],
+  });
+  for (const img of images) await ctx.db.delete(img._id);
 
   await ctx.db.delete(albumId);
 }
 
 /**
- * Clean up storage when deleting any entity with a storage field.
- * Pass the field name that contains the storage ID.
+ * Release the files of a record that is about to be deleted. Pass the fields
+ * that hold storage ids and the ones that hold URLs.
  */
 export async function cleanupStorageOnDelete(
   ctx: MutationCtx,
@@ -86,26 +76,11 @@ export async function cleanupStorageOnDelete(
   storageFields: string[],
   externalFields: string[] = []
 ) {
-  for (const field of storageFields) {
-    if (doc[field] !== undefined && doc[field] !== null) {
-      try { await ctx.storage.delete(doc[field] as Id<"_storage">); } catch (e) { console.error("Failed to delete storage:", e); }
-    }
-  }
-  for (const field of externalFields) await releaseUrl(ctx, doc[field]);
-}
-
-/**
- * Clean up old storage when an image field is being replaced.
- */
-export async function cleanupStorageOnUpdate(
-  ctx: MutationCtx,
-  existingDoc: Record<string, unknown>,
-  newValue: unknown,
-  field: string
-) {
-  if (newValue !== undefined && existingDoc[field] && existingDoc[field] !== newValue) {
-    try { await ctx.storage.delete(existingDoc[field] as Id<"_storage">); } catch (e) { console.error("Failed to delete storage:", e); }
-  }
+  await releaseFiles(ctx, {
+    storageIds: storageFields.map((field) => doc[field]),
+    urls: externalFields.map((field) => doc[field]),
+    leaving: [doc._id],
+  });
 }
 
 /**
@@ -127,13 +102,19 @@ export async function reconcileImageUpdate(
   const stored = existingDoc[storageField];
   const nextStored = updates[storageField];
   const storageChanged = nextStored !== undefined && nextStored !== stored;
-  if (storageChanged) await cleanupStorageOnUpdate(ctx, existingDoc, nextStored, storageField);
   const nextExternal = updates[externalField];
-  if (nextExternal === undefined || nextExternal === existingDoc[externalField]) return;
-  // Both changed in one patch: the ledger still has to move from the old URL to the new
-  await swapUrl(ctx, existingDoc[externalField], nextExternal);
-  if (storageChanged || !stored) return;
-  try { await ctx.storage.delete(stored as Id<"_storage">); } catch (e) { console.error("Failed to delete storage:", e); }
+  const urlChanged = nextExternal !== undefined && nextExternal !== existingDoc[externalField];
+  if (!storageChanged && !urlChanged) return;
+
+  // New files first: a refused one must leave everything as it was
+  if (storageChanged) await claimUpload(ctx, nextStored);
+  if (urlChanged) await retainUrl(ctx, nextExternal);
   // undefined in a patch removes the field
-  updates[storageField] = undefined;
+  if (!storageChanged && stored) updates[storageField] = undefined;
+  await releaseFiles(ctx, {
+    storageIds: [stored],
+    urls: urlChanged ? [existingDoc[externalField]] : [],
+    leaving: [existingDoc._id],
+    staying: [{ ...existingDoc, ...updates }],
+  });
 }

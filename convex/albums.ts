@@ -2,9 +2,9 @@ import { query, mutation, internalMutation, type QueryCtx, type MutationCtx } fr
 import { v, ConvexError } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { requireArea } from "./lib/auth";
-import { cascadeDeleteAlbum, reconcileImageUpdate } from "./lib/cascade";
+import { cascadeDeleteAlbum, cleanupStorageOnDelete, reconcileImageUpdate } from "./lib/cascade";
 import { validateRequired, validateMaxLength } from "./lib/validation";
-import { retainUrl } from "./lib/uploads";
+import { claimUpload, releaseFiles, retainUrl } from "./lib/uploads";
 
 type Ctx = QueryCtx | MutationCtx;
 
@@ -102,6 +102,7 @@ export const create = mutation({
         validateRequired(args, ["title", "date"]);
         validateMaxLength(args.title, "title", 200);
         if (args.description) validateMaxLength(args.description, "description", 2000);
+        await claimUpload(ctx, args.coverId);
         await retainUrl(ctx, args.externalCover);
         return await ctx.db.insert("albums", { ...args, photoCount: 0 });
     },
@@ -120,6 +121,8 @@ export const addImage = mutation({
         if (args.externalUrl) validateMaxLength(args.externalUrl, "foto", 2000);
         if (!args.storageId && !args.externalUrl) throw new ConvexError("Foto sem ficheiro nem URL.");
         if (!(await ctx.db.get(args.albumId))) throw new ConvexError("Álbum não encontrado.");
+        await claimUpload(ctx, args.storageId);
+        await retainUrl(ctx, args.externalUrl);
         const existing = await albumImages(ctx, args.albumId);
         const last = existing[existing.length - 1];
         const order = last ? (last.order ?? last.uploadedAt) + 1 : 0;
@@ -144,11 +147,7 @@ export const removeImage = mutation({
         await requireArea(ctx, "gallery");
         const img = await ctx.db.get(args.id);
         if (!img) return;
-        if (img.storageId) {
-            try { await ctx.storage.delete(img.storageId); } catch (e) {
-                console.warn("Storage delete falhou (galleryImage):", e);
-            }
-        }
+        await cleanupStorageOnDelete(ctx, img, ["storageId"], ["externalUrl"]);
         const album = await ctx.db.get(img.albumId);
         if (album?.coverImageId === args.id) await ctx.db.patch(album._id, { coverImageId: undefined });
         await ctx.db.delete(args.id);
@@ -201,16 +200,16 @@ export const setImages = mutation({
         const withUrls = await Promise.all(existing.map(async (img) => ({ img, url: await imageUrl(ctx, img) })));
 
         const wanted = new Set(args.photos.filter(Boolean));
-        for (const { img, url } of withUrls) {
-            if (url && wanted.has(url)) {
-                wanted.delete(url);
-                continue;
-            }
-            if (img.storageId) {
-                try { await ctx.storage.delete(img.storageId); } catch (e) {
-                    console.warn("Storage delete falhou (galleryImage):", e);
-                }
-            }
+        // Taken out one by one, so a repeated photo keeps only its first entry
+        const removed = withUrls.filter(({ url }) => !(url && wanted.delete(url))).map(({ img }) => img);
+        for (const url of wanted) await retainUrl(ctx, url);
+        await releaseFiles(ctx, {
+            storageIds: removed.map((img) => img.storageId),
+            urls: removed.map((img) => img.externalUrl),
+            leaving: removed.map((img) => img._id),
+            staying: [...wanted],
+        });
+        for (const img of removed) {
             await ctx.db.delete(img._id);
             const album = await ctx.db.get(args.albumId);
             if (album?.coverImageId === img._id) await ctx.db.patch(args.albumId, { coverImageId: undefined });

@@ -1,15 +1,14 @@
 import { query, mutation } from "./_generated/server";
 import { v, ConvexError } from "convex/values";
 import type { Id } from "./_generated/dataModel";
-import { requireAuth, getCurrentUser, requireArea } from "./lib/auth";
-import { isBackofficeUser } from "./lib/permissions";
+import { requireAuth, getAccess, getCurrentUser, requireArea } from "./lib/auth";
 import { validateMaxLength, sanitizeContentServer } from "./lib/validation";
 
 export const list = query({
     args: {},
     handler: async (ctx) => {
         const user = await getCurrentUser(ctx);
-        const isStaff = isBackofficeUser(user);
+        const isStaff = (await getAccess(ctx, "any")) !== null;
 
         const all = await ctx.db
             .query("notifications")
@@ -56,8 +55,7 @@ export const markRead = mutation({
         }
 
         // Permission check
-        const user = await ctx.db.get(typedUserId);
-        if (!isBackofficeUser(user)) {
+        if (!(await getAccess(ctx, "any"))) {
             if (notification.target !== "all" && notification.target !== "user") {
                 throw new ConvexError("Sem permissão para esta notificação.");
             }

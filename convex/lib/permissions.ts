@@ -80,6 +80,22 @@ export function canUse(subject: AccessSubject | null | undefined, area: Area): b
     return areasFor(subject).includes(area);
 }
 
+/**
+ * Why this account may not proceed, or null when it may. The one rule behind
+ * requireAdmin, requireArea and every query an action asks before acting, so
+ * no path can forget that a temporary password opens nothing but the screen
+ * that replaces it (access.changeOwnPassword).
+ */
+export function accessProblem(subject: AccessSubject | null | undefined, need: Area | "any" | "admin"): string | null {
+    if (!subject) return "Autenticação necessária. Faz login para continuar.";
+    if (need === "admin") {
+        if (subject.role !== "admin") return "Acesso negado. Permissões de administrador necessárias.";
+    } else if (need === "any" ? areasFor(subject).length === 0 : !canUse(subject, need)) {
+        return "Acesso negado. O seu perfil não inclui esta área.";
+    }
+    return subject.mustChangePassword ? "Defina primeiro a sua palavra-passe para começar a usar o backoffice." : null;
+}
+
 export function isBackofficeUser(subject: AccessSubject | null | undefined): boolean {
     return areasFor(subject).length > 0;
 }

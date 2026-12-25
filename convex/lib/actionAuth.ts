@@ -1,21 +1,7 @@
 import { query } from "../_generated/server";
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { getAccess, isAdmin } from "./auth";
-
-/**
- * Query that checks if the current user is authenticated.
- * Used by actions (which can't directly access auth) via ctx.runQuery.
- */
-export const checkAuth = query({
-  args: {},
-  handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) {
-      throw new Error("Autenticação necessária para esta ação.");
-    }
-    return userId;
-  },
-});
+import { getCurrentUser, isAdmin } from "./auth";
+import { accessProblem } from "./permissions";
 
 /**
  * Returns the current user id or null when the request is anonymous.
@@ -32,21 +18,16 @@ export const getOptionalAuth = query({
 });
 
 /**
- * Query that checks if the current user is an authenticated admin.
- * Used by admin-only actions (generateImage, enhanceText) via ctx.runQuery.
- * Actions cannot access auth directly, so this bridges the gap.
+ * Admin guard for actions, which cannot read the account themselves. The same
+ * rule as requireAdmin, a temporary password included.
  */
 export const checkAdminAuth = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) {
-      throw new Error("Autenticação necessária.");
-    }
-    if (!(await isAdmin(ctx))) {
-      throw new Error("Acesso negado. Permissões de administrador necessárias.");
-    }
-    return userId;
+    const user = await getCurrentUser(ctx);
+    const problem = accessProblem(user, "admin");
+    if (!user || problem) throw new Error(problem ?? "Autenticação necessária.");
+    return user._id;
   },
 });
 
@@ -57,9 +38,10 @@ export const checkAdminAuth = query({
 export const checkStaffAuth = query({
   args: {},
   handler: async (ctx) => {
-    const access = await getAccess(ctx, "any");
-    if (!access) throw new Error("Acesso negado. O seu perfil não inclui esta área.");
-    return access.userId;
+    const user = await getCurrentUser(ctx);
+    const problem = accessProblem(user, "any");
+    if (!user || problem) throw new Error(problem ?? "Autenticação necessária.");
+    return user._id;
   },
 });
 
