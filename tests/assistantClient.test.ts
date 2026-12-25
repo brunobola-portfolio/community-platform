@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { resolveAssistantLink } from '../utils/assistantLinks';
 import { answerToSpeech, parseAnswer, withoutPartialMarkup } from '../utils/assistantMarkdown';
-import { askAssistant, AssistantError, StreamUnreachable } from '../utils/assistantStream';
+import { askAssistant, AssistantError, historyOf, StreamUnreachable } from '../utils/assistantStream';
 import type { ChatEvent } from '../convex/lib/aiChat/types';
 
 describe('assistant links', () => {
-  const context = { origin: 'https://acr.example', trustedUrls: ['https://www.instagram.com/acr'], contactEmail: 'geral@acr.example' };
+  const context = { origin: 'https://acr.example', trustedUrls: ['https://www.instagram.com/acr/', 'https://www.facebook.com/profile.php?id=42', 'https://maps.app.goo.gl/AbC', undefined, 'não é um url'], contactEmail: 'geral@acr.example', contactPhone: '234 000 000' };
   const link = (href: string) => resolveAssistantLink(href, context);
 
   it('opens the public pages in place', () => {
@@ -17,7 +17,8 @@ describe('assistant links', () => {
   it.each([
     '//evil.example', '/\\evil.example', '/\t/evil.example', '/admin', '/setup', '/events/../admin', '/pagina-inventada',
     'javascript:alert(1)', 'JaVaScRiPt:alert(1)', 'data:text/html,x', 'https://evil.example', 'http://www.instagram.com/acr',
-    'https://user:pw@www.instagram.com/acr', 'https://google.com/url?q=evil', 'mailto:outro@evil.example', 'https://acr.example/admin', 'events',
+    'https://user:pw@www.instagram.com/acr', 'https://google.com/url?q=evil', 'mailto:outro@evil.example', 'tel:760000000', 'tel:', 'https://www.instagram.com/', 'https://www.instagram.com/outra', 'https://www.instagram.com/acr-falsa',
+    'https://www.facebook.com/profile.php?id=43', 'https://maps.app.goo.gl/outro', 'https://www.google.com/mapsfoo', 'https://acr.example/admin', 'events',
   ])('leaves %s as plain text', (href) => {
     expect(link(href)).toBeNull();
   });
@@ -25,6 +26,9 @@ describe('assistant links', () => {
   it('allows the map, the association profiles and its contacts', () => {
     expect(link('https://www.google.com/maps/search/?api=1&query=x')?.kind).toBe('external');
     expect(link('https://www.instagram.com/acr')?.kind).toBe('external');
+    expect(link('https://www.instagram.com/acr/reels')?.kind).toBe('external');
+    expect(link('https://www.facebook.com/profile.php?id=42')?.kind).toBe('external');
+    expect(link('https://maps.app.goo.gl/AbC')?.kind).toBe('external');
     expect(link('mailto:geral@acr.example')?.kind).toBe('external');
     expect(link('tel:+351 234 000 000')).toEqual({ kind: 'external', href: 'tel:+351234000000' });
   });
@@ -91,5 +95,13 @@ describe('askAssistant', () => {
   it('reports the assistant own failures, and a lost connection', async () => {
     await expect(ask(async () => sse([{ type: 'error', token: 'ERR_QUOTA' }]))).rejects.toMatchObject({ token: 'ERR_QUOTA' });
     await expect(ask(async () => sse([{ type: 'text', text: 'Era' }]))).rejects.toBeInstanceOf(AssistantError);
+  });
+});
+
+describe('historyOf', () => {
+  it('keeps the last six turns and drops failed answers with their question', () => {
+    const pair = (n: number) => [{ role: 'user' as const, text: `q${n}` }, { role: 'model' as const, text: `a${n}` }];
+    const failed = [{ role: 'user' as const, text: 'qx' }, { role: 'model' as const, text: 'erro', failed: true }];
+    expect(historyOf([...pair(1), ...pair(2), ...pair(3), ...failed, ...pair(4)]).map((t) => t.text)).toEqual(['q2', 'a2', 'q3', 'a3', 'q4', 'a4']);
   });
 });

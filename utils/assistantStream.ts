@@ -99,3 +99,17 @@ export async function askAssistant(o: AskOptions): Promise<FinalAnswer> {
   if (!final) throw started ? new AssistantError('ERR_UNAVAILABLE') : new StreamUnreachable('empty stream');
   return final;
 }
+
+interface Turn { role: 'user' | 'model'; text: string; failed?: boolean }
+
+const HISTORY_TURNS = 6;
+
+/** The last answered questions, for context. A failed one goes with its question, or the next answer would look like its reply. */
+export function historyOf(turns: Turn[]): AssistantQuestion['history'] {
+  const answered = turns.filter((turn, i) => {
+    if (turn.role === 'model') return !turn.failed;
+    const reply = turns[i + 1];
+    return reply?.role === 'model' && !reply.failed;
+  });
+  return answered.slice(-HISTORY_TURNS).map(({ role, text }) => ({ role, text }));
+}

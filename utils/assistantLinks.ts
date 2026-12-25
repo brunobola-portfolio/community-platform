@@ -10,22 +10,34 @@ export type AssistantLink = { kind: 'internal'; path: string } | { kind: 'extern
 /** First segment of every public page (router.tsx). The backoffice is left out on purpose. */
 const PUBLIC_PAGES = new Set(['', 'about', 'ajuda', 'history', 'team', 'events', 'clubes', 'sorteios', 'blog', 'gallery', 'member', 'privacidade']);
 
-const MAP_HOSTS = new Set(['maps.app.goo.gl', 'maps.google.com', 'www.openstreetmap.org']);
-
 export interface LinkContext {
   /** The site's own origin, so an absolute link to it opens in place. */
   origin?: string;
-  /** Addresses from the settings whose hosts the association already links to. */
+  /** Profile and map addresses from the settings. */
   trustedUrls?: Array<string | undefined>;
   contactEmail?: string;
+  contactPhone?: string;
 }
 
-function hostOf(url: string | undefined): string | null {
+/** Digits only, without the Portuguese prefix, so "+351 234 000 000" and "234000000" are the same number. */
+const phoneDigits = (phone: string) => phone.replace(/\D/g, '').replace(/^(00)?351(?=\d{9}$)/, '');
+
+const pathOf = (url: URL) => url.pathname.replace(/\/+$/, '');
+
+/** Instagram and Facebook host everybody: only the association's own profile, and what is under it, counts. */
+function underTrusted(url: URL, known: string | undefined): boolean {
+  if (!known) return false;
+  let trusted: URL;
   try {
-    return url ? new URL(url).host : null;
+    trusted = new URL(known);
   } catch {
-    return null;
+    return false;
   }
+  if (trusted.origin !== url.origin) return false;
+  const profile = pathOf(trusted);
+  // facebook.com/profile.php?id=… tells profiles apart in the query
+  if (trusted.search) return pathOf(url) === profile && url.search === trusted.search;
+  return pathOf(url) === profile || (profile !== '' && pathOf(url).startsWith(`${profile}/`));
 }
 
 function internal(path: string): AssistantLink | null {
@@ -37,13 +49,16 @@ function internal(path: string): AssistantLink | null {
 }
 
 function isMap(url: URL): boolean {
-  return MAP_HOSTS.has(url.host) || (/^(www\.)?google\.(com|pt)$/.test(url.host) && url.pathname.startsWith('/maps'));
+  return url.host === 'maps.google.com' || (/^(www\.)?google\.(com|pt)$/.test(url.host) && /^\/maps(\/|$)/.test(url.pathname));
 }
 
 export function resolveAssistantLink(raw: string, context: LinkContext = {}): AssistantLink | null {
   const href = raw.trim();
   if (href.startsWith('/')) return internal(href);
-  if (/^tel:\+?[\d\s()-]{6,20}$/i.test(href)) return { kind: 'external', href: href.replace(/\s/g, '') };
+  if (/^tel:/i.test(href)) {
+    const number = phoneDigits(href);
+    return number && context.contactPhone && number === phoneDigits(context.contactPhone) ? { kind: 'external', href: `tel:${href.slice(4).replace(/[^\d+]/g, '')}` } : null;
+  }
   if (/^mailto:/i.test(href)) {
     const address = href.slice(7).toLowerCase();
     return context.contactEmail && address === context.contactEmail.toLowerCase() ? { kind: 'external', href } : null;
@@ -56,6 +71,6 @@ export function resolveAssistantLink(raw: string, context: LinkContext = {}): As
   }
   if (context.origin && url.origin === context.origin) return internal(`${url.pathname}${url.search}${url.hash}`);
   if (url.protocol !== 'https:' || url.username || url.password) return null;
-  const trusted = (context.trustedUrls ?? []).some((known) => hostOf(known) === url.host);
+  const trusted = (context.trustedUrls ?? []).some((known) => underTrusted(url, known));
   return trusted || isMap(url) ? { kind: 'external', href: url.href } : null;
 }

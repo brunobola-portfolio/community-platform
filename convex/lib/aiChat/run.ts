@@ -17,7 +17,7 @@ import { StoppedError, errorText } from "./errors";
 import { classifyAnswer, followUps } from "./followUps";
 import { runConversation, type LoopResult } from "./loop";
 import { chatCandidates, type ChatModelSettings } from "./models";
-import { buildSystemPrompt, historyMessages, injectionPatterns, type Essentials, type HistoryTurn } from "./prompt";
+import { buildSystemPrompt, injectionPatterns, questionMessage, type Essentials, type HistoryTurn } from "./prompt";
 import { streamCompletion } from "./request";
 import { matchItems } from "./search";
 import { isToolName, parseArguments, toolResult, toolsFor } from "./tools";
@@ -34,7 +34,7 @@ function helpGuides(question: string, siteName: string) {
   return guides.slice(0, 2).map((t) => ({ titulo: say(t.title), resumo: say(t.recap), passos: t.steps.map((s) => say(s.tip ? `${s.text} (${s.tip})` : s.text)), pagina: `/ajuda?ajuda=${t.id}` }));
 }
 
-async function runTool(ctx: Ctx, call: ToolCall, o: { now: number; signedIn: boolean; siteName: string }): Promise<unknown> {
+async function runTool(ctx: Ctx, call: ToolCall, o: { now: number; siteName: string }): Promise<unknown> {
   const args = parseArguments(call.arguments);
   const { now } = o;
   const data = internal.lib.aiChat.data;
@@ -52,7 +52,7 @@ async function runTool(ctx: Ctx, call: ToolCall, o: { now: number; signedIn: boo
     case "procurar_noticias": return await ctx.runQuery(data.searchNews, { text: args.texto });
     case "sobre_associacao": return await ctx.runQuery(data.about, { topic: args.tema ?? "missao" });
     case "ajuda_do_site": return { guias: helpGuides(args.pergunta ?? "", o.siteName) };
-    case "ver_documentos": return o.signedIn ? await ctx.runQuery(data.documentTitles, {}) : { erro: "Só para sócios com sessão iniciada." };
+    case "ver_documentos": return await ctx.runQuery(data.documentTitles, {});
   }
 }
 
@@ -94,10 +94,10 @@ export async function converse(ctx: Ctx, input: ConverseInput, emit: ChatEmitter
   });
   return await runConversation({
     candidates: input.candidates,
-    messages: [{ role: "system", content: system }, ...historyMessages(input.history, guardrails), { role: "user", content: input.message }],
+    messages: [{ role: "system", content: system }, questionMessage(input.message, input.history, guardrails)],
     tools: toolsFor({ clubs: essentials.clubs.length > 0, raffles: essentials.hasRaffles, news: essentials.hasNews, signedIn }),
     complete: streamCompletion,
-    execute: async (call) => toolResult(await runTool(ctx, call, { now, signedIn, siteName: essentials.siteName })),
+    execute: async (call) => toolResult(await runTool(ctx, call, { now, siteName: essentials.siteName })),
     emit,
     signal: input.signal,
     onUsage: (candidate, completion) => input.addCost(costOf(candidate, completion)),
@@ -144,7 +144,7 @@ export async function answerQuestion(ctx: Ctx, question: Question, emit: ChatEmi
   const meter = createCostMeter();
   const log = { userId: "unknown", action: "chat", feature: AI_FEATURE.chat, model: "unknown", startedAt: now };
   try {
-    const userId: string | null = await ctx.runQuery(api.lib.actionAuth.getOptionalAuth);
+    const userId: string | null = await ctx.runQuery(internal.lib.aiChat.data.memberId);
     log.userId = userId ?? "anonymous";
     const { settings, essentials } = await prepare(ctx, question, userId, now);
     // The client already caps the message; the server is the boundary

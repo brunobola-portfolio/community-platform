@@ -1,11 +1,13 @@
 /**
  * The reads behind the assistant's tools. Everything here is what a visitor can
  * already open on the site: published rows only, no contacts of people, no
- * payment details. Every query has a row limit.
+ * payment details. A read that is not public checks the caller here, not only in
+ * the tool that asks for it. Every query has a row limit.
  */
 
 import { v } from "convex/values";
 import { internalQuery, type QueryCtx } from "../../_generated/server";
+import { getCurrentUser } from "../auth";
 import type { Doc, Id } from "../../_generated/dataModel";
 import { todayIso } from "./dates";
 import type { Essentials } from "./prompt";
@@ -207,10 +209,17 @@ export const about = internalQuery({
   handler: async (ctx, { topic }) => compact(await aboutTopic(ctx, topic)),
 });
 
-/** Titles only, and only asked for when the visitor has a session: the files open in the member area. */
+/** The visitor's account, or null. Read from the row and not from the token, which outlives a removed account. */
+export const memberId = internalQuery({
+  args: {},
+  handler: async (ctx): Promise<Id<"users"> | null> => (await getCurrentUser(ctx))?._id ?? null,
+});
+
+/** Titles only, under the same rule as documents.list; the files open in the member area. */
 export const documentTitles = internalQuery({
   args: {},
   handler: async (ctx) => {
+    if (!(await getCurrentUser(ctx))) return { erro: "Só para sócios com sessão iniciada." };
     const docs = await ctx.db.query("documents").take(100);
     return { documentos: docs.map((d) => compact({ titulo: plain(d.title, 150), categoria: d.category, data: d.date })), pagina: "/member" };
   },
