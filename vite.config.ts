@@ -4,6 +4,9 @@ import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { createHash } from 'crypto';
+import { convexSiteOrigin } from './utils/convexSite';
+
+export { convexSiteOrigin };
 
 /**
  * Vite Configuration (Vite 8 / Rolldown)
@@ -80,7 +83,8 @@ const escapeHtml = (value: string) =>
 export function buildCsp(html: string, target: 'header' | 'meta' = 'header', connectExtra: string[] = []): string {
   const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match =>
     `'sha256-${createHash('sha256').update(match[1]).digest('base64')}'`);
-  const connect = ["'self'", 'https://*.convex.cloud', 'wss://*.convex.cloud', ...connectExtra];
+  // .convex.site answers HTTP routes: the assistant streams from there
+  const connect = ["'self'", 'https://*.convex.cloud', 'wss://*.convex.cloud', 'https://*.convex.site', ...connectExtra];
   return [
     "default-src 'self'",
     `script-src 'self' ${hashes.join(' ')}`.trim(),
@@ -125,24 +129,6 @@ function monitoringOrigins(env: Record<string, string>): string[] {
  */
 export const PREVIEW_CRAWLERS =
   'facebookexternalhit|Facebot|WhatsApp|Twitterbot|LinkedInBot|TelegramBot|Slackbot|Discordbot|Pinterestbot|SkypeUriPreview|redditbot|Viber|Iframely|Embedly|Bluesky|Mastodon';
-
-/** Where the deployment's HTTP actions answer: *.convex.cloud serves functions, *.convex.site serves routes. */
-export function convexSiteOrigin(env: Record<string, string | undefined>): string | null {
-  // Derived from the deployment the bundle talks to, first. `npx convex dev` writes a
-  // VITE_CONVEX_SITE_URL for the DEV deployment into .env.local, which Vite also loads in
-  // production builds; trusting it first sent crawlers of a live site to the dev database.
-  const cloud = env.VITE_CONVEX_URL;
-  if (cloud) {
-    const url = new URL(cloud);
-    if (url.hostname.endsWith('.convex.cloud')) {
-      url.hostname = url.hostname.replace(/\.convex\.cloud$/, '.convex.site');
-      return url.origin;
-    }
-  }
-  // Self-hosted backends have no derivable HTTP-actions origin
-  const explicit = env.VITE_CONVEX_SITE_URL;
-  return explicit ? new URL(explicit).origin : null;
-}
 
 export type SharePreviewMode = 'proxy' | 'redirect';
 
