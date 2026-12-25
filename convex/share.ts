@@ -1,13 +1,14 @@
 import { httpAction, internalQuery, type QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
+import { publicTournamentOf } from "./lib/clubs/store";
 import { toExcerpt } from "./lib/text";
-import { parseEventDate } from "./lib/time";
 import { renderSharePage, resolveImageUrl, type ShareCard } from "./lib/shareHtml";
+import { listPath, raffleSummary, shareDay, sharedPath, shareTarget } from "./lib/shareTarget";
 
 /**
- * Link previews for shared events, articles and clubs. Only published content is
- * described: a draft's slug leaked in a message must not preview its contents.
+ * Link previews for shared events, tournaments, articles, clubs and prize draws.
+ * Only published content is described: a draft's slug leaked in a message must not preview its contents.
  */
 
 const cardShape = v.union(
@@ -26,26 +27,23 @@ async function siteName(ctx: QueryCtx) {
 }
 
 export const eventCard = internalQuery({
-    args: { slug: v.string() },
+    args: { slug: v.string(), tournament: v.optional(v.boolean()) },
     returns: cardShape,
-    handler: async (ctx, { slug }) => {
+    handler: async (ctx, { slug, tournament }) => {
         const event = await ctx.db
             .query("events")
             .withIndex("by_slug", (q) => q.eq("slug", slug))
             .first();
         if (!event || event.status !== "published") return null;
 
-        const when = new Date(parseEventDate(event.date));
-        const dateLine = Number.isNaN(when.getTime())
-            ? ""
-            : when.toLocaleDateString("pt-PT", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Lisbon" });
-        const day = dateLine ? `${dateLine.charAt(0).toUpperCase()}${dateLine.slice(1)}` : "";
-        const lead = [day, event.location].filter(Boolean).join(" · ");
+        const lead = [shareDay(event.date), event.location].filter(Boolean).join(" · ");
         const image = event.image ? (await ctx.storage.getUrl(event.image)) ?? undefined : event.externalImage;
 
+        // Results the board keeps off the site are not announced either: the card is then the event's
+        const live = tournament ? await publicTournamentOf(ctx, event._id) : null;
         return {
-            title: event.title,
-            description: [lead, toExcerpt(event.description)].filter(Boolean).join(" — "),
+            title: live ? `Classificação — ${event.title}` : event.title,
+            description: [lead, live ? "Jogos, resultados e classificação." : toExcerpt(event.description)].filter(Boolean).join(" — "),
             image: image || undefined,
             siteName: await siteName(ctx),
         };
@@ -92,11 +90,33 @@ export const clubCard = internalQuery({
     },
 });
 
+/** Under the same rule as raffles.publicBySlug; the numbers sold and who bought them are never read. */
+export const raffleCard = internalQuery({
+    args: { slug: v.string() },
+    returns: cardShape,
+    handler: async (ctx, { slug }) => {
+        const raffle = await ctx.db
+            .query("raffles")
+            .withIndex("by_slug", (q) => q.eq("slug", slug))
+            .first();
+        if (!raffle || (raffle.status !== "open" && raffle.status !== "drawn")) return null;
+
+        const image = raffle.image ? (await ctx.storage.getUrl(raffle.image)) ?? undefined : raffle.externalImage;
+        return {
+            title: raffle.title,
+            description: raffleSummary(raffle),
+            image: image || undefined,
+            siteName: await siteName(ctx),
+        };
+    },
+});
+
 /** What `/share/<kind>/<slug>` can describe; the kind is also the public path. */
 const SHARED = {
     events: { card: internal.share.eventCard, type: "event" },
     blog: { card: internal.share.postCard, type: "article" },
     clubes: { card: internal.share.clubCard, type: "page" },
+    sorteios: { card: internal.share.raffleCard, type: "page" },
 } as const;
 
 /**
@@ -131,20 +151,9 @@ function htmlResponse(body: string, status = 200): Response {
     });
 }
 
-function isShared(kind: string): kind is keyof typeof SHARED {
-    return Object.hasOwn(SHARED, kind);
-}
-
-/** `/share/events/<slug>`, `/share/blog/<slug>` and `/share/clubes/<slug>`. */
+/** The addresses of lib/shareTarget.ts. */
 export const sharePage = httpAction(async (ctx, request) => {
-    const url = new URL(request.url);
-    const [, , kind, rawSlug] = url.pathname.split("/");
-    let slug: string;
-    try {
-        slug = decodeURIComponent(rawSlug ?? "");
-    } catch {
-        slug = ""; // A malformed escape is just an unknown address
-    }
+    const target = shareTarget(new URL(request.url).pathname);
     const origin = siteOrigin();
     if (!origin) {
         // Without a trusted origin there is no safe canonical URL to describe or redirect to
@@ -154,17 +163,19 @@ export const sharePage = httpAction(async (ctx, request) => {
         });
     }
 
-    if (!slug || !isShared(kind)) {
+    if (!target) {
         return Response.redirect(origin, 302);
     }
 
-    const { card: cardQuery, type } = SHARED[kind];
-    const card = await ctx.runQuery(cardQuery, { slug });
+    const { card: cardQuery, type } = SHARED[target.kind];
+    const card = target.tournament
+        ? await ctx.runQuery(internal.share.eventCard, { slug: target.slug, tournament: true })
+        : await ctx.runQuery(cardQuery, { slug: target.slug });
 
-    const canonicalUrl = `${origin}/${kind}/${encodeURIComponent(slug)}`;
+    const canonicalUrl = `${origin}${sharedPath(target)}`;
     if (!card) {
         // Unknown or unpublished: send people to the list, describe nothing
-        return Response.redirect(`${origin}/${kind}`, 302);
+        return Response.redirect(`${origin}${listPath(target.kind)}`, 302);
     }
 
     const page: ShareCard = {

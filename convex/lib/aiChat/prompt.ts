@@ -5,6 +5,7 @@
  */
 
 import { nowText } from "./dates";
+import { hoursAround } from "./hours";
 import { plain, type eventLine } from "./shape";
 import type { ChatMessage } from "./types";
 
@@ -30,7 +31,7 @@ export interface Essentials {
   recent: EventLine[];
   clubs: Array<{ name: string; slug: string; modality: string; schedule?: string }>;
   /** Still selling tickets. */
-  raffles: Array<{ title: string; slug: string }>;
+  raffles: Array<{ title: string; slug: string; summary: string }>;
   hasRaffles: boolean;
   hasNews: boolean;
 }
@@ -61,7 +62,7 @@ function rules(name: string, options: PromptOptions): string {
     "- Em português de Portugal, na terceira pessoa de cortesia (\"pode inscrever-se\"), com palavras simples.",
     "- Começa pela resposta. Uma a quatro frases, ou uma lista curta. Sem títulos nem despedidas.",
     "- Factos da associação (datas, horários, preços, nomes, resultados) vêm só dos DADOS ou das ferramentas. Se lá não estiverem, diz que não tens essa informação e indica o contacto. Nunca inventes nem completes.",
-    "- Se os DADOS chegam, responde logo. Se não, usa uma ferramenta sem o anunciar. Antes de dizer que um evento, torneio ou clube não existe, procura-o, também nos eventos passados.",
+    "- Se os DADOS chegam, responde logo. Se não, usa uma ferramenta sem o anunciar, e só dizes que não tens a informação depois de a procurar. Antes de dizer que um evento, torneio ou clube não existe, procura-o, também nos eventos passados.",
     "- Quando a resposta tem página própria, liga-a assim: [Nome](/caminho). Usa só caminhos que aparecem nos DADOS, nas ferramentas ou aqui: " + `${PAGES}.`,
     "- Ao falar de um evento, diz o dia da semana, a data e a hora.",
     "",
@@ -81,7 +82,7 @@ function rules(name: string, options: PromptOptions): string {
 }
 
 function eventText(event: EventLine): string {
-  const extra = [event.modalidade, event.local, event.inscricoes ? `inscrições ${event.inscricoes}` : "", event.resultados ? `[resultados](${event.resultados})` : ""].filter(Boolean).join("; ");
+  const extra = [event.modalidade, event.local, event.inscricoes ? `inscrições ${event.inscricoes}` : "", event.preco ? `preço ${event.preco}` : "", event.resultados ? `[resultados](${event.resultados})` : ""].filter(Boolean).join("; ");
   return `- [${event.titulo}](${event.pagina}): ${event.quando}${extra ? `; ${extra}` : ""}`;
 }
 
@@ -112,11 +113,12 @@ export function dataBlock(e: Essentials): string {
     ...(e.upcoming.length ? [...e.upcoming.map(eventText), ...more] : ["- nenhum marcado neste momento"]),
     ...(e.recent.length ? ["", "Realizados há pouco:", ...e.recent.map(eventText)] : []),
     ...(e.clubs.length ? ["", "Clubes:", ...e.clubs.map((c) => `- [${plain(c.name, 80)}](/clubes/${c.slug}): ${plain(c.modality, 60)}${c.schedule ? `, ${plain(c.schedule, 120)}` : ""}`)] : []),
-    ...(e.raffles.length ? ["", "Sorteios a decorrer:", ...e.raffles.map((r) => `- [${plain(r.title, 100)}](/sorteios/${r.slug})`)] : []),
+    ...(e.raffles.length ? ["", "Sorteios a decorrer:", ...e.raffles.map((r) => `- [${plain(r.title, 100)}](/sorteios/${r.slug}): ${r.summary}`)] : []),
   ].join("\n");
 }
 
 export function buildSystemPrompt(essentials: Essentials, options: PromptOptions): string {
+  const hours = hoursAround(essentials.openingHours, options.now);
   return [
     rules(plain(essentials.siteName, 100), options),
     ...(options.extra ? ["", "PEDIDOS DA DIREÇÃO", options.extra.trim().slice(0, 500)] : []),
@@ -127,6 +129,7 @@ export function buildSystemPrompt(essentials: Essentials, options: PromptOptions
     "",
     `O visitante ${options.signedIn ? "tem sessão iniciada como sócio" : "não tem sessão iniciada"}.`,
     `Agora são: ${nowText(options.now)} (hora de Portugal).`,
+    ...(hours ? [hours] : []),
   ].join("\n");
 }
 

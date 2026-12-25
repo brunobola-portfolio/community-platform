@@ -33,7 +33,8 @@ export const Button: React.FC<ButtonProps> = ({
     glass: "bg-slate-900/3 dark:bg-white/3 backdrop-blur-xl border border-slate-900/10 dark:border-white/10 text-slate-900 dark:text-white hover:bg-slate-900/8 dark:hover:bg-white/8 hover:border-slate-900/20 dark:hover:border-white/20 shadow-2xl",
   };
   const sizes = {
-    sm: "h-9 rounded-xl px-4 text-xs",
+    // A minimum, not a height: it lifts the target for a finger and still yields to a taller size from the caller
+    sm: "h-9 max-md:min-h-10 rounded-xl px-4 text-xs",
     md: "h-11 px-6 py-2",
     lg: "h-14 rounded-2xl px-10 text-base",
     icon: "h-11 w-11 rounded-2xl p-2",
@@ -100,7 +101,7 @@ export const Badge: React.FC<BadgeProps> = ({ className, variant = 'default', co
   return (
     <div
       className={cn(
-        "inline-flex items-center rounded-xl border px-3 py-1 text-[10px] font-bold uppercase tracking-widest transition-colors backdrop-blur-md",
+        "inline-flex items-center rounded-xl border px-3 py-1 text-xs font-bold uppercase tracking-wide transition-colors backdrop-blur-md",
         variants[variant],
         className
       )}

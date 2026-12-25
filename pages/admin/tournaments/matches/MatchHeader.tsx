@@ -1,5 +1,6 @@
 import React from 'react';
 import { useMutation } from 'convex/react';
+import { ChevronDown } from 'lucide-react';
 import { api } from '../../../../convex/_generated/api';
 import type { Doc, Id } from '../../../../convex/_generated/dataModel';
 import { isInPlay } from '../../../../convex/lib/tournament/courts';
@@ -36,16 +37,19 @@ export const MatchHeader: React.FC<MatchHeaderProps> = ({ match, tournament, tab
                 {choosable && (
                     <label className="flex items-center gap-1 text-slate-400">
                         {one}
-                        <select
-                            aria-label={one}
-                            value={match.table ?? 0}
-                            disabled={busy || match.status === 'void'}
-                            onChange={e => void run(() => setTable({ id: match._id as Id<'tournamentMatches'>, table: Number(e.target.value) }))}
-                            className="min-h-8 rounded-md border border-white/10 bg-slate-950 px-1 py-0.5 text-slate-200"
-                        >
-                            {!running && <option value={0}>—</option>}
-                            {Array.from({ length: Math.max(tableOptions, match.table ?? 0) }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}
-                        </select>
+                        <span className="relative">
+                            <select
+                                aria-label={one}
+                                value={match.table ?? 0}
+                                disabled={busy || match.status === 'void'}
+                                onChange={e => void run(() => setTable({ id: match._id as Id<'tournamentMatches'>, table: Number(e.target.value) }))}
+                                className="min-h-8 appearance-none rounded-md border border-white/10 bg-slate-950 py-0.5 pl-2 pr-6 text-slate-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500 max-md:min-h-10"
+                            >
+                                {!running && <option value={0}>—</option>}
+                                {Array.from({ length: Math.max(tableOptions, match.table ?? 0) }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}
+                            </select>
+                            <ChevronDown size={14} aria-hidden="true" className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                        </span>
                     </label>
                 )}
             </div>

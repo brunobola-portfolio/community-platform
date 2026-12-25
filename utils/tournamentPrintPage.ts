@@ -13,6 +13,9 @@ export interface PrintContext {
     brand: PrintBrand;
     title: string;
     when: string;
+    /** ISO date and place of the event, for what people keep: a certificate needs the year, not the hour. */
+    date?: string;
+    location?: string;
     tournament: ViewTournament & { feePerPlayer?: number; teamSize: number };
     teams: ViewTeam[];
     matches: ViewMatch[];

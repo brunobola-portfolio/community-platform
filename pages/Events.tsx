@@ -415,11 +415,11 @@ export const EventsPage: React.FC = () => {
 
                                     {/* Actions */}
                                     <div className="flex flex-col sm:flex-row md:flex-col justify-center gap-3 md:border-l border-slate-900/5 dark:border-white/5 md:pl-6 md:min-w-[180px] [&>button]:whitespace-nowrap">
-                                        <Button variant="default" className={cn("flex-1 md:flex-none", isPast ? "bg-slate-700 hover:bg-slate-600 border-slate-600" : "")} onClick={() => openEvent(event)}>
+                                        <Button variant="default" className={cn("sm:flex-1 md:flex-none", isPast ? "bg-slate-700 hover:bg-slate-600 border-slate-600" : "")} onClick={() => openEvent(event)}>
                                             {isPast ? 'Ver resumo' : mine.forEvent(event.id) ? 'Já inscrito · ver' : !isRegistrationOpen(event, now) ? 'Ver detalhes' : (placesLeft(event) ?? 1) > 0 ? 'Ver e inscrever-me' : 'Esgotado · ver detalhes'}
                                         </Button>
                                         {!isPast && canAddToCalendar(event) && (
-                                            <Button variant="outline" size="sm" className="flex-1 md:flex-none text-xs border-slate-900/10 hover:bg-slate-900/5 dark:border-white/10 dark:hover:bg-white/5" onClick={() => downloadIcs(calendarFor(event))}>
+                                            <Button variant="outline" size="sm" className="sm:flex-1 md:flex-none text-xs border-slate-900/10 hover:bg-slate-900/5 dark:border-white/10 dark:hover:bg-white/5" onClick={() => downloadIcs(calendarFor(event))}>
                                                 <CalendarPlus size={14} className="mr-1" /> Adicionar ao calendário
                                             </Button>
                                         )}

@@ -75,7 +75,7 @@ export const TierForm: React.FC<FieldHelpers & NumHelper> = ({ str, num, setFiel
     <div className="space-y-6">
         <Field label="Nome do Nível"><input required value={str('name')} onChange={e => setField('name', e.target.value)} className={STD_INPUT_CLASS} /></Field>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Field label="Preço Display"><input required value={str('price')} onChange={e => setField('price', e.target.value)} className={STD_INPUT_CLASS} /></Field>
+            <Field label="Preço a mostrar" hint="Escreva como quer que apareça no site, por exemplo 250€ / ano."><input required value={str('price')} onChange={e => setField('price', e.target.value)} className={STD_INPUT_CLASS} /></Field>
             <Field label="Ordem de Exibição"><input type="number" value={num('order', 1)} onChange={e => setField('order', parseInt(e.target.value) || 1)} className={STD_INPUT_CLASS} /></Field>
         </div>
         <Field label="Benefícios (Um por linha)"><textarea className={cn(STD_INPUT_CLASS, 'h-40')} value={str('benefits')} onChange={e => setField('benefits', e.target.value)} placeholder={'Logótipo no site\nMenção no evento...'} /></Field>
@@ -101,7 +101,7 @@ export const CategoryForm: React.FC<FieldHelpers> = ({ str, setField }) => (
                             aria-pressed={selected}
                             title={color.label}
                             className={cn(
-                                'w-8 h-8 rounded-full ring-2 ring-offset-2 ring-offset-slate-900 transition-transform focus-visible:outline-hidden focus-visible:ring-brand-500',
+                                'w-10 h-10 md:w-8 md:h-8 rounded-full ring-2 ring-offset-2 ring-offset-slate-900 transition-transform focus-visible:outline-hidden focus-visible:ring-brand-500',
                                 color.value,
                                 selected ? 'ring-white scale-110' : 'ring-transparent hover:scale-105',
                             )}

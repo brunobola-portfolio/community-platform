@@ -31,6 +31,22 @@ export const page = query({
     },
 });
 
+/** One print job (MAX_PRINT in utils/rafflePrint.ts). */
+const MAX_SOLD_NUMBERS = 500;
+
+/** Which numbers of an interval are sold, so paper printed again does not offer them. Numbers only. */
+export const soldNumbers = query({
+    args: { raffleId: v.id("raffles"), from: v.number(), to: v.number() },
+    handler: async (ctx, args) => {
+        if (!(await readableRaffle(ctx, args.raffleId))) return [];
+        const tickets = await ctx.db
+            .query("raffleTickets")
+            .withIndex("by_raffle_number", (q) => q.eq("raffleId", args.raffleId).gte("number", args.from).lte("number", args.to))
+            .take(MAX_SOLD_NUMBERS);
+        return tickets.map((t) => t.number);
+    },
+});
+
 const SEARCH_LIMIT = 60;
 
 /** By name, phone, seller or exact number. Accents do not matter, which a search index would not forgive. */

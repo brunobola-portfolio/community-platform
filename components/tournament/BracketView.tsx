@@ -64,7 +64,7 @@ export const BracketView: React.FC<BracketViewProps> = ({ matches, teams, stage 
                 {columns.map((round) => {
                     const inRound = knockout.filter((m) => m.round === round && m.status !== 'bye').sort((a, b) => Number(Boolean(a.thirdPlace)) - Number(Boolean(b.thirdPlace)) || a.slot - b.slot);
                     return (
-                        <section key={round} aria-label={roundName(round, total)} className={cn('flex flex-col gap-3', large ? 'min-w-0 flex-1' : 'w-60')}>
+                        <section key={round} aria-label={roundName(round, total)} className={cn('flex flex-col gap-3', large ? 'min-w-52 flex-1 lg:min-w-0' : 'w-60')}>
                             <h4 className="text-center text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">{roundName(round, total)}</h4>
                             {!inRound.length && <p className="rounded-xl border border-dashed border-slate-300 px-3 py-4 text-center text-sm italic text-slate-500 dark:border-white/15 dark:text-slate-400">Por sortear</p>}
                             <div className={cn('flex flex-1 flex-col justify-around', size === 'dense' ? 'gap-2' : 'gap-3')}>

@@ -23,6 +23,16 @@ export function loadImage(url: string): Promise<HTMLImageElement> {
     });
 }
 
+/** Whether the browser can show the picture at all, exportable or not. */
+export function canDisplay(url: string): Promise<boolean> {
+    return new Promise((resolve) => {
+        const image = new Image();
+        image.onload = () => resolve(true);
+        image.onerror = () => resolve(false);
+        image.src = url;
+    });
+}
+
 /** Heaviest weight up to 700 the family is loaded with; a single-weight face stays at 400. */
 export function headingWeight(font: BrandFont): number {
     return /[,;@.]700\b|\.\.\d00/.test(font.query) ? 700 : 400;

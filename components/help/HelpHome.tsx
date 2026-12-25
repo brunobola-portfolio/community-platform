@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-react';
 import { TutorialCard } from './TutorialCard';
 import { HELP_ICONS } from './helpIcons';
 import { fillTokens } from '../../content/help';
+import { cn } from '../../utils/cn';
 import type { HelpCategory, HelpTutorial } from '../../content/help';
 
 interface HelpHomeProps {
@@ -10,6 +11,8 @@ interface HelpHomeProps {
     featured: HelpTutorial[];
     categories: HelpCategory[];
     siteName: string;
+    /** One line under the topics title. */
+    note?: string;
     onSelect: (id: string) => void;
 }
 
@@ -65,7 +68,7 @@ const jumpTo = (id: string) => {
 };
 
 /** Landing view: the featured guides, a topic index with counts, then every topic with its guides. */
-export const HelpHome: React.FC<HelpHomeProps> = ({ tutorials, featured, categories, siteName, onSelect }) => {
+export const HelpHome: React.FC<HelpHomeProps> = ({ tutorials, featured, categories, siteName, note, onSelect }) => {
     const filled = categories
         .map(category => ({ category, items: tutorials.filter(t => t.category === category.id) }))
         .filter(group => group.items.length > 0);
@@ -75,13 +78,14 @@ export const HelpHome: React.FC<HelpHomeProps> = ({ tutorials, featured, categor
             {featured.length > 0 && (
                 <section aria-labelledby="help-start" className="space-y-4">
                     <h2 id="help-start" className={SECTION_TITLE}>Comece por aqui</h2>
-                    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                    <div className={cn('grid gap-3', featured.length === 3 ? 'lg:grid-cols-3' : 'sm:grid-cols-2 xl:grid-cols-4')}>
                         {featured.map(t => <TutorialCard key={t.id} tutorial={t} siteName={siteName} onSelect={onSelect} />)}
                     </div>
                 </section>
             )}
             <section aria-labelledby="help-topics" className="space-y-5">
                 <h2 id="help-topics" className={SECTION_TITLE}>Todos os temas</h2>
+                {note && <p className="-mt-3 text-sm text-slate-600 dark:text-slate-400">{note}</p>}
                 <nav aria-label="Ir para um tema">
                     <ul className="flex flex-wrap gap-2">
                         {filled.map(({ category, items }) => (

@@ -37,6 +37,17 @@ export function todayIso(now: number): string {
   return `${c.year}-${pad(c.month)}-${pad(c.day)}`;
 }
 
+/** Weekday in Portugal at an instant; 0 is Sunday. */
+export function weekdayOf(now: number): number {
+  return new Date(dayNumber(wallClock(now)) * DAY_MS).getUTCDay();
+}
+
+/** The same moment some days later; noon keeps the day right when the clocks change. */
+export function addDays(now: number, days: number): number {
+  const c = wallClock(now);
+  return Date.UTC(c.year, c.month - 1, c.day + days, 12);
+}
+
 /** Midnight is how a date saved without a time reads. */
 const isAllDay = (c: WallClock) => c.hour === 0 && c.minute === 0;
 

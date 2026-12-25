@@ -1,9 +1,8 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useAuthActions } from '@convex-dev/auth/react';
 import { KeyRound, Loader2 } from 'lucide-react';
 import { Button } from '../ui/UIComponents';
 import { useChangePassword } from '../../hooks/useChangePassword';
+import { useLeave } from '../../hooks/useSession';
 import { PasswordFields } from './PasswordFields';
 
 interface FirstPasswordScreenProps {
@@ -19,11 +18,9 @@ const FORM_ID = 'first-password-form';
  * that rendered this screen opens the backoffice by itself.
  */
 export const FirstPasswordScreen: React.FC<FirstPasswordScreenProps> = ({ name, email }) => {
-    const { signOut } = useAuthActions();
-    const navigate = useNavigate();
+    const leave = useLeave();
     const state = useChangePassword(true);
     const waiting = state.busy || state.done;
-    const leave = async () => { await signOut(); navigate('/', { replace: true }); };
 
     return (
         <main className="dark flex min-h-dvh items-center justify-center bg-dark-bg p-4 font-sans text-slate-200">

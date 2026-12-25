@@ -28,8 +28,8 @@ export const MatchClock: React.FC<MatchClockProps> = ({ startedAt, limitMinutes,
             role="timer"
             title={!limited ? 'Tempo de jogo' : over ? 'Passou o limite de tempo' : 'Tempo que falta'}
             className={cn(
-                'inline-flex items-center gap-1.5 rounded-full font-mono font-bold tabular-nums',
-                large ? 'px-4 py-1 text-2xl' : 'px-2.5 py-0.5 text-xs',
+                'inline-flex shrink-0 items-center gap-1.5 rounded-full font-mono font-bold tabular-nums',
+                large ? 'px-3 py-1 text-lg lg:px-4 lg:text-2xl' : 'px-2.5 py-0.5 text-xs',
                 over ? 'bg-red-500/15 text-red-700 dark:text-red-300' : last ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300' : 'bg-slate-500/15 text-slate-700 dark:text-slate-200',
             )}
         >

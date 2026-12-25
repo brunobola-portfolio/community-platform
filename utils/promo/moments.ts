@@ -34,6 +34,9 @@ function soonLabel(facts: PromoFacts): string {
     return facts.daysAway === 0 ? 'É hoje' : 'É já amanhã';
 }
 
+/** Still to happen; a tournament with its results in is over, whatever the date says. */
+const ahead = (f: PromoFacts) => f.upcoming && f.tournament?.status !== 'finished';
+
 const RULES: { id: MomentId; label: (f: PromoFacts) => string; hint: (f: PromoFacts) => string; when: (f: PromoFacts) => boolean }[] = [
     {
         id: 'podium',
@@ -52,7 +55,7 @@ const RULES: { id: MomentId; label: (f: PromoFacts) => string; hint: (f: PromoFa
         id: 'soon',
         label: soonLabel,
         hint: (f) => (f.date?.time ? `Começa às ${f.date.time}.` : 'Último lembrete.'),
-        when: (f) => f.upcoming && (f.daysAway === 0 || f.daysAway === 1),
+        when: (f) => ahead(f) && (f.daysAway === 0 || f.daysAway === 1),
     },
     {
         id: 'draw',
@@ -76,7 +79,7 @@ const RULES: { id: MomentId; label: (f: PromoFacts) => string; hint: (f: PromoFa
         id: 'announce',
         label: () => 'Marque na agenda',
         hint: () => 'O anúncio do evento.',
-        when: (f) => f.upcoming,
+        when: ahead,
     },
 ];
 

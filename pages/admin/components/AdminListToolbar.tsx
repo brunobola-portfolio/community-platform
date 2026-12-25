@@ -47,7 +47,7 @@ export function AdminListToolbar<T>({ list, placeholder, noun }: AdminListToolba
                     {list.query ? (
                         <button type="button" onClick={() => list.setQuery('')} aria-label="Limpar pesquisa" className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-sm text-slate-400 hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500"><X size={14} /></button>
                     ) : (
-                        <kbd className="absolute right-3 top-1/2 -translate-y-1/2 hidden md:inline-block text-[10px] font-mono text-slate-600 border border-white/10 rounded-sm px-1.5">/</kbd>
+                        <kbd className="absolute right-3 top-1/2 -translate-y-1/2 hidden md:inline-block text-xs font-mono text-slate-400 border border-white/10 rounded-sm px-1.5">/</kbd>
                     )}
                 </div>
                 {list.sorts.length > 0 && (
@@ -74,12 +74,12 @@ export function AdminListToolbar<T>({ list, placeholder, noun }: AdminListToolba
                             onClick={() => list.setFilterKey(f.key)}
                             aria-pressed={active}
                             className={cn(
-                                'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500',
+                                'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 max-md:min-h-10 text-xs font-semibold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500',
                                 active ? 'bg-brand-500/15 border-brand-500/50 text-white' : 'bg-black/20 border-white/10 text-slate-400 hover:text-white hover:border-white/25'
                             )}
                         >
                             {f.label}
-                            <span className={cn('font-mono text-[10px]', active ? 'text-brand-300' : 'text-slate-400')}>{list.counts[f.key] ?? 0}</span>
+                            <span className={cn('font-mono text-xs', active ? 'text-brand-300' : 'text-slate-400')}>{list.counts[f.key] ?? 0}</span>
                         </button>
                     );
                 })}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { qrShape, qrSvg, shortUrl } from '../utils/qr';
-import { roundSheetsHtml, standingsHtml, type PrintContext } from '../utils/tournamentPrint';
+import { roundSheetsHtml, standingsHtml, teamsHtml, type PrintContext } from '../utils/tournamentPrint';
 import { eventFeePerPlayer } from '../utils/tournamentView';
 
 const URL = 'https://www.exemplo.pt/events/torneio-de-sueca/torneio';
@@ -50,6 +50,16 @@ describe('printed sheets', () => {
     expect(standingsHtml(context(false), 'agora')).not.toContain('class="top3"');
     const after = standingsHtml(context(true), 'agora');
     expect(after.match(/class="top3"/g)).toHaveLength(2);
+  });
+});
+
+describe('team list for the desk', () => {
+  it('counts paid teams among those still playing, but keeps the money of one that left', () => {
+    const base = context(false);
+    const teams = base.teams.map((t) => ({ ...t, paid: t.code !== 'C', withdrawn: t.code === 'A' || undefined }));
+    const html = teamsHtml({ ...base, tournament: { ...base.tournament, feePerPlayer: 5 }, teams });
+    expect(html).toContain('1 de 2 equipas pagas');
+    expect(html).toMatch(/Recebido: <b>20,00/);
   });
 });
 

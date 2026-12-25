@@ -18,8 +18,9 @@ interface AdminPageHeaderProps {
 }
 
 export const AdminPageHeader: React.FC<AdminPageHeaderProps> = ({ title, description, count, action, aiAction, help }) => (
-    <header className="mb-6 flex flex-col gap-4 md:mb-8 md:flex-row md:items-start md:justify-between">
-        <div className="min-w-0">
+    <header className="mb-6 flex flex-col gap-4 md:mb-8 md:flex-row md:flex-wrap md:items-start md:justify-between">
+        {/* Beside the sidebar of a tablet there is no room for both: the buttons go to their own line */}
+        <div className="min-w-0 md:flex-1 md:basis-96">
             <h1 className="flex items-center gap-3 font-serif text-2xl text-white md:text-3xl">
                 <span className="truncate">{title}</span>
                 {count !== undefined && (
@@ -31,7 +32,7 @@ export const AdminPageHeader: React.FC<AdminPageHeaderProps> = ({ title, descrip
             {description && <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-400">{description}</p>}
         </div>
 
-        <div className="flex shrink-0 flex-col items-stretch gap-2 sm:flex-row sm:items-center">
+        <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:flex-wrap sm:items-center">
             {help && <ContextHelp tab={help.tab} siteName={help.siteName} onOpenCenter={help.onOpenCenter} />}
             <a
                 href="/"

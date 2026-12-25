@@ -7,6 +7,7 @@ import { inClubScope } from "./lib/permissions";
 import { reconcileImageUpdate } from "./lib/cascade";
 import { uniqueSlug, validateMaxLength } from "./lib/validation";
 import { matchesOf, type Tournament } from "./lib/tournament/store";
+import { isDrawDone } from "./lib/registrationRules";
 import { cleanClubInput } from "./lib/clubs/input";
 import { teamsWithoutPlayers } from "./lib/clubs/ranking";
 import { similarNames } from "./lib/clubs/similarNames";
@@ -76,6 +77,7 @@ async function eventSummary(ctx: QueryCtx, event: Doc<"events">, tournament: Tou
         currentParticipants: event.currentParticipants,
         registrationOpen: event.registrationOpen,
         registrationDeadline: event.registrationDeadline,
+        drawDone: await isDrawDone(ctx, event),
         tournament: await tournamentSummary(ctx, tournament, withPodium),
     };
 }

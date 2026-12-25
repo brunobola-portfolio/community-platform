@@ -5,10 +5,13 @@ import { Loader2 } from 'lucide-react';
 import { api } from '../convex/_generated/api';
 import { FirstPasswordScreen } from './account/FirstPasswordScreen';
 import { useMarkSeen } from '../hooks/useMarkSeen';
+import { leftOnPurpose, useClosedSession } from '../hooks/useSession';
 
 /** Router state that asks the public layout to open the sign-in dialog. */
 export interface LoginRequest {
   login?: 'USER' | 'ADMIN';
+  /** The person was inside and the session closed by itself, so the dialog says why it is there. */
+  sessionEnded?: boolean;
 }
 
 interface ProtectedRouteProps {
@@ -19,14 +22,14 @@ interface ProtectedRouteProps {
 
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, role }) => {
   const { isAuthenticated, isLoading } = useConvexAuth();
-  // Only subscribe to the role query when this route actually requires it
-  const me = useQuery(api.users.me, role === 'admin' && isAuthenticated ? {} : 'skip');
+  const me = useQuery(api.users.me, isAuthenticated ? {} : 'skip');
+  useClosedSession(isAuthenticated, me);
   useMarkSeen(isAuthenticated);
-  // Signing out also lands here, and must not be answered with a sign-in dialog
   const wasInside = useRef(false);
   useEffect(() => { if (isAuthenticated) wasInside.current = true; }, [isAuthenticated]);
 
-  if (isLoading || (role === 'admin' && isAuthenticated && me === undefined)) {
+  // Without an account there is nothing to show: it is still loading, or the session has just closed
+  if (isLoading || (isAuthenticated && !me)) {
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-dark-bg flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
@@ -38,7 +41,10 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, role }
   }
 
   if (!isAuthenticated) {
-    const request: LoginRequest = wasInside.current ? {} : { login: role === 'admin' ? 'ADMIN' : 'USER' };
+    // Signing out also lands here, and must not be answered with a sign-in dialog
+    const request: LoginRequest = wasInside.current && leftOnPurpose()
+      ? {}
+      : { login: role === 'admin' ? 'ADMIN' : 'USER', sessionEnded: wasInside.current };
     return <Navigate to="/" replace state={request} />;
   }
 

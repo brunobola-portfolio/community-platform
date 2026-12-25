@@ -11,7 +11,6 @@ import { ConvexError, v, type ObjectType } from "convex/values";
 import {
     createAccount,
     getAuthSessionId,
-    getAuthUserId,
     invalidateSessions,
     modifyAccountCredentials,
     retrieveAccount,
@@ -19,7 +18,7 @@ import {
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import type { ActionCtx } from "./_generated/server";
-import { getAccess, isAdmin, requireAdmin } from "./lib/auth";
+import { getAccess, getCurrentUser, isAdmin, requireAdmin } from "./lib/auth";
 import { accessProblem, inClubScope } from "./lib/permissions";
 import { validateEmail, validateMaxLength } from "./lib/validation";
 import { normalizeEmail, passwordProblem, temporaryPassword } from "./lib/accessRules";
@@ -49,14 +48,8 @@ export const clubOptions = query({
 export const actor = internalQuery({
     args: {},
     handler: async (ctx) => {
-        const userId = await getAuthUserId(ctx);
-        if (!userId) return null;
-        const user = await ctx.db.get(userId);
-        if (!user) return null;
-        // A sign-in token outlives its session by up to an hour, so a reset is only felt here
-        const sessionId = await getAuthSessionId(ctx);
-        const sessionOpen = sessionId !== null && (await ctx.db.get(sessionId)) !== null;
-        return { id: user._id, email: user.email ?? "", adminProblem: accessProblem(user, "admin"), mustChangePassword: user.mustChangePassword ?? false, sessionOpen };
+        const user = await getCurrentUser(ctx);
+        return user && { id: user._id, email: user.email ?? "", adminProblem: accessProblem(user, "admin"), mustChangePassword: user.mustChangePassword ?? false };
     },
 });
 
@@ -249,7 +242,6 @@ export const changeOwnPassword = action({
         if (problem) throw new ConvexError(problem);
         if (current === undefined) {
             if (!me.mustChangePassword) throw new ConvexError("Escreva a palavra-passe atual.");
-            if (!me.sessionOpen) throw new ConvexError("A sessão terminou. Entre de novo com a palavra-passe temporária.");
             if (await secretMatches(ctx, me.email, next)) throw new ConvexError("Essa é a palavra-passe temporária. Escolha uma só sua.");
         } else {
             if (next === current) throw new ConvexError("A nova palavra-passe tem de ser diferente da atual.");

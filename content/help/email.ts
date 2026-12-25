@@ -11,7 +11,6 @@ export const EMAIL_TUTORIALS: HelpTutorial[] = [
         minutes: 10,
         audience: 'direcao',
         tab: 'email',
-        featured: true,
         related: ['email-escolher-servico', 'email-problemas', 'gerir-inscricoes'],
         keywords: ['email', 'emails', 'enviar', 'smtp', 'resend', 'brevo', 'postmark', 'gmail', 'outlook', 'confirmação', 'notificações', 'avisos', 'remetente'],
         steps: [

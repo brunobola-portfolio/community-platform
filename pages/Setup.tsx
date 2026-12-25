@@ -94,7 +94,7 @@ export const SetupPage: React.FC = () => {
     }, [setupComplete, phase, navigate]);
 
     const validate = () => {
-        if (!email.match(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)) return 'Introduz um email válido.';
+        if (!email.match(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)) return 'Introduza um email válido.';
         if (password.length < 12) return 'A password tem de ter pelo menos 12 caracteres.';
         if (score < 2) return 'Reforça a password com letras maiúsculas/minúsculas, números e símbolos.';
         if (password !== confirm) return 'As passwords não coincidem.';

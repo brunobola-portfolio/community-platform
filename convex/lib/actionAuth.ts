@@ -1,6 +1,5 @@
 import { query } from "../_generated/server";
-import { getAuthUserId } from "@convex-dev/auth/server";
-import { getCurrentUser, isAdmin } from "./auth";
+import { getCurrentUser, getSessionUserId, isAdmin } from "./auth";
 import { accessProblem } from "./permissions";
 
 /**
@@ -11,10 +10,7 @@ import { accessProblem } from "./permissions";
  */
 export const getOptionalAuth = query({
   args: {},
-  handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
-    return userId ?? null;
-  },
+  handler: async (ctx) => getSessionUserId(ctx),
 });
 
 /**

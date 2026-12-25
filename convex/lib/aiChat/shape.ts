@@ -29,6 +29,8 @@ export interface EventExtras {
   club?: string;
   /** The tournament has a public page. */
   publicTournament?: boolean;
+  /** The tournament was drawn, so nobody else can sign up. */
+  drawn?: boolean;
 }
 
 /** HTML and line breaks out, length capped. Angle brackets go too, so content cannot imitate the prompt's own tags. */
@@ -60,9 +62,10 @@ function priceText(event: EventRow): string | undefined {
 }
 
 /** Mirrors closedReason (lib/registrationRules.ts) and says what to do next. */
-export function registrationText(event: EventRow, now: number): string {
+export function registrationText(event: EventRow, now: number, drawn = false): string {
   const starts = parseEventDate(event.date);
   if (!Number.isNaN(starts) && !isUpcoming(event.date, now)) return "terminadas: o evento já começou ou já se realizou";
+  if (drawn) return "encerradas: o sorteio dos jogos já está feito; contactar a organização";
   if (event.registrationOpen !== true) return "sem inscrições abertas no site";
   const deadline = event.registrationDeadline ? parseDeadline(event.registrationDeadline) : NaN;
   if (!Number.isNaN(deadline) && deadline < now) return "o prazo já terminou; contactar a organização";
@@ -89,17 +92,22 @@ export function eventLine(event: EventRow, extras: EventExtras, now: number) {
     tipo: extras.category,
     modalidade: event.isTournament ? `torneio${event.tournamentType ? ` de ${plain(event.tournamentType, 50)}` : ""}` : undefined,
     clube: extras.club,
-    inscricoes: isUpcoming(event.date, now) ? registrationText(event, now) : undefined,
+    inscricoes: isUpcoming(event.date, now) ? registrationText(event, now, extras.drawn) : undefined,
+    preco: isUpcoming(event.date, now) ? priceText(event) : undefined,
     pagina: eventPath(event.slug),
     resultados: extras.publicTournament ? tournamentPath(event.slug) : undefined,
   });
 }
 
+/** Whether a listed event still takes registrations: open and with places left. */
+export const takesRegistrations = (line: ReturnType<typeof eventLine>): boolean => line.inscricoes?.startsWith("abertas, ") === true && !line.inscricoes.includes("esgotadas");
+
 export function eventDetails(event: EventRow, extras: EventExtras, now: number) {
-  const open = registrationText(event, now).startsWith("abertas");
+  const registrations = registrationText(event, now, extras.drawn);
+  const open = registrations.startsWith("abertas");
   return compact({
     ...eventLine(event, extras, now),
-    inscricoes: registrationText(event, now),
+    inscricoes: registrations,
     preco: priceText(event),
     como_inscrever: open ? HOW_TO_REGISTER : undefined,
     descricao: plain(event.description, 1500),
@@ -122,8 +130,25 @@ export interface ClubRow {
   venue?: string;
 }
 
+const MAX_RANKED = 10;
+
+export interface SeasonTable {
+  season: number;
+  seasons: number[];
+  rows: Array<{ rank: number; name: string; points: number; titles: number }>;
+}
+
+/** The season table as the club's page shows it; the caller passes the public one only (clubs/season.ts). */
+export function rankingDetails(table: SeasonTable) {
+  return compact({
+    ano: table.season,
+    lugares: table.rows.slice(0, MAX_RANKED).map((r) => `${r.rank}.º ${plain(r.name, 60)}: ${r.points} pontos, ${r.titles} torneios ganhos`),
+    outros_anos: table.seasons.filter((s) => s !== table.season),
+  });
+}
+
 /** Contacts stay on the club's page: the people named there did not agree to be quoted by a chat. */
-export function clubDetails(club: ClubRow, events: ReturnType<typeof eventLine>[]) {
+export function clubDetails(club: ClubRow, events: ReturnType<typeof eventLine>[], ranking?: SeasonTable | null) {
   return compact({
     nome: plain(club.name, 100),
     modalidade: plain(club.modality, 60),
@@ -133,6 +158,7 @@ export function clubDetails(club: ClubRow, events: ReturnType<typeof eventLine>[
     descricao: plain(club.description, 900),
     regulamento: plain(club.rules, 3500),
     proximos_eventos: events,
+    ranking_da_epoca: ranking ? rankingDetails(ranking) : undefined,
     pagina: `/clubes/${club.slug}`,
     contactos: "na página do clube",
   });
@@ -148,14 +174,34 @@ export interface RaffleRow {
   status: string;
 }
 
+const ticketText = (raffle: RaffleRow) => (raffle.ticketPrice === 0 ? "gratuito" : `${raffle.ticketPrice.toLocaleString("pt-PT")} €`);
+
+/** "1.º Cabaz (já saiu o número 12)", "2.º Presunto (por sortear)". */
+function prizeText(prize: RaffleRow["prizes"][number], index: number): string {
+  return `${index + 1}.º ${plain(prize.name, 100)} (${prize.winningNumber !== undefined ? `já saiu o número ${prize.winningNumber}` : "por sortear"})`;
+}
+
+const LISTED_PRIZES = 5;
+
+/** One line for the facts that go with every question. */
+export function raffleLine(raffle: RaffleRow, now: number): string {
+  const more = raffle.prizes.length - LISTED_PRIZES;
+  const prizes = raffle.prizes.slice(0, LISTED_PRIZES).map(prizeText).join(", ") + (more > 0 ? ` e mais ${more} (ver_sorteios)` : "");
+  return [
+    `cada número ${ticketText(raffle)}`,
+    raffle.drawDate ? `sorteio marcado para ${eventDateText(raffle.drawDate)} (${relativeDay(raffle.drawDate, now)})` : "",
+    prizes ? `prémios: ${prizes}` : "",
+  ].filter(Boolean).join("; ");
+}
+
 /** Winning numbers are announced in public; who bought them never leaves the backoffice. */
 export function raffleDetails(raffle: RaffleRow, now: number) {
   return compact({
     titulo: plain(raffle.title, 120),
     estado: raffle.status === "drawn" ? "já sorteado" : "a decorrer",
-    preco_bilhete: raffle.ticketPrice === 0 ? "gratuito" : `${raffle.ticketPrice.toLocaleString("pt-PT")} €`,
+    preco_bilhete: ticketText(raffle),
     data_sorteio: raffle.drawDate ? `${eventDateText(raffle.drawDate)} (${relativeDay(raffle.drawDate, now)})` : undefined,
-    premios: raffle.prizes.slice(0, 15).map((p, i) => `${i + 1}.º ${plain(p.name, 100)}${p.winningNumber !== undefined ? ` (número vencedor: ${p.winningNumber})` : ""}`),
+    premios: raffle.prizes.slice(0, 15).map(prizeText),
     descricao: plain(raffle.description, 500),
     pagina: `/sorteios/${raffle.slug}`,
   });

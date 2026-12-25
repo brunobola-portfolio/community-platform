@@ -40,6 +40,15 @@ export const tableProps = (tournament: Pick<FormatRules, 'scoring' | 'format' | 
 /** The small line under a team's name: its players and its club, whichever are known. */
 export const teamSubtitle = (team: { players: string[]; club?: string }) => [team.players.join(' · '), team.club].filter(Boolean).join(' — ');
 
+/**
+ * What the table of the first stage is called. Once a bracket follows it, its
+ * order is no longer the final one, and a plain "Classificação" would say so.
+ */
+export function tableTitle(tournament: Pick<FormatRules, 'format'>, matches: { stage: string }[]): string {
+    if (!matches.some((m) => m.stage === 'knockout')) return 'Classificação';
+    return tournament.format === 'groups' ? 'Classificação dos grupos' : 'Classificação das jornadas';
+}
+
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 const list = (items: string[]) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} e ${items[items.length - 1]}`);

@@ -31,7 +31,7 @@ describe('backoffice tabs', () => {
     });
 
     it('lists what a person will see by the names in the menu', () => {
-        expect(visibleTabNames(PROFILES.eventos.areas)).toEqual(['Eventos', 'Inscrições', 'Clubes', 'Torneios', 'Sorteios de prémios']);
+        expect(visibleTabNames(PROFILES.eventos.areas)).toEqual(['Eventos', 'Inscrições', 'Clubes', 'Torneios', 'Sorteios']);
         expect(visibleTabNames([])).toEqual([]);
     });
 });
@@ -72,6 +72,14 @@ describe('invitation', () => {
         expect(text).toContain('Olá Rita!');
         expect(text).toContain('rita@exemplo.pt');
         expect(text).not.toMatch(/palavra-passe temporária:/i);
+    });
+
+    it('a new password is not announced as a new access', () => {
+        for (const text of [welcomeText({ ...data, reset: true }), welcomeMessage({ ...data, password: 'x', reset: true })]) {
+            expect(text).toContain('nova palavra-passe');
+            expect(text).not.toContain('Já tem acesso');
+        }
+        expect(welcomeText(data)).toContain('Já tem acesso');
     });
 
     it('the single message has everything needed to enter', () => {

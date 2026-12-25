@@ -30,7 +30,7 @@ const ADMIN_ONLY: readonly Area[] = ['access', 'email', 'ai', 'settings'];
 export const PROFILES: Record<StaffProfile, ProfileInfo> = {
     direcao: {
         label: 'Direção',
-        summary: 'Todo o conteúdo e a gestão do dia a dia. Não mexe em acessos, chaves nem definições.',
+        summary: 'Todo o conteúdo e a gestão do dia a dia. Não mexe em acessos, email, assistente nem definições.',
         areas: AREAS.filter((a) => !ADMIN_ONLY.includes(a)),
         canLimitToClubs: false,
     },
@@ -42,13 +42,13 @@ export const PROFILES: Record<StaffProfile, ProfileInfo> = {
     },
     comunicacao: {
         label: 'Comunicação',
-        summary: 'Notícias, galeria, página inicial, equipa e avisos aos sócios.',
+        summary: 'Notícias, galeria, página inicial, equipa, história, categorias e avisos aos sócios.',
         areas: ['news', 'gallery', 'homepage', 'people', 'notifications', 'categories'],
         canLimitToClubs: false,
     },
     tesouraria: {
         label: 'Tesouraria',
-        summary: 'Sócios, quotas, parceiros e sorteios.',
+        summary: 'Sócios, quotas, parceiros, níveis de parceria e sorteios.',
         areas: ['members', 'sponsors', 'raffles'],
         canLimitToClubs: false,
     },

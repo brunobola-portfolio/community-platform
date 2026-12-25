@@ -160,6 +160,31 @@ describe('exempt rounds of a team that left', () => {
     setWithdrawn(state, gone, false);
     expect(future).toMatchObject({ status: 'bye', winner: gone, scoreA: 13, scoreB: 7 });
   });
+
+  it('is not kept because others were quicker: the round began on a free court while the team still owed an earlier match', () => {
+    const state = ordered('petanca', 7);
+    const bye = state.matches.find((m) => m.round === 3 && !m.teamB) as MatchState;
+    const gone = bye.teamA as string;
+    const own = state.matches.filter((m) => m.round < 3 && (m.teamA === gone || m.teamB === gone));
+    const others = state.matches.filter((m) => m.round < 3 && m.teamB && !own.includes(m));
+    for (const m of [...others, own[0], state.matches.find((x) => x.round === 3 && x.teamB) as MatchState]) win(state, m);
+    // The team never got to its second match, so it was not there for its third round either
+    setWithdrawn(state, gone, true);
+    expect(own[0].status).toBe('played');
+    expect(own[1]).toMatchObject({ status: 'void', winner: own[1].teamA === gone ? own[1].teamB : own[1].teamA });
+    expect(bye).toMatchObject({ status: 'void', winner: undefined });
+    setWithdrawn(state, gone, false);
+    expect(own[1]).toMatchObject({ status: 'scheduled', winner: undefined });
+    expect(bye).toMatchObject({ status: 'bye', winner: gone });
+  });
+
+  it('stays won when the team left after playing everything before it', () => {
+    const state = ordered('petanca', 7);
+    const bye = state.matches.find((m) => m.round === 3 && !m.teamB) as MatchState;
+    for (const m of state.matches.filter((x) => x.round <= 3 && x.teamB)) win(state, m);
+    setWithdrawn(state, bye.teamA as string, true);
+    expect(bye).toMatchObject({ status: 'bye', winner: bye.teamA });
+  });
 });
 
 describe('the consolation of a straight knockout', () => {

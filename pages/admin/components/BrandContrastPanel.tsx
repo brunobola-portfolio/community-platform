@@ -39,7 +39,7 @@ interface GroupTitleProps {
 }
 
 const GroupTitle: React.FC<GroupTitleProps> = ({ children }) => (
-    <li className="pt-2 text-[10px] font-mono uppercase tracking-widest text-slate-400 first:pt-0">{children}</li>
+    <li className="pt-2 text-xs font-mono uppercase tracking-wider text-slate-400 first:pt-0">{children}</li>
 );
 
 /**

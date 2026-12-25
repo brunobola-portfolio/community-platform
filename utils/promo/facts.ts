@@ -128,7 +128,9 @@ function hasStarted(iso: string, now: Date): boolean {
     return clock(at) === undefined ? dayNumber(at) < dayNumber(now.getTime()) : at < now.getTime();
 }
 
-function isOpen(event: PromoEvent, now: Date): boolean {
+/** Same rule as the site (isDrawDone, registrationRules.ts): after the draw a new team would have nobody to play. */
+function isOpen(event: PromoEvent, tournament: PromoTournament | undefined, now: Date): boolean {
+    if (tournament && tournament.status !== 'setup') return false;
     if (event.registrationOpen !== true || hasStarted(event.date, now) || placesLeft(event) === 0) return false;
     const until = event.registrationDeadline ? parseDeadline(event.registrationDeadline) : Number.NaN;
     return Number.isNaN(until) || until >= now.getTime();
@@ -144,7 +146,7 @@ function priceText(event: PromoEvent, open: boolean): string | undefined {
 
 export function promoFacts(event: PromoEvent, tournament?: PromoTournament, now: Date = new Date()): PromoFacts {
     const at = parseEventDate(event.date);
-    const open = isOpen(event, now);
+    const open = isOpen(event, tournament, now);
     const price = priceText(event, open);
     return {
         title: event.title.trim(),

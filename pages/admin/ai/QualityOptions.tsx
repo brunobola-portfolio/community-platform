@@ -36,7 +36,7 @@ export const QualityOptions: React.FC<QualityOptionsProps> = ({ provider, select
         </div>
         <p className="mt-2 text-xs text-slate-400">
             {selected
-                ? 'O custo é uma estimativa. O valor real aparece em Utilização e custos, no topo da página.'
+                ? 'O custo é uma estimativa. O valor real aparece em Utilização e custos, mais abaixo nesta página.'
                 : <>Está a usar um modelo escolhido à mão: <span className="font-mono text-slate-300">{manualModel || 'nenhum'}</span>. Continua a funcionar até escolher uma opção e guardar.</>}
         </p>
     </fieldset>

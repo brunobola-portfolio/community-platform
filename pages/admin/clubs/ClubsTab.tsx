@@ -83,7 +83,7 @@ export const ClubsTab: React.FC<ClubsTabProps> = ({ notify, onOpenTournament, on
             {isBoard && (
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <p className="text-sm text-slate-400">A ordem é a mesma da página pública dos clubes.</p>
-                    <Button onClick={() => setCreating(true)}><Plus size={16} /> Novo clube</Button>
+                    <Button className="shrink-0 whitespace-nowrap" onClick={() => setCreating(true)}><Plus size={16} /> Novo clube</Button>
                 </div>
             )}
             <ul className="space-y-3">

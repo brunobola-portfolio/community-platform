@@ -20,7 +20,11 @@ interface PrintMenuProps {
     notify: Notify;
 }
 
-/** The printouts of the day and the certificates, branded with the association's name, logo and colour. */
+/**
+ * The printouts of the day and the certificates, branded with the association's name, logo and colour.
+ * The list hangs from the row of buttons (the closest positioned parent): on a phone this button may
+ * sit at either side, and a list tied to it would leave the screen.
+ */
 export const PrintMenu: React.FC<PrintMenuProps> = ({ event, tournament, teams, matches, notify }) => {
     const { settings } = useData();
     const [open, setOpen] = useState(false);
@@ -46,6 +50,8 @@ export const PrintMenu: React.FC<PrintMenuProps> = ({ event, tournament, teams, 
         },
         title: event.title,
         when: `${formatEventDate(event.date)} · ${event.location}`,
+        date: event.date,
+        location: event.location,
         tournament,
         teams,
         matches,
@@ -65,12 +71,12 @@ export const PrintMenu: React.FC<PrintMenuProps> = ({ event, tournament, teams, 
     ];
 
     return (
-        <div ref={ref} className="relative">
+        <div ref={ref}>
             <Button size="sm" variant="outline" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(o => !o)}>
                 <Printer size={14} /> Imprimir <ChevronDown size={14} />
             </Button>
             {open && (
-                <div role="menu" className="absolute right-0 z-30 mt-2 w-72 overflow-hidden rounded-2xl border border-white/10 bg-slate-950 shadow-2xl">
+                <div role="menu" className="absolute inset-x-0 top-full z-30 mt-2 overflow-hidden sm:right-auto sm:w-72 xl:left-auto xl:right-0 rounded-2xl border border-white/10 bg-slate-950 shadow-2xl">
                     {items.map(item => (
                         <button key={item.label} type="button" role="menuitem" disabled={item.disabled} onClick={() => print(item.html())} className="block w-full px-4 py-3 text-left hover:bg-white/5 focus-visible:bg-white/5 focus-visible:outline-hidden disabled:opacity-40">
                             <span className="block text-sm font-medium text-white">{item.label}</span>

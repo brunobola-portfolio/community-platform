@@ -24,7 +24,7 @@ const STATUS_LABELS: Record<string, string> = {
 
 const Field: React.FC<{ label: string; value: React.ReactNode }> = ({ label, value }) => (
     <div className="min-w-0">
-        <dt className="text-[10px] uppercase tracking-widest text-slate-400">{label}</dt>
+        <dt className="text-xs uppercase tracking-wider text-slate-400">{label}</dt>
         <dd className="mt-0.5 truncate text-sm text-white">{value}</dd>
     </div>
 );
@@ -90,7 +90,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({ registrati
 
                 {(registration.teamName || registration.teamMembers?.length) && (
                     <div className="rounded-xl border border-white/10 bg-black/20 p-3">
-                        <h4 className="mb-2 flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-brand-400"><Users size={14} aria-hidden="true" /> {registration.teamName || 'Equipa'}</h4>
+                        <h4 className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand-400"><Users size={14} aria-hidden="true" /> {registration.teamName || 'Equipa'}</h4>
                         <ol className="list-inside list-decimal space-y-1 text-sm text-white">
                             {[registration.name, ...(registration.teamMembers ?? [])].filter(Boolean).map((player, i) => (
                                 <li key={i}>{player}{i === 0 && <span className="text-slate-400"> · contacto</span>}</li>
@@ -115,7 +115,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({ registrati
                 )}
 
                 <div>
-                    <h4 className="mb-2 text-[10px] font-bold uppercase tracking-widest text-brand-400">Dados preenchidos</h4>
+                    <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-brand-400">Dados preenchidos</h4>
                     {entries.length === 0 ? (
                         <p className="rounded-xl bg-black/20 p-3 text-sm text-slate-400">
                             Este evento não pedia dados adicionais.

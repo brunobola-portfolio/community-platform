@@ -34,9 +34,9 @@ const TeamLabel: React.FC<{ team?: ViewTeam; winner?: boolean }> = ({ team, winn
                     <span className="shrink-0 rounded-md bg-brand-500/15 px-1.5 font-mono text-sm font-bold text-brand-300">{team.code}</span>
                     <span className={cn('truncate text-base text-white', winner ? 'font-bold' : 'font-medium')}>{team.name}</span>
                 </div>
-                <div className="truncate text-xs text-slate-500">{teamSubtitle(team)}</div>
+                <div className="truncate text-xs text-slate-400">{teamSubtitle(team)}</div>
             </>
-        ) : <span className="italic text-slate-500">A definir</span>}
+        ) : <span className="italic text-slate-400">A definir</span>}
     </div>
 );
 
@@ -111,7 +111,7 @@ export const MatchCard: React.FC<MatchCardProps> = ({ match, tournament, byId, n
                 </fieldset>
             )}
             {open && problem && !needsTieBreak && <p role="alert" className="mt-2 text-xs text-red-300">{problem}</p>}
-            {open && fixedTotal !== undefined && !ready && <p className="mt-2 text-xs text-slate-500">Escreva os pontos de uma equipa: a outra fica com o resto até {fixedTotal}.</p>}
+            {open && fixedTotal !== undefined && !ready && <p className="mt-2 text-xs text-slate-400">Escreva os pontos de uma equipa: a outra fica com o resto até {fixedTotal}.</p>}
 
             <footer className="mt-3 flex flex-wrap justify-end gap-2">
                 {editing && <Button size="sm" variant="ghost" onClick={() => entry.setEditing(false)} disabled={busy}>Cancelar</Button>}

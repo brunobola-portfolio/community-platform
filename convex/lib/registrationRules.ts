@@ -1,5 +1,5 @@
 import { ConvexError } from "convex/values";
-import type { MutationCtx } from "../_generated/server";
+import type { MutationCtx, QueryCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
 import { validateEmail, validateMaxLength } from "./validation";
 import { parseDeadline, parseEventDate } from "./time";
@@ -110,12 +110,24 @@ export function normalizeRegistrationSettings(args: { teamSize?: number; registr
     return out;
 }
 
-/** Why an event is not taking registrations right now, or null when it is. */
-export function closedReason(event: Doc<"events">, now: number): string | null {
+/**
+ * True once the tournament of an event was drawn: a team that signed up now
+ * would have nobody to play. Asked only while the event says it is open, so the
+ * public agenda does not follow every tournament of every year.
+ */
+export async function isDrawDone(ctx: QueryCtx, event: Pick<Doc<"events">, "_id" | "registrationOpen">): Promise<boolean> {
+    if (event.registrationOpen !== true) return false;
+    const tournament = await ctx.db.query("tournaments").withIndex("by_event", (q) => q.eq("eventId", event._id)).first();
+    return tournament !== null && tournament.status !== "setup";
+}
+
+/** Why an event is not taking registrations right now, or null when it is. `drawDone` comes from isDrawDone. */
+export function closedReason(event: Pick<Doc<"events">, "status" | "registrationOpen" | "date" | "registrationDeadline">, now: number, drawDone: boolean): string | null {
     if (event.status !== "published") return "Evento não encontrado.";
     if (event.registrationOpen !== true) return "Inscrições encerradas para este evento.";
     const starts = parseEventDate(event.date);
     if (!Number.isNaN(starts) && starts < now) return "Este evento já decorreu.";
+    if (drawDone) return "O sorteio já está feito e as inscrições fecharam. Contacte a organização.";
     const deadline = event.registrationDeadline ? parseDeadline(event.registrationDeadline) : NaN;
     if (!Number.isNaN(deadline) && deadline < now) return "O prazo de inscrição já terminou. Contacte a organização.";
     return null;
@@ -196,7 +208,7 @@ export async function insertRegistration(ctx: MutationCtx, input: RegistrationIn
 
     const event = await ctx.db.get(input.eventId);
     if (!event) throw new ConvexError("Evento não encontrado.");
-    const reason = input.addedByAdmin ? null : closedReason(event, Date.now());
+    const reason = input.addedByAdmin ? null : closedReason(event, Date.now(), await isDrawDone(ctx, event));
     if (reason) throw new ConvexError(reason);
 
     const email = normalizeEmail(input.email);

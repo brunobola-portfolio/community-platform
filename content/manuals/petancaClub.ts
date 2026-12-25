@@ -232,7 +232,7 @@ export const PETANCA_CLUB_MANUAL: Manual = {
                     device: 'phone',
                     items: [
                         { shot: 'sorteio-numeros', caption: 'Toque nos números que a pessoa quer.' },
-                        { shot: 'sorteio-venda', caption: 'Escreva o nome e confirme se já pagou.' },
+                        { shot: 'sorteio-venda', caption: 'Escreva o nome e marque **Já pagou** se recebeu o dinheiro.' },
                         { shot: 'sorteio-contas', caption: 'As contas: recebido, em falta e por vendedor.' },
                     ],
                 },

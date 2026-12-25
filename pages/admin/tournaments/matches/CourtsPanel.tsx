@@ -21,7 +21,7 @@ interface CourtsPanelProps {
 const MAX_SUGGESTIONS = 4;
 
 const Versus: React.FC<{ match: ViewMatch; byId: Map<string, ViewTeam> }> = ({ match, byId }) => (
-    <span className="font-medium text-white">{byId.get(match.teamA ?? '')?.name} <span className="font-normal text-slate-500">contra</span> {byId.get(match.teamB ?? '')?.name}</span>
+    <span className="font-medium text-white">{byId.get(match.teamA ?? '')?.name} <span className="font-normal text-slate-400">contra</span> {byId.get(match.teamB ?? '')?.name}</span>
 );
 
 /**
@@ -65,7 +65,7 @@ export const CourtsPanel: React.FC<CourtsPanelProps> = ({ tournament, matches, b
                             <Button size="sm" variant="outline" className="min-h-11 shrink-0" disabled={busy} aria-label={`Chamar para a ${court} ${c.table}`} onClick={() => void run(() => call({ id: c.matchId as Id<'tournamentMatches'>, table: c.table }), n => `${one} ${n}: jogo chamado.`)}>Chamar</Button>
                         </li>
                     ))}
-                    {calls.length > MAX_SUGGESTIONS && <li className="px-3 text-xs text-slate-500">e mais {calls.length - MAX_SUGGESTIONS}.</li>}
+                    {calls.length > MAX_SUGGESTIONS && <li className="px-3 text-xs text-slate-400">e mais {calls.length - MAX_SUGGESTIONS}.</li>}
                 </ul>
             )}
             {waiting && <p className="rounded-2xl border border-dashed border-white/15 p-3 text-sm text-slate-400">Não há jogos para chamar agora. Os que faltam esperam por equipas que ainda estão a jogar, por um jogo adiado ou pelo sorteio seguinte.</p>}

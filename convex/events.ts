@@ -10,7 +10,7 @@ import { assertCategoryExists, assertUniqueSlug, uniqueSlug, validateMaxLength, 
 // and the detail view loads the body on demand through getById.
 import { toExcerpt } from "./lib/text";
 import { claimUpload, retainUrl } from "./lib/uploads";
-import { normalizeRegistrationSettings } from "./lib/registrationRules";
+import { isDrawDone, normalizeRegistrationSettings } from "./lib/registrationRules";
 
 export const list = query({
     args: {},
@@ -47,6 +47,7 @@ export const listSummary = query({
                 return {
                     ...rest,
                     excerpt: toExcerpt(description),
+                    drawDone: await isDrawDone(ctx, event),
                     imageUrl: event.image ? await ctx.storage.getUrl(event.image) : event.externalImage,
                 };
             })
@@ -69,6 +70,7 @@ export const listAll = query({
         return Promise.all(
             visible.map(async (event) => ({
                 ...event,
+                drawDone: await isDrawDone(ctx, event),
                 imageUrl: event.image ? await ctx.storage.getUrl(event.image) : event.externalImage,
             }))
         );

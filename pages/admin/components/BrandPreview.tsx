@@ -50,7 +50,7 @@ const ThemeSample: React.FC<ThemeSampleProps> = ({ tone }) => {
     const c = SAMPLE_CLASSES[tone];
     return (
         <div className={cn('rounded-xl border p-5 space-y-3 font-sans', c.scope, c.surface)}>
-            <p className={cn('text-[10px] font-mono uppercase tracking-widest', c.label)}>
+            <p className={cn('text-xs font-mono uppercase tracking-wider', c.label)}>
                 {tone === 'light' ? 'Tema claro' : 'Tema escuro'} · 12 jul 2026
             </p>
             <h4 className={cn('font-serif text-3xl font-bold leading-tight', c.title)}>

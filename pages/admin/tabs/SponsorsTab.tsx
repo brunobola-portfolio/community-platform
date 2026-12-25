@@ -32,12 +32,12 @@ export const SponsorsTab: React.FC<SponsorsTabProps> = ({ sponsors, sponsorTiers
     const label = (value: string) => sponsorTierLabel(sponsorTiers, value);
     // Tier chips follow the data so new partnership levels need no code change
     const filters = useMemo<ListFilter<Sponsor>[]>(() => {
-        const tiers = Array.from(new Set(sponsors.map(s => s.tier))).sort((a, b) => a.localeCompare(b, 'pt'));
+        const tiers = Array.from(new Set(sponsors.map(s => sponsorTierLabel(sponsorTiers, s.tier)))).sort((a, b) => a.localeCompare(b, 'pt'));
         return [
             { key: 'all', label: 'Todos', predicate: () => true },
             { key: 'active', label: 'Ativos', predicate: s => s.active !== false },
             { key: 'inactive', label: 'Inativos', predicate: s => s.active === false },
-            ...tiers.map(t => ({ key: `tier:${t}`, label: sponsorTierLabel(sponsorTiers, t), predicate: (s: Sponsor) => s.tier === t })),
+            ...tiers.map(t => ({ key: `tier:${t}`, label: t, predicate: (s: Sponsor) => sponsorTierLabel(sponsorTiers, s.tier) === t })),
         ];
     }, [sponsors, sponsorTiers]);
 
@@ -71,7 +71,7 @@ export const SponsorsTab: React.FC<SponsorsTabProps> = ({ sponsors, sponsorTiers
                     header: 'Website',
                     cell: s => (s.website
                         ? <a href={sanitizeUrl(s.website)} target="_blank" rel="noopener noreferrer" className="text-xs text-brand-400 hover:underline">{s.website.replace(/^https?:\/\//, '')}</a>
-                        : <span className="text-xs text-slate-600">—</span>),
+                        : <span className="text-xs text-slate-400">—</span>),
                 },
             ]}
             onEdit={s => h.openEditModal('sponsor', s as unknown as AdminRecord)}

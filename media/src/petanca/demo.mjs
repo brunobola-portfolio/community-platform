@@ -1,5 +1,4 @@
-// The petanca film's own records on the demo association, and a signed-in client to write them:
-// some of the server's rules need a real session, which the CLI identity of lib.mjs does not have.
+// The petanca film's own records on the demo association, and a signed-in client to write them.
 import { ConvexHttpClient } from "convex/browser";
 import { anyApi } from "convex/server";
 

@@ -7,12 +7,11 @@
  */
 
 import React, { useState, useMemo, useEffect, Suspense, lazy } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useData } from '../context/DataContext';
+import { useLeave } from '../hooks/useSession';
 import { Menu, PenTool, Calendar, Bell } from 'lucide-react';
 import { useAction, useQuery } from "convex/react";
 import { api } from "../convex/_generated/api";
-import { useAuthActions } from "@convex-dev/auth/react";
 
 import type { Tab, ToastState, AIStats, AdminFormData, AdminRecord, GenerateImageOptions } from './admin/types';
 import type { ActionResult, Registration } from '../types';
@@ -557,10 +556,5 @@ export const AdminPage: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
     );
 };
 
-/** Router wrapper -- handles logout navigation */
-export const AdminPageWrapper: React.FC = () => {
-    const navigate = useNavigate();
-    const { signOut } = useAuthActions();
-    const handleLogout = async () => { await signOut(); navigate('/'); };
-    return <AdminPage onLogout={handleLogout} />;
-};
+/** Router wrapper -- handles signing out */
+export const AdminPageWrapper: React.FC = () => <AdminPage onLogout={useLeave()} />;

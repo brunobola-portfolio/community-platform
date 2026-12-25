@@ -33,11 +33,11 @@ export const UsageRecentList: React.FC<UsageRecentListProps> = ({ rows }) => (
     <div className="rounded-xl border border-white/5 bg-black/30">
         <h4 className="px-4 pt-4 text-xs font-bold uppercase tracking-wider text-slate-400">Últimos pedidos</h4>
         {rows.length === 0 ? (
-            <p className="p-4 text-sm text-slate-500">Ainda não há pedidos neste período.</p>
+            <p className="p-4 text-sm text-slate-400">Ainda não há pedidos neste período.</p>
         ) : (
             <div className="overflow-x-auto p-2">
                 <table className="w-full min-w-[720px] text-left text-sm">
-                    <thead className="text-xs text-slate-500">
+                    <thead className="text-xs text-slate-400">
                         <tr>
                             <th scope="col" className="px-2 py-2 font-medium">Quando</th>
                             <th scope="col" className="px-2 py-2 font-medium">Quem</th>

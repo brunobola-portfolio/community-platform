@@ -42,8 +42,8 @@ export const SellModal: React.FC<SellModalProps> = ({ raffle, numbers, memory, n
     const [count, setCount] = useState('1');
     const [name, setName] = useState('');
     const [phone, setPhone] = useState('');
-    // A notebook goes out before the money comes in; anything else is usually paid on the spot
-    const [paid, setPaid] = useState(Boolean(numbers));
+    // Never ticked for the seller: a forgotten "unpaid" shows up in Por pagar, a forgotten "paid" is money nobody looks for
+    const [paid, setPaid] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
     const [sale, setSale] = useState<{ numbers: number[]; to: string } | null>(null);
@@ -73,7 +73,7 @@ export const SellModal: React.FC<SellModalProps> = ({ raffle, numbers, memory, n
             const result = await sell({ raffleId: raffle._id, pick, buyerName: name, buyerPhone: phone.trim() || undefined, seller: memory.seller.trim() || undefined, paid });
             const to = name.trim() || memory.seller.trim();
             onSold();
-            if (numbers) { notify(`Vendido a ${to}: ${formatNumbers(result.numbers)}.`); onClose(); }
+            if (numbers) { notify(`Vendido a ${to}: ${formatNumbers(result.numbers)}${hasPrice ? `, ${paid ? 'pago' : 'por pagar'}` : ''}.`); onClose(); }
             else setSale({ numbers: result.numbers, to });
         } catch (err) {
             setError(errorText(err, 'Não foi possível gravar a venda. Verifique a ligação e repita.'));
@@ -85,7 +85,7 @@ export const SellModal: React.FC<SellModalProps> = ({ raffle, numbers, memory, n
     if (sale) {
         return (
             <Modal isOpen onClose={onClose} icon={<CheckCircle2 size={20} />} eyebrow="Venda gravada" title={`Números de ${sale.to}`} size="sm"
-                footer={<div className="flex gap-3"><Button variant="outline" className="flex-1" onClick={() => { setSale(null); setWhich(''); setName(''); setPhone(''); }}>Vender mais</Button><Button className="flex-1" onClick={onClose}>Fechar</Button></div>}>
+                footer={<div className="flex gap-3"><Button variant="outline" className="flex-1" onClick={() => { setSale(null); setWhich(''); setPaid(false); setName(''); setPhone(''); }}>Vender mais</Button><Button className="flex-1" onClick={onClose}>Fechar</Button></div>}>
                 <div className="space-y-4 text-center">
                     <p className="text-3xl font-bold tabular-nums text-white">{formatNumbers(sale.numbers, 40)}</p>
                     <p className="text-sm text-slate-400">{plural(sale.numbers.length, 'número', 'números')}{hasPrice && ` · ${formatMoney(amount(sale.numbers.length, raffle.ticketPrice))}, ${paid ? 'pago' : 'por pagar'}`}</p>
@@ -104,10 +104,14 @@ export const SellModal: React.FC<SellModalProps> = ({ raffle, numbers, memory, n
             title={numbers ? `Vender ${formatNumbers(numbers, 5)}` : 'Que números?'}
             size="md"
             footer={
-                <div className="flex items-center gap-3">
-                    <p className="flex-1 text-sm text-slate-300" role="status">{howMany > 0 && <>{plural(howMany, 'número', 'números')}{hasPrice && <b className="block text-white">{formatMoney(amount(howMany, raffle.ticketPrice))}</b>}</>}</p>
-                    <Button type="button" variant="ghost" onClick={onClose} disabled={saving}>Cancelar</Button>
-                    <Button type="submit" form={FORM_ID} disabled={saving} className="min-w-[120px]">{saving ? <Loader2 size={16} className="animate-spin" /> : 'Vender'}</Button>
+                <div className="space-y-3">
+                    {/* Next to the button that caused it: at the end of the form a phone hides it below the fold */}
+                    {error && <p role="alert" className="rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-300">{error}</p>}
+                    <div className="flex items-center gap-3">
+                        <p className="flex-1 text-sm text-slate-300" role="status">{howMany > 0 && <>{plural(howMany, 'número', 'números')}{hasPrice && <b className="block text-white">{formatMoney(amount(howMany, raffle.ticketPrice))}</b>}</>}</p>
+                        <Button type="button" variant="ghost" onClick={onClose} disabled={saving}>Cancelar</Button>
+                        <Button type="submit" form={FORM_ID} disabled={saving} className="min-w-[120px]">{saving ? <Loader2 size={16} className="animate-spin" /> : 'Vender'}</Button>
+                    </div>
                 </div>
             }
         >
@@ -115,7 +119,7 @@ export const SellModal: React.FC<SellModalProps> = ({ raffle, numbers, memory, n
                 {!numbers && (
                     <>
                         <div role="radiogroup" aria-label="Como escolher os números" className="grid grid-cols-3 gap-2">
-                            {MODES.map(m => <button key={m.id} type="button" role="radio" aria-checked={mode === m.id} onClick={() => { setMode(m.id); setPaid(m.id !== 'range'); setError(null); }} className={cn('min-h-12 rounded-xl border px-2 text-sm font-medium focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500', mode === m.id ? 'border-brand-500 bg-brand-500/20 text-white' : 'border-white/10 text-slate-300 hover:bg-white/5')}>{m.label}</button>)}
+                            {MODES.map(m => <button key={m.id} type="button" role="radio" aria-checked={mode === m.id} onClick={() => { setMode(m.id); setError(null); }} className={cn('min-h-12 rounded-xl border px-2 text-sm font-medium focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500', mode === m.id ? 'border-brand-500 bg-brand-500/20 text-white' : 'border-white/10 text-slate-300 hover:bg-white/5')}>{m.label}</button>)}
                         </div>
                         {mode === 'range'
                             ? <Field label="Números" hint={parsed && 'error' in parsed && parsed.error ? parsed.error : 'Por exemplo 1-50, ou 3, 7, 12.'}><input required autoComplete="off" value={which} onChange={e => { setWhich(e.target.value); setError(null); }} placeholder="1-50" className={cn(STD_INPUT_CLASS, 'text-lg')} /></Field>
@@ -133,7 +137,6 @@ export const SellModal: React.FC<SellModalProps> = ({ raffle, numbers, memory, n
                         Já pagou
                     </label>
                 )}
-                {error && <p role="alert" className="rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-300">{error}</p>}
             </form>
         </Modal>
     );

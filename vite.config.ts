@@ -133,8 +133,8 @@ export const PREVIEW_CRAWLERS =
 export type SharePreviewMode = 'proxy' | 'redirect';
 
 /**
- * IIS rule that sends a crawler's request for /events/<slug> or /blog/<slug> to
- * the preview page in Convex. Opt-in per instance (VITE_SHARE_PREVIEWS):
+ * IIS rule that sends a crawler's request for a page people share (an event, its
+ * tournament, an article, a club, a prize draw) to the preview page in Convex. Opt-in per instance (VITE_SHARE_PREVIEWS):
  *  - proxy: IIS fetches the page and answers on the site's own URL. Needs
  *    Application Request Routing; without it the rewrite fails outright.
  *  - redirect: a 302 to the preview page. Needs only URL Rewrite. Crawlers
@@ -148,7 +148,7 @@ export function sharePreviewRule(siteOrigin: string, mode: SharePreviewMode = 'p
     : `          <action type="Rewrite" url="${target}" />`;
   return [
     '        <rule name="Link previews for crawlers" stopProcessing="true">',
-    '          <match url="^(events|blog|clubes)/([^/]+)/?$" />',
+    '          <match url="^(events|blog|clubes|sorteios)/([^/]+(?:/torneio)?)/?$" />',
     '          <conditions>',
     `            <add input="{HTTP_USER_AGENT}" pattern="${PREVIEW_CRAWLERS}" />`,
     '          </conditions>',

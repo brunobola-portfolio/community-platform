@@ -20,7 +20,7 @@ they work on the tournaments film. Captures go to `out/` and `out/petanca/`.
 | `films.mjs` | The list of films: where each one keeps its page, timeline, stages, captures and output. |
 | `shared/` | `draw.mjs` (background, framed shots, phone, TV, titles, transitions) and `film.css`, used by both films. |
 | `petanca/` | The second film: `stages.mjs` (what is captured), `demo.mjs` (its records on the demo instance), `timeline.mjs`, `film.html` and `artwork.html` (the drawn picture of the tournament, instead of a stock photo). |
-| `lib.mjs` | Browser, demo login, and `convex()`, which runs a Convex function on the demo deployment as the demo admin (reset and bulk data). |
+| `lib.mjs` | Browser, demo login, and `convex()`, which runs a Convex function on the demo deployment as the demo admin, signed in with `CP_PASSWORD` (reset and bulk data). |
 | `timeline.mjs` | Scene timing shared by the picture and the music. |
 | `audio.mjs` | Synthesizes the soundtrack (pad, arpeggio, bass, soft drums, UI sound effects) into `out/soundtrack.wav`. |
 | `film.html` | The tournaments film's compositor: draws the captures, titles, phone and TV frames and transitions for any time `t`, plus the poster. |

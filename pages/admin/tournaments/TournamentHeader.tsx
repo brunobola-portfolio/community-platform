@@ -40,14 +40,14 @@ export const TournamentHeader: React.FC<TournamentHeaderProps> = ({ event, tourn
     const publicUrl = tournamentPath(event.slug);
 
     return (
-        <section className="overflow-hidden rounded-3xl border border-white/10 bg-linear-to-br from-brand-950/50 via-slate-950/40 to-transparent">
-            <div className="flex flex-col gap-4 p-5 md:flex-row md:items-start md:justify-between md:p-6">
+        <section className="rounded-3xl border border-white/10 bg-linear-to-br from-brand-950/50 via-slate-950/40 to-transparent">
+            <div className="flex flex-col gap-4 p-5 md:p-6 xl:flex-row xl:items-start xl:justify-between">
                 <div className="min-w-0">
                     <p className="text-xs font-bold uppercase tracking-widest text-brand-400">{preset.label} · {preset.format === tournament.format && preset.variant ? preset.variant : FORMAT_LABELS[tournament.format]}</p>
                     <h2 className="mt-1 truncate text-2xl font-semibold text-white">{event.title}</h2>
                     <p className="mt-1 text-sm text-slate-400">{formatEventDate(event.date)} · {event.location}</p>
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="relative flex flex-wrap gap-2 xl:justify-end">
                     <Button size="sm" variant="outline" onClick={() => window.open(publicUrl, '_blank', 'noopener')} title={tournament.publicResults ? 'Abrir a página pública do torneio' : 'Página escondida: ative em Regras'}>
                         <ExternalLink size={14} /> Página pública
                     </Button>
@@ -76,9 +76,9 @@ export const TournamentHeader: React.FC<TournamentHeaderProps> = ({ event, tourn
                     const done = i < next.step || tournament.status === 'finished';
                     const current = i === next.step && tournament.status !== 'finished';
                     return (
-                        <li key={label} aria-current={current ? 'step' : undefined} className={cn('flex items-center justify-center gap-2 px-2 py-3 text-xs font-medium sm:text-sm', current ? 'text-white' : done ? 'text-emerald-400' : 'text-slate-500')}>
-                            {done ? <CheckCircle2 size={16} aria-hidden="true" /> : <span className={cn('flex h-5 w-5 items-center justify-center rounded-full border text-[11px]', current ? 'border-brand-400 bg-brand-500 text-white' : 'border-slate-600')}>{i + 1}</span>}
-                            <span className="hidden sm:inline">{label}</span>
+                        <li key={label} aria-current={current ? 'step' : undefined} className={cn('flex flex-col items-center justify-center gap-1 px-1 py-3 text-xs font-medium sm:flex-row sm:gap-2 sm:text-sm', current ? 'text-white' : done ? 'text-emerald-400' : 'text-slate-500')}>
+                            {done ? <CheckCircle2 size={16} aria-hidden="true" /> : <span className={cn('flex h-5 w-5 items-center justify-center rounded-full border text-xs', current ? 'border-brand-400 bg-brand-500 text-white' : 'border-slate-600')}>{i + 1}</span>}
+                            <span>{label}</span>
                         </li>
                     );
                 })}

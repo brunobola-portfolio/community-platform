@@ -48,29 +48,34 @@ export interface WelcomeData {
     siteName: string;
     /** Page that opens the sign-in: the backoffice or the member area. */
     link: string;
+    /** A new password for an account that already existed. */
+    reset?: boolean;
+}
+
+function opening({ name, siteName, reset }: Pick<WelcomeData, 'name' | 'siteName' | 'reset'>): string {
+    const first = name?.trim().split(' ')[0];
+    return `${first ? `Olá ${first}!` : 'Olá!'} ${reset ? `Tem uma nova palavra-passe para o portal ${siteName}.` : `Já tem acesso ao portal ${siteName}.`}`;
 }
 
 /** The invitation without the password, for the message that carries the link. */
-export function welcomeText({ name, email, siteName }: Omit<WelcomeData, 'link'>): string {
-    const first = name?.trim().split(' ')[0];
+export function welcomeText(data: Omit<WelcomeData, 'link'>): string {
     return [
-        `${first ? `Olá ${first}!` : 'Olá!'} Já tens acesso ao portal ${siteName}.`,
+        opening(data),
         '',
-        `Entra com o email ${email}.`,
-        'A palavra-passe temporária segue na próxima mensagem. Depois de entrares, escolhes uma só tua.',
+        `Entre com o email ${data.email}.`,
+        'A palavra-passe temporária segue na próxima mensagem. Depois de entrar, escolhe uma só sua.',
     ].join('\n');
 }
 
 /** Everything in one text, for whoever prefers a single private message. */
-export function welcomeMessage({ name, email, siteName, link, password }: WelcomeData & { password: string }): string {
-    const first = name?.trim().split(' ')[0];
+export function welcomeMessage(data: WelcomeData & { password: string }): string {
     return [
-        `${first ? `Olá ${first}!` : 'Olá!'} Já tens acesso ao portal ${siteName}.`,
+        opening(data),
         '',
-        `Entra em ${link} com:`,
-        `Email: ${email}`,
-        `Palavra-passe temporária: ${password}`,
+        `Entre em ${data.link} com:`,
+        `Email: ${data.email}`,
+        `Palavra-passe temporária: ${data.password}`,
         '',
-        'Depois de entrares, escolhes uma palavra-passe só tua.',
+        'Depois de entrar, escolhe uma palavra-passe só sua.',
     ].join('\n');
 }

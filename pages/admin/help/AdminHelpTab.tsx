@@ -1,16 +1,17 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { HelpCenter } from '../../../components/help/HelpCenter';
 import { useData } from '../../../context/DataContext';
 import { categoriesFor, HELP_TUTORIALS } from '../../../content/help';
 import type { HelpContact, HelpHero } from '../../../components/help/types';
 import type { HelpTutorial } from '../../../content/help';
-import { canOpenTab, TAB_NAMES } from '../constants';
+import { TAB_NAMES } from '../constants';
+import { guidesForAreas, guideTab, starterGuides } from './profileGuides';
 import type { Tab } from '../types';
 
 interface AdminHelpTabProps {
     siteName: string;
-    /** Areas of the signed-in person: a guide never offers a tab they cannot open. */
+    /** Areas of the signed-in person: guides for other tabs only come up in a search. */
     areas: readonly string[];
     selectedId: string | null;
     onSelect: (id: string | null) => void;
@@ -28,7 +29,6 @@ const HERO: HelpHero = {
 // The board also sees the members' guides, so it can answer a member's question with the same words
 const CATEGORY_ORDER = [...categoriesFor('direcao'), ...categoriesFor('socio')];
 const ORDERED = CATEGORY_ORDER.flatMap(c => HELP_TUTORIALS.filter(t => t.category === c.id));
-const FEATURED = ORDERED.filter(t => t.featured && t.audience === 'direcao');
 
 /** mailto when the association set a contact email; otherwise only a pointer, never a dead button. */
 function technicalContact(email: string | undefined): HelpContact {
@@ -57,16 +57,20 @@ const MembersNote: React.FC = () => (
 
 export const AdminHelpTab: React.FC<AdminHelpTabProps> = ({ siteName, areas, selectedId, onSelect, onGoToTab }) => {
     const { settings } = useData();
+    const listed = useMemo(() => guidesForAreas(ORDERED, areas), [areas]);
+    const starters = useMemo(() => starterGuides(ORDERED, areas), [areas]);
     const goToFor = (tutorial: HelpTutorial) => {
-        const tab = tutorial.tab;
-        return tab && tab !== 'help' && canOpenTab(tab, areas) ? { label: `Ir para ${TAB_NAMES[tab]}`, onClick: () => onGoToTab(tab) } : undefined;
+        const tab = guideTab(tutorial, areas);
+        return tab ? { label: `Ir para ${TAB_NAMES[tab]}`, onClick: () => onGoToTab(tab) } : undefined;
     };
 
     return (
         <HelpCenter
             tutorials={ORDERED}
             categories={CATEGORY_ORDER}
-            featured={FEATURED}
+            listed={listed}
+            listNote={listed.length < ORDERED.length ? 'Estão aqui os guias do seu perfil. Os restantes aparecem na pesquisa.' : undefined}
+            featured={starters}
             siteName={siteName}
             selectedId={selectedId}
             onSelect={onSelect}

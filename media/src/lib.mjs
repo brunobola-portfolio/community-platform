@@ -52,6 +52,7 @@ export async function dump(page, label = "") {
 /**
  * Runs a Convex function on the demo deployment as the demo admin (dev deployments only),
  * from the checkout in CP_CONVEX_DIR. Used to reset the film's data and to add the bulk of it.
+ * The server only answers to open sessions, so this signs in once and speaks as that session.
  */
 import { execFileSync } from "node:child_process";
 let adminIdentity;
@@ -60,13 +61,13 @@ export function convex(fn, args = {}) {
   if (!cwd) throw new Error("Set CP_CONVEX_DIR to a checkout whose .env.local points at the demo deployment.");
   // The CLI's own entry point, run by this Node: no shell, so the JSON arguments arrive intact
   const cli = (argv) => execFileSync(process.execPath, [join(cwd, "node_modules", "convex", "bin", "main.js"), ...argv], { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
-  const run = (extra) => cli(["run", ...extra, fn, JSON.stringify(args)]);
   if (!adminIdentity) {
-    const users = JSON.parse(cli(["data", "users", "--format", "jsonArray"]));
-    const admin = users.find((u) => u.email === EMAIL);
-    if (!admin) throw new Error(`No user ${EMAIL} on the demo deployment.`);
-    adminIdentity = JSON.stringify({ subject: `${admin._id}|film`, issuer: "film", tokenIdentifier: "film" });
+    if (!PASSWORD) throw new Error("Set CP_PASSWORD to the demo admin's password.");
+    const params = { email: EMAIL, password: PASSWORD, flow: "signIn" };
+    const { tokens } = JSON.parse(cli(["run", "auth:signIn", JSON.stringify({ provider: "password", params })]));
+    const { sub } = JSON.parse(Buffer.from(tokens.token.split(".")[1], "base64url").toString("utf8"));
+    adminIdentity = JSON.stringify({ subject: sub, issuer: "film", tokenIdentifier: "film" });
   }
-  const out = run(["--identity", adminIdentity]).trim();
+  const out = cli(["run", "--identity", adminIdentity, fn, JSON.stringify(args)]).trim();
   return out ? JSON.parse(out) : null;
 }

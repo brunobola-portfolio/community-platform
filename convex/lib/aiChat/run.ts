@@ -36,7 +36,7 @@ async function runTool(ctx: Ctx, call: ToolCall, o: { now: number; siteName: str
       const found = slug ? await ctx.runQuery(api.tournamentPublic.byEventSlug, { slug }) : null;
       return found ? tournamentSummary(found as PublicTournament) : { erro: "Não há nenhum torneio com esse nome." };
     }
-    case "ver_clube": return await ctx.runQuery(data.clubByRef, { now, ref: args.clube ?? "" });
+    case "ver_clube": return await ctx.runQuery(data.clubByRef, { now, ref: args.clube ?? "", year: Number.parseInt(args.ano ?? "", 10) || undefined });
     case "ver_sorteios": return await ctx.runQuery(data.raffles, { now });
     case "procurar_noticias": return await ctx.runQuery(data.searchNews, { text: args.texto });
     case "sobre_associacao": return await ctx.runQuery(data.about, { topic: args.tema ?? "missao" });

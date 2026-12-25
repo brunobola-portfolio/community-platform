@@ -79,7 +79,8 @@ export const listSummaries = query({
                 preset: t.preset,
                 teams: teams.filter((x) => !x.withdrawn).length,
                 played: playable.filter((m) => m.status === "played").length,
-                total: playable.length,
+                // Rounds and finals not drawn yet count too, as in the header of the tournament
+                total: playable.length + (matches.length ? phaseOf({ rules: t, teams, matches }).undrawn : 0),
             };
         }));
     },

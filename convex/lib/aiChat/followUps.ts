@@ -1,6 +1,7 @@
 /** What comes after the answer: the buttons under it and the category in the usage log. */
 
 import { REFUSAL_OPENING, type Essentials } from "./prompt";
+import { takesRegistrations } from "./shape";
 import type { SuggestedAction } from "./types";
 
 export type Classification = "ASSOCIACAO" | "GERAL" | "FORA_DE_TEMA" | "INJECTION";
@@ -16,7 +17,7 @@ type SiteFacts = Pick<Essentials, "upcoming" | "clubs" | "raffles" | "openingHou
 /** Questions this site can answer today; the opening screen and the follow-ups share them. */
 export function starterQuestions(site: SiteFacts): SuggestedAction[] {
   const next = site.upcoming[0];
-  const tournament = site.upcoming.find((e) => e.modalidade);
+  const tournament = site.upcoming.find((e) => e.modalidade && takesRegistrations(e));
   const list: Array<SuggestedAction | false | undefined> = [
     next && { label: "Próximos eventos", action: "Quais são os próximos eventos?" },
     tournament && { label: `Inscrever-me: ${tournament.titulo}`, action: `Como me inscrevo em ${tournament.titulo}?` },
@@ -36,7 +37,8 @@ export function followUps(text: string, question: string, site: SiteFacts): Sugg
   const asked = question.trim().toLowerCase();
   const out: SuggestedAction[] = [];
   const event = /\]\((\/events\/[a-z0-9-]+)\)/.exec(text);
-  if (event && !/inscre/i.test(asked)) out.push({ label: "Como me inscrevo?", action: "Como me inscrevo?" });
+  const open = event && site.upcoming.some((e) => e.pagina === event[1] && takesRegistrations(e));
+  if (open && !/inscre/i.test(asked)) out.push({ label: "Como me inscrevo?", action: "Como me inscrevo?" });
   if (/\]\(\/events\//.test(text) && !text.includes("](/events)")) out.push({ label: "Ver a agenda", action: "/events" });
   if (/\]\(\/clubes\//.test(text) && !text.includes("](/clubes)")) out.push({ label: "Todos os clubes", action: "/clubes" });
   for (const starter of starterQuestions(site)) {

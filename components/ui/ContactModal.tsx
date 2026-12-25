@@ -45,11 +45,7 @@ export const ContactModal: React.FC<ContactModalProps> = ({ isOpen, onClose, ini
             message: formData.message.trim(),
         });
         setStatus('success');
-        setTimeout(() => {
-            onClose();
-            setStatus('idle');
-            setFormData({ name: '', email: '', subject: 'Geral', message: '' });
-        }, 2000);
+        setFormData({ name: '', email: '', subject: 'Geral', message: '' });
     } catch (error) {
         console.error('Contact submission error:', error);
         setStatus('error');
@@ -77,10 +73,14 @@ export const ContactModal: React.FC<ContactModalProps> = ({ isOpen, onClose, ini
             {status === 'sending' ? <Loader2 className="animate-spin" size={18} /> : <><Send size={16} /> Enviar pedido</>}
           </Button>
         </div>
+      ) : status === 'success' ? (
+        <div className="flex justify-end">
+          <Button type="button" onClick={onClose} className="min-w-[120px]">Fechar</Button>
+        </div>
       ) : undefined}
     >
       {status === 'success' ? (
-        <div className="flex flex-col items-center justify-center py-12 text-center animate-fade-in-up">
+        <div role="status" className="flex flex-col items-center justify-center py-12 text-center animate-fade-in-up">
           <div className="relative mb-6 h-20 w-20">
             <span className="absolute inset-0 animate-ping rounded-full bg-emerald-500/20" />
             <span className="relative flex h-20 w-20 items-center justify-center rounded-full bg-linear-to-br from-emerald-500 to-emerald-700 text-white shadow-lg ring-1 ring-white/20">
@@ -133,6 +133,7 @@ export const ContactModal: React.FC<ContactModalProps> = ({ isOpen, onClose, ini
             options={[
               { value: 'Geral', label: 'Informação Geral' },
               { value: 'Direção', label: 'Contactar Direção' },
+              { value: 'Conta ou palavra-passe', label: 'Conta ou palavra-passe' },
               { value: 'Sócio', label: 'Quero ser Sócio' },
               { value: 'Aluguer', label: 'Aluguer de Espaços' },
               { value: 'Eventos', label: 'Sugestão de Eventos' },

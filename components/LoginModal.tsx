@@ -11,7 +11,7 @@ import React, { useEffect, useState } from 'react';
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useConvexAuth } from "convex/react";
 import { Link } from 'react-router-dom';
-import { Loader2, LogIn, ShieldCheck, UserCircle } from 'lucide-react';
+import { Eye, EyeOff, Loader2, LogIn, ShieldCheck, UserCircle } from 'lucide-react';
 import { Button, Modal, Input, cn } from './ui/UIComponents';
 import { HELP_PARAM } from '../content/help';
 
@@ -22,13 +22,16 @@ export interface LoginModalProps {
   isOpen: boolean;
   onClose: () => void;
   mode: 'USER' | 'ADMIN';
+  /** The session closed without the person asking: say so, instead of a window out of nowhere. */
+  sessionEnded?: boolean;
   onLogin: (role: 'USER' | 'ADMIN') => void;
 }
 
-export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose, mode, onLogin }) => {
+export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose, mode, sessionEnded, onLogin }) => {
   const { signIn } = useAuthActions();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [visible, setVisible] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   // signIn resolves before the Convex client has re-authenticated; navigating then
@@ -61,6 +64,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose, mode, o
     if (isOpen) return;
     setEmail('');
     setPassword('');
+    setVisible(false);
     setError('');
   }, [isOpen]);
 
@@ -83,8 +87,6 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose, mode, o
         setError('Email ou palavra-passe incorretos. Depois de várias tentativas, aguarde uns minutos ou peça uma nova à direção.');
       }
       setIsLoading(false);
-    } finally {
-      setPassword('');
     }
   };
 
@@ -125,6 +127,11 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose, mode, o
       }
     >
       <form id="login-form" onSubmit={handleAuth} className="space-y-4">
+        {sessionEnded && !error && (
+          <p className="rounded-xl bg-amber-500/10 px-3 py-2 text-center text-sm text-amber-800 ring-1 ring-amber-500/20 dark:text-amber-300" role="status">
+            A sua sessão terminou. Entre de novo para continuar. Se não conseguir, fale com a direção.
+          </p>
+        )}
         {error && (
           <p className="rounded-xl bg-red-500/10 px-3 py-2 text-center text-xs text-red-600 ring-1 ring-red-500/20 dark:text-red-400" role="alert">
             {error}
@@ -149,13 +156,23 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose, mode, o
           <Input
             id="login-password"
             placeholder="••••••••"
-            type="password"
+            type={visible ? 'text' : 'password'}
             autoComplete="current-password"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             required
             value={password}
             onChange={e => setPassword(e.target.value)}
             className="border-slate-900/5 bg-slate-900/3 focus:border-brand-500/40 dark:border-white/5 dark:bg-white/3"
           />
+          <button
+            type="button"
+            onClick={() => setVisible(v => !v)}
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg px-1 text-xs font-semibold text-slate-600 hover:text-slate-900 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500 dark:text-slate-400 dark:hover:text-white"
+          >
+            {visible ? <EyeOff size={14} aria-hidden="true" /> : <Eye size={14} aria-hidden="true" />} {visible ? 'Ocultar' : 'Mostrar'} palavra-passe
+          </button>
         </div>
       </form>
     </Modal>

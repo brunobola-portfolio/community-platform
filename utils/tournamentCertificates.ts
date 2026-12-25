@@ -55,6 +55,13 @@ function medal(place: number): string {
     return `<svg class="medal" viewBox="0 0 100 130" role="img" aria-label="${place}.º lugar"><path d="M28 78 16 128l20-10 14 12V84zM72 78l12 50-20-10-14 12V84z" fill="var(--c)"/><circle cx="50" cy="48" r="44" fill="${fill}" stroke="${ink}" stroke-width="3"/><circle cx="50" cy="48" r="35" fill="none" stroke="${ink}" stroke-width="1.5"/><text x="50" y="62" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="40" fill="${ink}">${place}.º</text></svg>`;
 }
 
+/** "6 de junho de 2026 · Sede": the certificate stays on a wall for years. */
+function certificateDate(ctx: PrintContext): string {
+    const date = new Date(ctx.date ?? '');
+    if (Number.isNaN(date.getTime())) return ctx.when;
+    return joined([date.toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' }), ctx.location]);
+}
+
 /** Long names of three players, or of a team, step down instead of running off the page. */
 const nameSize = (name: string) => (name.length > 44 ? 'xs' : name.length > 28 ? 'sm' : 'lg');
 
@@ -62,7 +69,7 @@ function sheet(ctx: PrintContext, c: Certificate): string {
     const logo = ctx.brand.logoUrl ? `<img class="logo" src="${escapeHtml(ctx.brand.logoUrl)}" alt="">` : '';
     const heading = c.place ? 'Diploma de honra' : c.consolation ? 'Diploma da consolação' : 'Certificado de participação';
     const deed = c.place ? `pelo <b>${c.place}.º lugar</b> em` : c.consolation ? 'por <b>vencer a consolação</b> em' : 'pela participação em';
-    return `<section class="cert"><div class="frame"><div class="brand">${logo}<span>${escapeHtml(ctx.brand.siteName)}</span></div>${c.place ? medal(c.place) : ''}<h1>${heading}</h1><p class="to">Atribuído a</p><p class="who ${nameSize(c.name)}">${escapeHtml(c.name)}</p>${c.detail ? `<p class="detail">${escapeHtml(c.detail)}</p>` : ''}<p class="deed">${deed}</p><p class="event">${escapeHtml(ctx.title)}</p><p class="when">${escapeHtml(ctx.when)}</p><div class="sign"><span>A Direção</span><span>A organização</span></div></div></section>`;
+    return `<section class="cert"><div class="frame"><div class="brand">${logo}<span>${escapeHtml(ctx.brand.siteName)}</span></div>${c.place ? medal(c.place) : ''}<h1>${heading}</h1><p class="to">Atribuído a</p><p class="who ${nameSize(c.name)}">${escapeHtml(c.name)}</p>${c.detail ? `<p class="detail">${escapeHtml(c.detail)}</p>` : ''}<p class="deed">${deed}</p><p class="event">${escapeHtml(ctx.title)}</p><p class="when">${escapeHtml(certificateDate(ctx))}</p><div class="sign"><span>A Direção</span><span>A organização</span></div></div></section>`;
 }
 
 const STYLE = `

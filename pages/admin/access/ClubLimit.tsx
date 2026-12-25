@@ -25,7 +25,7 @@ export const ClubLimit: React.FC<ClubLimitProps> = ({ clubs, selected, onChange 
     };
 
     return (
-        <div className="mt-3 rounded-2xl border border-white/10 bg-black/20 p-3.5">
+        <div className="rounded-2xl border border-white/10 bg-black/20 p-3.5 sm:col-span-2">
             <div role="radiogroup" aria-label="Clubes que gere" className="flex flex-wrap gap-2">
                 {[{ label: 'Todos os eventos', all: true }, { label: 'Só alguns clubes', all: false }].map(({ label, all }) => {
                     const active = (selected === null) === all;

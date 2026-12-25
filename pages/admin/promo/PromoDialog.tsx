@@ -68,7 +68,7 @@ export const PromoDialog: React.FC<PromoDialogProps> = ({ event, onClose, notify
 
     const footer = moment ? (
         <div className="flex gap-2 sm:justify-end">
-            {onCreatePost && <Button variant="outline" aria-label="Criar notícia com isto" className="flex-1 px-3 sm:flex-none sm:px-6" onClick={createPost}><Newspaper size={16} /> <span>Criar notícia<span className="hidden sm:inline"> com isto</span></span></Button>}
+            {onCreatePost && <Button variant="outline" className="flex-1 px-3 sm:flex-none sm:px-6" onClick={createPost}><Newspaper size={16} /> Criar notícia</Button>}
             <Button className="flex-1 whitespace-nowrap px-3 sm:flex-none sm:px-6" disabled={bundling || !kit.preview} onClick={() => void downloadAll()}>
                 {bundling ? <><Loader2 size={16} className="animate-spin" /> A preparar…</> : <><FolderDown size={16} /> Descarregar tudo</>}
             </Button>

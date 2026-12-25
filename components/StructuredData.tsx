@@ -1,6 +1,7 @@
 import React from 'react';
 import { useData } from '../context/DataContext';
 import type { Event } from '../types';
+import { isRegistrationOpen } from '../utils/registrationState';
 import { eventSummaryText } from '../utils/text';
 import { PageMeta } from './PageMeta';
 
@@ -56,7 +57,7 @@ export const EventsJsonLd: React.FC<{ events: Event[] }> = ({ events }) => {
         image: event.imageUrl || undefined,
         description: eventSummaryText(event).replace(/<[^>]+>/g, '').slice(0, 300) || undefined,
         organizer: { '@type': 'Organization', name: settings.siteFullName || settings.siteName, url: siteUrl() },
-        offers: event.registrationOpen
+        offers: isRegistrationOpen(event)
           ? { '@type': 'Offer', price: event.entryPrice ?? 0, priceCurrency: 'EUR', availability: 'https://schema.org/InStock', url: `${siteUrl()}/events` }
           : undefined,
       }))}

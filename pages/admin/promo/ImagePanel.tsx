@@ -40,6 +40,7 @@ const PREVIEW_SHAPE: Record<FormatId, string> = {
 
 const PhotoNote: React.FC<{ state: PhotoState }> = ({ state }) => {
     if (state === 'blocked') return <p role="status" className="text-xs text-amber-200">O site onde está a fotografia deste evento não deixa copiá-la. Carregue-a do seu computador ou use outro estilo.</p>;
+    if (state === 'unreadable') return <p role="status" className="text-xs text-amber-200">Este browser não consegue abrir a fotografia deste evento. Escolha uma em JPG ou PNG neste dispositivo ou use outro estilo.</p>;
     if (state === 'none') return <p className="text-xs text-slate-400">Este evento não tem fotografia. Pode usar uma sua; não fica guardada no site.</p>;
     return <p className="text-xs text-slate-400">Se a imagem do evento já é um cartaz com texto, escolha outro estilo ou outra fotografia.</p>;
 };

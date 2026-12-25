@@ -232,7 +232,7 @@ export const MilestoneForm: React.FC<MilestoneFormProps> = ({ str, num, setField
         <div className="space-y-6">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Field label="Ano"><input type="number" required value={num('year', new Date().getFullYear())} onChange={e => setField('year', parseInt(e.target.value) || new Date().getFullYear())} className={STD_INPUT_CLASS} /></Field>
-                <Field label="Ordem na Timeline"><input type="number" value={num('order', 1)} onChange={e => setField('order', parseInt(e.target.value) || 1)} className={STD_INPUT_CLASS} /></Field>
+                <Field label="Ordem na linha do tempo"><input type="number" value={num('order', 1)} onChange={e => setField('order', parseInt(e.target.value) || 1)} className={STD_INPUT_CLASS} /></Field>
             </div>
             <Field label="Título"><input required value={str('title')} onChange={e => setField('title', e.target.value)} className={STD_INPUT_CLASS} placeholder="Ex: A Fundação" /></Field>
             <Field label="Descrição"><textarea required value={str('description')} onChange={e => setField('description', e.target.value)} className={cn(STD_INPUT_CLASS, 'h-40')} placeholder="O que aconteceu neste marco da história da associação..." /></Field>
@@ -263,8 +263,8 @@ export const ActionAreaForm: React.FC<ActionAreaFormProps> = ({
                 <Field label="Título"><input required value={str('title')} onChange={e => setField('title', e.target.value)} className={STD_INPUT_CLASS} /></Field>
                 <Field label="Subtítulo"><input required value={str('subtitle')} onChange={e => setField('subtitle', e.target.value)} className={STD_INPUT_CLASS} /></Field>
             </div>
-            <Field label="Descrição Curta (Grid)"><textarea required value={str('description')} onChange={e => setField('description', e.target.value)} className={cn(STD_INPUT_CLASS, 'h-20')} /></Field>
-            <RichTextEditor label="Descrição Longa (Modal)" value={str('longDescription')} onChange={(v: string) => setField('longDescription', v)} onEnhance={onEnhanceText} isEnhancing={isEnhancingText} height="h-48" />
+            <Field label="Descrição curta" hint="Aparece no quadro da página inicial."><textarea required value={str('description')} onChange={e => setField('description', e.target.value)} className={cn(STD_INPUT_CLASS, 'h-20')} /></Field>
+            <RichTextEditor label="Descrição completa (ao abrir a área)" value={str('longDescription')} onChange={(v: string) => setField('longDescription', v)} onEnhance={onEnhanceText} isEnhancing={isEnhancingText} height="h-48" />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Field label="Ícone"><AdminSelect value={str('iconName', 'Users')} onChange={e => setField('iconName', e.target.value)}>
                         {Object.keys(ICON_MAP).map(icon => <option key={icon} value={icon}>{icon}</option>)}
@@ -293,7 +293,7 @@ export const AlbumForm: React.FC<AlbumFormProps> = ({ str, setField, isGeneratin
         <Field label="Descrição (opcional)"><textarea rows={3} value={str('description')} onChange={e => setField('description', e.target.value)} className={STD_INPUT_CLASS} placeholder="Uma frase sobre o evento ou a ocasião" /></Field>
         <div>
             <span className={LABEL_CLASS}>Capa (opcional)</span>
-            <p className="text-xs text-slate-400 mb-2">Podes também escolher a capa entre as fotos do álbum, na tab Galeria (estrela).</p>
+            <p className="text-xs text-slate-400 mb-2">Também pode escolher a capa entre as fotos do álbum, no separador Galeria (estrela).</p>
             <MediaStudio imageUrl={str('coverUrl')} onChange={(url: string) => setField('coverUrl', url)} onGenerateAI={onGenerateImage} isGenerating={isGeneratingImage} />
         </div>
     </div>

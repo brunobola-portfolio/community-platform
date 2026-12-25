@@ -79,7 +79,7 @@ export const Footer: React.FC<FooterProps> = ({ onContact, onAdminLogin, onNavig
           <div className="md:col-span-3 md:col-start-7 space-y-6 text-center md:text-left">
             <h3 className="text-slate-900 dark:text-white font-mono uppercase text-xs tracking-[0.2em] text-brand-700 dark:text-brand-400">Explorar</h3>
             <div className="flex justify-center md:justify-start">
-              <ul className="space-y-4 text-sm text-center md:text-left">
+              <ul className="text-sm text-center max-md:[&>li>*]:min-h-10 md:space-y-4 md:text-left">
                 <li><button onClick={() => onNavigate?.('blog')} className="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white md:hover:translate-x-2 transition-all inline-flex items-center group rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500">Notícias <ArrowUpRight size={12} className="ml-1 opacity-0 group-hover:opacity-100"/></button></li>
                 <li><button onClick={() => onNavigate?.('events')} className="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white md:hover:translate-x-2 transition-all inline-flex items-center group rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500">Agenda Cultural <ArrowUpRight size={12} className="ml-1 opacity-0 group-hover:opacity-100"/></button></li>
                 {hasClubs && <li><button onClick={() => onNavigate?.('clubs')} className="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white md:hover:translate-x-2 transition-all inline-flex items-center group rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500">Clubes <ArrowUpRight size={12} className="ml-1 opacity-0 group-hover:opacity-100"/></button></li>}
@@ -94,7 +94,7 @@ export const Footer: React.FC<FooterProps> = ({ onContact, onAdminLogin, onNavig
           <div className="md:col-span-3 space-y-6 text-center md:text-left">
             <h3 className="text-slate-900 dark:text-white font-mono uppercase text-xs tracking-[0.2em] text-brand-700 dark:text-brand-400">Contactos</h3>
             <div>
-              <ul className="space-y-4 text-sm">
+              <ul className="text-sm max-md:[&_a]:inline-flex max-md:[&_a]:min-h-10 max-md:[&_a]:items-center md:space-y-4">
                 {settings.address && (
                   <li className="flex items-start justify-center md:justify-start gap-3 group">
                     <MapPin size={18} className="text-brand-500 shrink-0 group-hover:text-slate-900 dark:group-hover:text-white" />
@@ -134,9 +134,9 @@ export const Footer: React.FC<FooterProps> = ({ onContact, onAdminLogin, onNavig
             </nav>
             <p className="text-slate-500 dark:text-slate-400"><PlatformCredit /></p>
           </div>
-          <button onClick={onAdminLogin} disabled={!onAdminLogin} className="group flex items-center gap-2 px-4 py-2 rounded-full bg-slate-900/5 dark:bg-white/5 border border-slate-900/10 dark:border-white/10 hover:bg-amber-900/10 hover:border-amber-500/30 transition-all focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500">
+          <button onClick={onAdminLogin} disabled={!onAdminLogin} className="group flex items-center gap-2 px-4 py-2 max-md:min-h-10 rounded-full bg-slate-900/5 dark:bg-white/5 border border-slate-900/10 dark:border-white/10 hover:bg-amber-900/10 hover:border-amber-500/30 transition-all focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500">
             <ShieldCheck size={12} className="text-slate-600 dark:text-slate-400 group-hover:text-amber-600 dark:group-hover:text-amber-500" />
-            <span className="text-[10px] uppercase tracking-widest text-slate-600 dark:text-slate-400 group-hover:text-amber-600 dark:group-hover:text-amber-500 font-semibold">Acesso Reservado</span>
+            <span className="text-xs uppercase tracking-wider text-slate-600 dark:text-slate-400 group-hover:text-amber-600 dark:group-hover:text-amber-500 font-semibold">Acesso Reservado</span>
           </button>
         </div>
       </div>

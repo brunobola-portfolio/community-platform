@@ -176,10 +176,20 @@ export function podium(tournament: ViewTournament, teams: ViewTeam[], matches: V
     if (tournament.status !== 'finished') return bracketTop(knockout, byId);
     // Closed without a single result: everyone is level, and nobody won
     if (!matches.some((m) => m.status === 'played') && !knockout.length) return [];
-    return finalPlacings(tournament, teams, matches).filter((p) => p.place <= 3).flatMap(({ teamId, place }) => {
+    return placesOf(tournament, teams, matches).filter((p) => p.place <= 3);
+}
+
+function placesOf(tournament: ViewTournament, teams: ViewTeam[], matches: ViewMatch[]): PodiumPlace[] {
+    const byId = teamIndex(teams);
+    return finalPlacings(tournament, teams, matches).flatMap(({ teamId, place }) => {
         const team = byId.get(teamId);
         return team ? [{ team, place }] : [];
     });
+}
+
+/** Every final place once a bracket decided the tournament; empty while it runs, or when the table itself is the last word. */
+export function finalTable(tournament: ViewTournament, teams: ViewTeam[], matches: ViewMatch[]): PodiumPlace[] {
+    return matches.some((m) => m.stage === 'knockout') ? placesOf(tournament, teams, matches) : [];
 }
 
 /** Who won the consolation, once its final is decided. */

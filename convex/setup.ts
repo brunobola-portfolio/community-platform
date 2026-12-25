@@ -11,7 +11,7 @@
  */
 
 import { mutation, query } from "./_generated/server";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { getSessionUserId } from "./lib/auth";
 import { ConvexError } from "convex/values";
 
 /**
@@ -46,11 +46,11 @@ export const bootstrapInitialAdmin = mutation({
             // ConvexError: plain Error messages are redacted to "Server Error"
             // on production deployments; only ConvexError data reaches clients.
             throw new ConvexError(
-                "O sistema já tem um administrador configurado. Para reset, contacta o administrador atual ou apaga manualmente via Convex Dashboard.",
+                "O sistema já tem um administrador configurado. Peça-lhe acesso, em Acessos.",
             );
         }
 
-        const userId = await getAuthUserId(ctx);
+        const userId = await getSessionUserId(ctx);
         if (!userId) {
             throw new ConvexError("Sessão expirada. Volte a iniciar a configuração.");
         }

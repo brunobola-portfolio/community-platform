@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isDeadlinePassed, isRegistrationOpen, placesLeftText, teamSummary } from '../utils/registrationState';
-import { cleanAnswers, cleanTeam, duplicatesBaseField, normalizeRegistrationSettings } from '../convex/lib/registrationRules';
+import { cleanAnswers, cleanTeam, closedReason, duplicatesBaseField, normalizeRegistrationSettings } from '../convex/lib/registrationRules';
 
 const now = new Date('2026-10-10T12:00:00');
 const open = { date: '2026-10-20T15:00', registrationOpen: true };
@@ -12,6 +12,14 @@ describe('registration window', () => {
         expect(isRegistrationOpen({ ...open, registrationDeadline: '2026-10-18T23:59' }, now)).toBe(true);
         expect(isRegistrationOpen({ ...open, registrationOpen: false }, now)).toBe(false);
         expect(isRegistrationOpen({ ...open, date: '2026-10-01T15:00' }, now)).toBe(false);
+    });
+
+    it('closes once the tournament is drawn, in the browser and on the server', () => {
+        expect(isRegistrationOpen({ ...open, drawDone: true }, now)).toBe(false);
+        expect(isRegistrationOpen({ ...open, drawDone: false }, now)).toBe(true);
+        const event = { ...open, status: 'published' as const };
+        expect(closedReason(event, now.getTime(), false)).toBeNull();
+        expect(closedReason(event, now.getTime(), true)).toMatch(/sorteio já está feito/);
     });
 
     it('reads a deadline without a time as the whole of that day', () => {

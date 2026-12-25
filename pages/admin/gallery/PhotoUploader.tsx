@@ -135,7 +135,7 @@ export const PhotoUploader: React.FC<PhotoUploaderProps> = ({ albumId, onDone })
                         onChange={e => setUrl(e.target.value)}
                         onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void addByUrl(); } }}
                         className={cn(STD_INPUT_CLASS, 'pl-9')}
-                        placeholder="Ou cola o URL de uma foto já alojada"
+                        placeholder="Ou cole o link de uma foto"
                         aria-label="URL da foto"
                     />
                 </div>
