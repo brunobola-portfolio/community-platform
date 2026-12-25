@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AREAS, STAFF_PROFILES, accessLabel, areasFor, canUse, inClubScope, isBackofficeUser } from '../convex/lib/permissions';
+import { AREAS, STAFF_PROFILES, accessLabel, accessProblem, areasFor, canUse, inClubScope, isBackofficeUser } from '../convex/lib/permissions';
 
 describe('permissions', () => {
     it('gives administrators every area', () => {
@@ -42,5 +42,34 @@ describe('permissions', () => {
         expect(accessLabel({ role: 'admin' })).toBe('Administrador');
         expect(accessLabel({ role: 'staff', profile: 'eventos' })).toBe('Eventos e torneios');
         expect(accessLabel({ role: 'user' })).toBe('Sócio');
+    });
+});
+
+describe('accessProblem', () => {
+    const everyNeed = ['any', 'admin', ...AREAS] as const;
+
+    it('lets a temporary password do nothing in the backoffice, whatever the role', () => {
+        const accounts = [{ role: 'admin' }, ...STAFF_PROFILES.map(profile => ({ role: 'staff', profile }))];
+        for (const account of accounts) {
+            for (const need of everyNeed) {
+                expect(accessProblem({ ...account, mustChangePassword: true }, need), `${JSON.stringify(account)} ${need}`).not.toBeNull();
+            }
+        }
+        expect(accessProblem({ role: 'admin', mustChangePassword: true }, 'admin')).toContain('palavra-passe');
+    });
+
+    it('opens to an administrator everything, and to a profile only its areas', () => {
+        for (const need of everyNeed) expect(accessProblem({ role: 'admin' }, need)).toBeNull();
+        const events = { role: 'staff', profile: 'eventos' };
+        expect(accessProblem(events, 'events')).toBeNull();
+        expect(accessProblem(events, 'any')).toBeNull();
+        expect(accessProblem(events, 'news')).not.toBeNull();
+        expect(accessProblem(events, 'admin')).not.toBeNull();
+    });
+
+    it('refuses members, unknown profiles and nobody at all', () => {
+        for (const account of [null, undefined, { role: 'user' }, { role: 'staff', profile: 'outro' }, {}]) {
+            for (const need of everyNeed) expect(accessProblem(account, need)).not.toBeNull();
+        }
     });
 });

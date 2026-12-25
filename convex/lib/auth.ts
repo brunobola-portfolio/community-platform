@@ -2,17 +2,7 @@ import { ConvexError } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { QueryCtx, MutationCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
-import { areasFor, canUse, inClubScope, type Area } from "./permissions";
-
-/**
- * Extended user type with optional role field.
- * The role field is declared in the schema (users table override) and set by patch.
- */
-export interface UserWithRole {
-  role?: string;
-  email?: string;
-  name?: string;
-}
+import { accessProblem, inClubScope, type Area } from "./permissions";
 
 /**
  * Get the current authenticated user, or null if not logged in.
@@ -52,12 +42,7 @@ export async function requireAuth(
 export async function isAdmin(
   ctx: QueryCtx | MutationCtx
 ): Promise<boolean> {
-  const userId = await getAuthUserId(ctx);
-  if (!userId) return false;
-  const user = await ctx.db.get(userId);
-  if (!user) return false;
-  const userWithRole = user as unknown as UserWithRole;
-  return userWithRole.role === "admin" && !user.mustChangePassword;
+  return accessProblem(await getCurrentUser(ctx), "admin") === null;
 }
 
 /**
@@ -68,20 +53,9 @@ export async function requireAdmin(
   ctx: QueryCtx | MutationCtx
 ): Promise<{ userId: string; user: Doc<"users"> }> {
   const { userId, user } = await requireAuth(ctx);
-  // The user document may have a 'role' field added via patch
-  const userWithRole = user as unknown as UserWithRole;
-  if (userWithRole.role !== "admin") {
-    throw new ConvexError("Acesso negado. Permissões de administrador necessárias.");
-  }
-  assertPasswordChanged(user);
+  const problem = accessProblem(user, "admin");
+  if (problem) throw new ConvexError(problem);
   return { userId, user };
-}
-
-/** A temporary password opens nothing until its owner replaces it. */
-function assertPasswordChanged(user: Doc<"users">) {
-  if (user.mustChangePassword) {
-    throw new ConvexError("Defina primeiro a sua palavra-passe para começar a usar o backoffice.");
-  }
 }
 
 export interface Access {
@@ -102,17 +76,14 @@ function toAccess(user: Doc<"users">): Access {
  */
 export async function getAccess(ctx: QueryCtx | MutationCtx, area: Area | "any"): Promise<Access | null> {
   const user = await getCurrentUser(ctx);
-  if (!user || user.mustChangePassword) return null;
-  const allowed = area === "any" ? areasFor(user).length > 0 : canUse(user, area);
-  return allowed ? toAccess(user) : null;
+  return user && accessProblem(user, area) === null ? toAccess(user) : null;
 }
 
 /** First line of every backoffice mutation: throws unless the caller may use the area. */
 export async function requireArea(ctx: QueryCtx | MutationCtx, area: Area | "any"): Promise<Access> {
   const { user } = await requireAuth(ctx);
-  const allowed = area === "any" ? areasFor(user).length > 0 : canUse(user, area);
-  if (!allowed) throw new ConvexError("Acesso negado. O seu perfil não inclui esta área.");
-  assertPasswordChanged(user);
+  const problem = accessProblem(user, area);
+  if (problem) throw new ConvexError(problem);
   return toAccess(user);
 }
 

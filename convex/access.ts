@@ -20,7 +20,7 @@ import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import type { ActionCtx } from "./_generated/server";
 import { getAccess, isAdmin, requireAdmin } from "./lib/auth";
-import { inClubScope } from "./lib/permissions";
+import { accessProblem, inClubScope } from "./lib/permissions";
 import { validateEmail, validateMaxLength } from "./lib/validation";
 import { normalizeEmail, passwordProblem, temporaryPassword } from "./lib/accessRules";
 import {
@@ -56,7 +56,7 @@ export const actor = internalQuery({
         // A sign-in token outlives its session by up to an hour, so a reset is only felt here
         const sessionId = await getAuthSessionId(ctx);
         const sessionOpen = sessionId !== null && (await ctx.db.get(sessionId)) !== null;
-        return { id: user._id, email: user.email ?? "", isAdmin: await isAdmin(ctx), mustChangePassword: user.mustChangePassword ?? false, sessionOpen };
+        return { id: user._id, email: user.email ?? "", adminProblem: accessProblem(user, "admin"), mustChangePassword: user.mustChangePassword ?? false, sessionOpen };
     },
 });
 
@@ -102,7 +102,8 @@ export const clearTemporary = internalMutation({
 
 async function requireAdminActor(ctx: ActionCtx) {
     const me = await ctx.runQuery(internal.access.actor, {});
-    if (!me?.isAdmin) throw new ConvexError("Acesso negado. Permissões de administrador necessárias.");
+    if (!me) throw new ConvexError("A sessão expirou. Volte a entrar.");
+    if (me.adminProblem) throw new ConvexError(me.adminProblem);
     await ctx.runMutation(internal.lib.rateLimit.checkAndConsume, { key: "access:manage", userId: me.id });
     return me;
 }

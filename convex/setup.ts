@@ -13,7 +13,6 @@
 import { mutation, query } from "./_generated/server";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError } from "convex/values";
-import type { UserWithRole } from "./lib/auth";
 
 /**
  * Public probe used by the routing gate. Returns true when at least one
@@ -65,7 +64,7 @@ export const bootstrapInitialAdmin = mutation({
 
         return {
             success: true,
-            email: (user as unknown as UserWithRole).email ?? null,
+            email: user.email ?? null,
         };
     },
 });
