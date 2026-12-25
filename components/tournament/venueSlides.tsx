@@ -113,7 +113,7 @@ export function venueSlides(data: SlideData): Slide[] {
         // Once the brackets are being played, the tables that led to them are old news
         ...(running && hasBracket ? [] : tableSlides(data)),
         ...roundSlides(data),
-        ...(hasBracket ? [{ key: 'bracket', title: 'Quadro', body: <BracketView matches={matches} teams={byId} large /> }] : []),
+        ...(hasBracket ? [{ key: 'bracket', title: sideStagesOf(matches).length ? 'Quadro principal' : 'Quadro', body: <BracketView matches={matches} teams={byId} large /> }] : []),
         ...sideStagesOf(matches).map(side => ({ key: side, title: `Quadro da ${SIDE_LABEL[side].toLowerCase()}`, body: <BracketView matches={matches} teams={byId} stage={side} large /> })),
         ...(running ? sideResultSlides(data) : []),
     ];
