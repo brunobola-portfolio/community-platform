@@ -25,9 +25,24 @@ async function guard(page) {
   if (hit) throw new Error(`"${hit}" is on screen at ${page.url()}: refusing to save a frame.`);
 }
 
+const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true };
+const DESK = { viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 };
+
+/** A fresh page for a stage. `screen` adjusts the browser: a zoomed desktop, another time zone. */
+async function open({ phone, admin, screen }) {
+  const context = await browser.newContext({ ...(phone ? PHONE : DESK), ...screen });
+  const page = await context.newPage();
+  page.setDefaultTimeout(15000);
+  page.on("pageerror", (e) => console.error("  page error:", e.message));
+  if (admin) await login(page, { phone });
+  return page;
+}
+
 function kit(page) {
   return {
     page, BASE, pause, OUT,
+    /** A second screen in the same stage, such as the TV that answers to the phone. */
+    also: async (spec) => kit(await open(spec)),
     async still(name, opts = {}) {
       await guard(page);
       mkdirSync(join(OUT, "stills"), { recursive: true });
@@ -70,14 +85,9 @@ try {
   for (const stage of order) {
     console.log(`stage ${stage}`);
     const spec = STAGES[stage];
-    const context = await browser.newContext(spec.phone
-      ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }
-      : { viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
-    const page = await context.newPage();
-    page.on("pageerror", (e) => console.error("  page error:", e.message));
-    if (spec.admin) await login(page);
+    const page = await open(spec);
     try { await spec.run(kit(page)); } catch (e) { await page.screenshot({ path: join(OUT, `error-${stage}.png`) }).catch(() => {}); throw e; }
-    await context.close();
+    for (const context of browser.contexts()) await context.close();
   }
 } finally {
   await browser.close();
