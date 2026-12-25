@@ -74,6 +74,15 @@ demonstração; a música é sintetizada de raiz. Gera-se de novo com os scripts
 o acesso de quem o gere, um torneio de petanca, cartazes para as redes, resultados em dois toques, o
 televisor, o sorteio de prémios e o ranking da época.
 
+### Todos jogam até ao fim
+
+[![Community Platform: principal, consolação e complementar](media/consolacao-poster.png)](media/community-platform-consolacao.mp4)
+
+[Descarregar o terceiro filme](media/community-platform-consolacao.mp4) (72 segundos): o que acontece a
+quem perde. Dezasseis bolas na terra batida separam-se no quadro principal, na **consolação** e na
+**complementar**; depois a plataforma conduz os três, no telemóvel, no televisor e nos diplomas. As
+cenas de petanca são 3D feitas por código; os ecrãs são a plataforma verdadeira.
+
 ## Screenshots
 
 Todos os ecrãs abaixo são da associação de demonstração que vem no repositório (`npx convex
@@ -168,8 +177,9 @@ as pendentes de uma vez, acrescentar quem ligou, abrir ou fechar inscrições, l
 pronta a imprimir, Excel com as equipas e as perguntas do evento, copiar emails, corrigir uma
 inscrição) · **Clubes** (página, calendário, contactos, ranking da época) · **Torneios** (Sueca,
 futsal, chinquilho, petanca, snooker, matraquilhos ou outro: liga, grupos e eliminatórias ou
-eliminatória direta; na petanca também jornadas com fase final, grupos com barragem, suíço e
-consolação; equipas a partir das inscrições confirmadas num clique, pagamentos, sorteio, chamada
+eliminatória direta; na petanca também jornadas com fase final, séries com barragem, suíço e quadros
+para quem perde: consolação e complementar, cada um com o seu 3.º lugar; parceiros à sorte no dia
+para quem vem sozinho; as regras do último torneio num toque; equipas a partir das inscrições confirmadas num clique, pagamentos, sorteio, chamada
 para as pistas com relógio, resultados em dois toques, adiamentos, desistências, desempates pela
 ordem que a direção quiser, folhas das jornadas, certificados e classificação ao vivo) ·
 **Sorteios** (números vendidos no telemóvel, quem deve, contas por vendedor, bilhetes impressos e
@@ -228,10 +238,11 @@ partir das definições.
 
 Os mesmos guias alimentam **manuais para imprimir** (`npm run manual`): documentos A4 com capa,
 índice, capítulos, listas de verificação e cartão de bolso, com a marca de cada instância
-(logótipo, cores, letra) e as capturas dessa instância. A plataforma traz três: o **manual de
+(logótipo, cores, letra) e as capturas dessa instância. A plataforma traz quatro: o **manual de
 torneios** para a Direção, do evento ao pódio, incluindo o que o televisor do pavilhão e os
 telemóveis mostram em cada momento; o **manual do clube de petanca**, do acesso ao ranking da
-época e ao sorteio de prémios; e o **guia do jogador**, curto para enviar num grupo de WhatsApp — ver [docs/MANUALS.md](docs/MANUALS.md).
+época e ao sorteio de prémios; as **fichas do torneio de petanca**, uma folha por tarefa para dar a
+quem ajuda (inscrições, sorteios, pistas, televisor, prémios); e o **guia do jogador**, curto para enviar num grupo de WhatsApp — ver [docs/MANUALS.md](docs/MANUALS.md).
 
 ### Media Studio
 

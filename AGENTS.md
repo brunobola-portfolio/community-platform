@@ -147,12 +147,20 @@ npm run manual       # Manuais A4 com a marca de uma instância (docs/MANUALS.md
   Um isento é `status: "bye"` com vencedor; o texto do passo seguinte vem de `phaseOf`; o pódio de
   `finalPlacings` (empatados partilham o lugar); empate absoluto na última vaga exige `picks` em
   `startKnockout`. Mexer no motor = correr as simulações de `tests/support/tournamentSim.ts`.
+- **Quadros de quem perde** são `stage: "consolation" | "complementary"` (`SIDE_STAGES`, `consolation.ts`):
+  a consolação recebe quem não passa (ou perde o 1.º jogo na eliminatória direta), a complementar quem
+  perde o 1.º jogo da consolação. `phaseOf(...).draws` diz quais já se podem sortear; corrigir um
+  resultado que muda quem perdeu desfaz o sorteio seguinte. Nomes ao utilizador: **Principal**,
+  **Consolação**, **Complementar**, e **Série** (`poolName`) nos grupos com barragem. As regras em
+  palavras simples nascem só em `utils/tournamentHowTo.ts` (página pública, televisor, folha, assistente).
+  Parceiros à sorte: `lib/tournament/melee.ts`; a equipa guarda de quem veio, para se desfazer.
 - **Manuais impressos são dados**: `content/manuals/` junta guias de `content/help/` por id com
   capítulos próprios; `npm run manual -- <id> --brand <json> --shots <pasta>` gera HTML A4 com a
   marca da instância (`brand/manual.json` no repositório da instância). Ver `docs/MANUALS.md`.
 - **Os filmes do produto são código**: `media/src` captura a instância demo com Playwright (`stages.mjs`,
   uma etapa por momento), compõe em HTML (`film.html`, `timeline.mjs`) e sintetiza a música
-  (`audio.mjs`). O filme dos torneios vive na raiz, o do clube de petanca em `petanca/`, com o desenho
+  (`audio.mjs`). O filme dos torneios vive na raiz, o do clube de petanca em `petanca/`, o da consolação
+  em `consolacao/` (cenas 3D em three.js, uma renderização de cada vez), com o desenho
   comum em `shared/` e a lista em `films.mjs`; `square.mjs` corta o clipe quadrado para as redes. Só com
   a associação fictícia e um deployment dev: a primeira etapa apaga o evento do filme. Ver `media/src/README.md`.
 - **Datas de eventos** guardam-se sem fuso (hora da sede). No servidor lêem-se com

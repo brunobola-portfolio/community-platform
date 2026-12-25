@@ -73,6 +73,15 @@ synthesized from scratch. Regenerate it with the scripts in [`media/src`](media/
 page, access for the person who runs it, a petanca tournament, posters for social networks, results
 in two taps, the venue TV, the prize draw and the season ranking.
 
+### Everyone plays until the end
+
+[![Community Platform: main bracket, consolation and complementary](media/consolacao-poster.png)](media/community-platform-consolacao.mp4)
+
+[Download the third film](media/community-platform-consolacao.mp4) (72 seconds, in Portuguese): what
+happens to the teams that lose. Sixteen boules on the gravel become the main bracket, the
+**consolação** and the **complementar**; then the platform runs all three, on the phone, on the venue
+TV and on the diplomas. The petanca scenes are 3D, rendered from code; the screens are the real platform.
+
 ## Screenshots
 
 Every screen below is the demo association that ships with the repository (`npx convex run
@@ -167,7 +176,9 @@ export with the teams and the event's own questions, copy every email, correct a
 **Clubes** (page, calendar, contacts, season ranking) ·
 **Torneios** (Sueca, futsal, chinquilho, petanca, snooker, matraquilhos or any game: league,
 groups and knockout, straight knockout; for petanca also rounds with a final stage, pools with a
-decider, Swiss and consolation; teams from confirmed registrations in one click, payments, a fair
+decider, Swiss, and brackets for the teams that lose: consolation and complementary, each with its
+own 3rd place; partners drawn on the day for people who come alone; the rules of the last
+tournament again in one tap; teams from confirmed registrations in one click, payments, a fair
 draw, calling matches to courts with a clock, results in two taps, postponements, withdrawals,
 tie-breaks in the order the board wants, round sheets, certificates and a live table) ·
 **Sorteios** (numbers sold on the phone, who owes what, accounts per seller, printed tickets, the
@@ -224,10 +235,11 @@ are typed data in `content/help/` and name the association from the settings.
 
 The same guides feed **printable manuals** (`npm run manual`): A4 documents with cover,
 contents, chapters, checklists and a pocket card, rendered with each instance's brand (logo,
-colours, fonts) and the screenshots of that instance. Three come with the platform: the
+colours, fonts) and the screenshots of that instance. Four come with the platform: the
 **tournament manual** for the board, from the event to the podium, including what the venue TV
 and the phones show at each moment; the **petanca club manual**, from giving access to the season
-ranking and the prize draw; and the **player's guide**, short enough to send to a WhatsApp group — see [docs/MANUALS.md](docs/MANUALS.md).
+ranking and the prize draw; the **petanca task sheets**, one page per job to hand to whoever helps
+(sign-ups, draws, courts, TV, prizes); and the **player's guide**, short enough to send to a WhatsApp group — see [docs/MANUALS.md](docs/MANUALS.md).
 
 ### Media Studio
 
