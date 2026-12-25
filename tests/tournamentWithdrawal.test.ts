@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { drawConsolation, drawFinalIfReady, drawKnockoutRound, startKnockout } from '../convex/lib/tournament/draw';
+import { drawFinalIfReady, drawKnockoutRound, drawSideBracket, startKnockout } from '../convex/lib/tournament/draw';
 import { clearResult, recordResult, setVoid } from '../convex/lib/tournament/engine';
 import { copyState, isPending, type MatchState, type TournamentState } from '../convex/lib/tournament/model';
 import { phaseOf } from '../convex/lib/tournament/phase';
@@ -60,7 +60,7 @@ describe('a mistaken «Desistiu» in a bracket', () => {
     const state = ordered('petanca-eliminatoria', 8);
     setWithdrawn(state, 'A', true);
     winAll(state);
-    drawConsolation(state, seeded(1));
+    drawSideBracket(state, 'consolation', seeded(1));
     expect(setWithdrawn(state, 'A', false).undone).toBe(true);
     expect(state.matches.some((m) => m.stage === 'consolation')).toBe(false);
   });
@@ -193,14 +193,14 @@ describe('the consolation of a straight knockout', () => {
     setWithdrawn(state, 'A', true);
     for (const m of state.matches.filter((x) => x.round === 1 && isPending(x))) win(state, m);
     expect(phaseOf(state).draws).toEqual([{ kind: 'consolation', teams: 7, label: 'consolação' }]);
-    expect(drawConsolation(state, seeded(1))).toBe(7);
+    expect(drawSideBracket(state, 'consolation', seeded(1))).toBe(7);
   });
 
   it('is refused when the tournament has none, or before the losers are known', () => {
     const off = ordered('petanca-eliminatoria', 8, { consolation: false });
     winAll(off);
-    expect(() => drawConsolation(off, seeded(1))).toThrow(/não tem consolação/);
-    expect(() => drawConsolation(ordered('petanca-eliminatoria', 8), seeded(1))).toThrow(/Ainda não se sabe/);
+    expect(() => drawSideBracket(off, 'consolation', seeded(1))).toThrow(/não tem consolação/);
+    expect(() => drawSideBracket(ordered('petanca-eliminatoria', 8), 'consolation', seeded(1))).toThrow(/Ainda não se sabe/);
   });
 });
 

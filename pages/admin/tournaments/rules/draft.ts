@@ -4,7 +4,7 @@ import { SUECA_POINTS_PER_GAME, findPreset, presetRules } from '../../../../conv
 /** The rules as they are being edited, before «Guardar regras». */
 export type RuleDraft = Pick<Doc<'tournaments'>,
     'preset' | 'format' | 'legs' | 'teamSize' | 'scoreLabel' | 'gamesPerMatch' | 'scoring' | 'groupCount' | 'qualifiersPerGroup' | 'thirdPlace'
-    | 'groupMode' | 'roundCount' | 'pairing' | 'qualifiers' | 'redraw' | 'consolation' | 'timeLimitMinutes' | 'freeTables'
+    | 'groupMode' | 'roundCount' | 'pairing' | 'qualifiers' | 'redraw' | 'consolation' | 'complementary' | 'sideThirdPlace' | 'timeLimitMinutes' | 'freeTables'
     | 'tables' | 'feePerPlayer' | 'publicResults' | 'showPlayers' | 'notes'>;
 
 /** What every section of the rules screen receives. */
@@ -36,7 +36,7 @@ export const withGames = (draft: RuleDraft, games: number | undefined): Partial<
         ...draft.scoring,
         fixedTotal: games === undefined ? undefined : games * SUECA_POINTS_PER_GAME,
         // A fixed total and "first to 13" cannot both decide a match
-        ...(games === undefined ? {} : { targetScore: undefined, targetScoreKnockout: undefined }),
+        ...(games === undefined ? {} : { targetScore: undefined, targetScoreKnockout: undefined, targetScoreBarrage: undefined }),
     },
 });
 
@@ -70,6 +70,8 @@ export function toArgs(draft: RuleDraft, locked: boolean) {
         qualifiers: draft.qualifiers,
         redraw: draft.redraw ?? false,
         consolation: draft.consolation ?? false,
+        complementary: draft.complementary ?? false,
+        sideThirdPlace: draft.sideThirdPlace ?? false,
     };
 }
 

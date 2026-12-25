@@ -1,11 +1,12 @@
 import React from 'react';
-import { Medal, Network, Trophy } from 'lucide-react';
+import { Medal, Network } from 'lucide-react';
 import { Button } from '../../../components/ui/UIComponents';
 import { FinalPlacings } from '../../../components/tournament/FinalPlacings';
+import { SideResults } from '../../../components/tournament/SideResults';
 import { StandingsTable } from '../../../components/tournament/StandingsTable';
 import type { Doc } from '../../../convex/_generated/dataModel';
-import { consolationWinner, cutoffTies, finalTable, isPending, podium, qualifiersOf, tables, type PodiumPlace, type ViewMatch, type ViewTeam } from '../../../utils/tournamentView';
-import { BARRAGE_TEXT, TIE_OF_THREE, orderText, tableProps, tableTitle } from '../../../utils/tournamentText';
+import { cutoffTies, finalTable, isPending, podium, qualifiersOf, sideResults, sideStagesOf, tables, type PodiumPlace, type ViewMatch, type ViewTeam } from '../../../utils/tournamentView';
+import { poolName, BARRAGE_TEXT, MAIN_PLACES_NOTE, TIE_OF_THREE, orderText, tableProps, tableTitle } from '../../../utils/tournamentText';
 import { NextDraws } from './NextDraws';
 import type { Notify } from './useRun';
 
@@ -24,16 +25,16 @@ const SECTION_TITLE = 'text-sm font-bold uppercase tracking-wider text-slate-300
 export const StandingsView: React.FC<StandingsViewProps> = ({ tournament, teams, matches, byId, notify, onGoToBracket }) => {
     const groupTables = tables(tournament, teams, matches);
     const top = podium(tournament, teams, matches);
-    const consolation = consolationWinner(teams, matches);
     const barrage = tournament.format === 'groups' && tournament.groupMode === 'barrage';
     const places = finalTable(tournament, teams, matches);
     const final = places.length > 0 && (
         <section className="space-y-2">
             <h3 className={SECTION_TITLE}>Classificação final</h3>
             <FinalPlacings places={places} />
+            {sideStagesOf(matches).length > 0 && <p className="text-xs text-slate-400">{MAIN_PLACES_NOTE}</p>}
         </section>
     );
-    const winners = <>{top[0] && <Podium top={top} />}{consolation && <ConsolationWinner team={consolation} />}{final}</>;
+    const winners = <>{top[0] && <Podium top={top} />}<SideResults results={sideResults(teams, matches)} />{final}</>;
 
     if (tournament.format === 'knockout') {
         return (
@@ -59,7 +60,7 @@ export const StandingsView: React.FC<StandingsViewProps> = ({ tournament, teams,
             <p className="text-xs text-slate-400">{barrage ? BARRAGE_TEXT : orderText(tournament.scoring)}{!barrage && tournament.scoring.tieBreaks?.includes('headToHead') && ` ${TIE_OF_THREE}`}</p>
             {groupTables.map(t => (
                 <section key={t.group ?? 'liga'} className="space-y-2">
-                    {(t.group || matches.some(m => m.stage === 'knockout')) && <h3 className={SECTION_TITLE}>{t.group ? `Grupo ${t.group}` : tableTitle(tournament, matches)}</h3>}
+                    {(t.group || matches.some(m => m.stage === 'knockout')) && <h3 className={SECTION_TITLE}>{t.group ? poolName(tournament, t.group) : tableTitle(tournament, matches)}</h3>}
                     <StandingsTable rows={t.rows} teams={byId} {...tableProps(tournament)} qualifiers={sure(t.group)} />
                 </section>
             ))}
@@ -80,10 +81,4 @@ const Podium: React.FC<{ top: PodiumPlace[] }> = ({ top }) => (
             </div>
         ))}
     </div>
-);
-
-const ConsolationWinner: React.FC<{ team: ViewTeam }> = ({ team }) => (
-    <p className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-sm text-slate-300">
-        <Trophy size={20} className="shrink-0 text-brand-300" aria-hidden="true" /> Vencedor da consolação: <b className="text-white">{team.code} · {team.name}</b>
-    </p>
 );

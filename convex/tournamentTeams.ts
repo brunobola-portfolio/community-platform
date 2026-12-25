@@ -1,10 +1,12 @@
 import { mutation } from "./_generated/server";
 import { ConvexError, v } from "convex/values";
 import type { MutationCtx } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
 import { validateMaxLength } from "./lib/validation";
 import { MAX_TEAMS } from "./lib/tournament/rules";
 import { setWithdrawn as withdrawInState } from "./lib/tournament/withdrawal";
 import { cleanPlayers, cleanTeamName as cleanName, isAutoName } from "./lib/tournament/teamNames";
+import { editedTeam, registrationsIn } from "./lib/tournament/melee";
 import { nextFreeCode } from "./lib/tournament/schedule";
 import { drawFinalIfReady } from "./lib/tournament/draw";
 import { assertOpen } from "./lib/tournament/engine";
@@ -41,13 +43,14 @@ export const importRegistrations = mutation({
             .withIndex("by_event", (q) => q.eq("eventId", tournament.eventId))
             .collect();
         const teams = await teamsOf(ctx, tournament._id);
-        const linked = new Set(teams.map((t) => t.registrationId).filter(Boolean));
+        const linked = new Set<string>(teams.flatMap(registrationsIn));
         const fresh = registrations
             .filter((r) => r.status === "confirmed" && !linked.has(r._id))
             .sort((a, b) => a.timestamp - b.timestamp);
         await assertRoom(ctx, tournament, fresh.length);
         const codes = teams.map((t) => t.code);
-        for (const r of fresh) {
+        const now = Date.now();
+        for (const [i, r] of fresh.entries()) {
             const code = nextFreeCode(codes);
             codes.push(code);
             const players = cleanPlayers([r.name, ...(r.teamMembers ?? [])]);
@@ -59,7 +62,8 @@ export const importRegistrations = mutation({
                 registrationId: r._id,
                 phone: r.phone,
                 paid: false,
-                createdAt: Date.now(),
+                // One apart, so the order of arrival survives a draw of partners taken back
+                createdAt: now + i,
             });
         }
         const pending = registrations.filter((r) => r.status === "pending").length;
@@ -115,6 +119,7 @@ export const update = mutation({
         const wasAuto = isAutoName(team.name, team.players, team.code);
         const keepsAuto = args.name === undefined || args.name.trim() === team.name;
         const name = wasAuto && keepsAuto ? cleanName("", players, team.code) : args.name !== undefined ? cleanName(args.name, players, team.code) : undefined;
+        const drawn = team.melee && editedTeam(team, { players, phone: args.phone, paid: args.paid });
         await ctx.db.patch(id, {
             ...(name !== undefined ? { name } : {}),
             ...(args.players !== undefined ? { players } : {}),
@@ -122,6 +127,11 @@ export const update = mutation({
             ...(args.club !== undefined ? { club: cleanClub(args.club) } : {}),
             ...(args.paid !== undefined ? { paid: args.paid } : {}),
             ...(args.seed !== undefined ? { seed: args.seed || undefined } : {}),
+            ...(drawn ? {
+                ...drawn,
+                registrationId: drawn.registrationId as Id<"registrations"> | undefined,
+                melee: drawn.melee.map((m) => ({ ...m, registrationId: m.registrationId as Id<"registrations"> | undefined })),
+            } : {}),
         });
     },
 });

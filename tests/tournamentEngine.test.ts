@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { drawConsolation, drawFinalIfReady, drawKnockoutRound, drawNextRound, startKnockout, undoLastDraw } from '../convex/lib/tournament/draw';
+import { drawFinalIfReady, drawKnockoutRound, drawNextRound, drawSideBracket, startKnockout, undoLastDraw } from '../convex/lib/tournament/draw';
 import { clearResult, setVoid } from '../convex/lib/tournament/engine';
 import { setWithdrawn } from '../convex/lib/tournament/withdrawal';
 import { isPending, type MatchState, type TournamentState } from '../convex/lib/tournament/model';
@@ -43,7 +43,7 @@ describe('pools with a decider', () => {
     const state = ordered('petanca-grupos', 4);
     const m1 = find(state, 'group', 1, 0);
     win(state, m1, 'A'); win(state, find(state, 'group', 1, 1), 'B'); win(state, find(state, 'group', 2, 0), 'A');
-    expect(() => win(state, m1, 'D')).toThrow(/jogo seguinte do grupo/);
+    expect(() => win(state, m1, 'D')).toThrow(/jogo seguinte da série/);
     // Same winner, other score: nothing after it changes
     expect(() => win(state, m1, 'A', 11)).not.toThrow();
     clearResult(state, find(state, 'group', 2, 0)._id);
@@ -64,7 +64,7 @@ describe('pools with a decider', () => {
     expect(find(state, 'group', 1, 0)).toMatchObject({ status: 'scheduled', winner: undefined });
     expect(find(state, 'group', 2, 0)).toMatchObject({ teamA: undefined, teamB: 'B' });
     expect(find(state, 'group', 3, 0).teamB).toBeUndefined();
-    expect(() => setVoid(state, find(state, 'group', 1, 0)._id, true)).toThrow(/barragem/);
+    expect(() => setVoid(state, find(state, 'group', 1, 0)._id, true)).toThrow(/Numa série/);
   });
 
   it('five teams cannot be split', () => {
@@ -196,10 +196,10 @@ describe('consolation', () => {
     const eight = ordered('petanca-eliminatoria', 8);
     for (const m of eight.matches.filter((x) => x.round === 1)) win(eight, m);
     expect(phaseOf(eight).draws).toEqual([{ kind: 'consolation', teams: 4, label: 'consolação' }]);
-    expect(drawConsolation(eight, seeded(1))).toBe(4);
+    expect(drawSideBracket(eight, 'consolation', seeded(1))).toBe(4);
     const first = find(eight, 'knockout', 1, 0);
     expect(win(eight, first, first.teamB).undone).toBe(true);
-    drawConsolation(eight, seeded(1));
+    drawSideBracket(eight, 'consolation', seeded(1));
     win(eight, find(eight, 'consolation', 1, 0));
     expect(() => win(eight, first, first.teamA)).toThrow(/consolação já tem resultados/);
 
@@ -207,7 +207,7 @@ describe('consolation', () => {
     win(nine, nine.matches.find((m) => m.round === 1 && isPending(m)) as MatchState);
     expect(phaseOf(nine).draws).toEqual([]);
     for (const m of nine.matches.filter((x) => x.round === 2)) win(nine, m);
-    expect(drawConsolation(nine, seeded(1))).toBeGreaterThanOrEqual(4);
+    expect(drawSideBracket(nine, 'consolation', seeded(1))).toBeGreaterThanOrEqual(4);
   });
 
   it('after rounds or groups: everyone who did not go through', () => {

@@ -1,10 +1,11 @@
 import { BARRAGE_ROUND_LABEL } from '../convex/lib/tournament/barrage';
 import { knockoutRoundTotal, roundName } from '../convex/lib/tournament/bracket';
 import { undoLastDraw } from '../convex/lib/tournament/draw';
+import type { MeleeMember } from '../convex/lib/tournament/melee';
 import { copyState, isPending as pending, type MatchState, type MatchStatus, type TeamState, type TournamentState } from '../convex/lib/tournament/model';
 import { phaseOf, type Phase } from '../convex/lib/tournament/phase';
-import type { FormatRules, MatchStage } from '../convex/lib/tournament/rules';
-import { finalPlacings } from '../convex/lib/tournament/placings';
+import { SIDE_LABEL, SIDE_STAGES, isSideStage, type BracketStage, type FormatRules, type MatchStage, type SideStage } from '../convex/lib/tournament/rules';
+import { finalPlacings, sidePlacings, type Placing } from '../convex/lib/tournament/placings';
 import { cutoffTies as tiesOf, type CutoffTie } from '../convex/lib/tournament/qualify';
 import { tournamentTables, type TournamentTable } from '../convex/lib/tournament/tables';
 import { playerKey } from '../convex/lib/tournament/teamNames';
@@ -24,6 +25,8 @@ export interface ViewTeam extends TeamState {
     paid?: boolean;
     phone?: string;
     registrationId?: string;
+    /** Partners drawn on the day ("à mêlée"), and what each one brought. */
+    melee?: MeleeMember[];
     /** The registration this team came from was cancelled or deleted after the import. */
     registrationGone?: 'cancelled' | 'removed';
 }
@@ -86,7 +89,7 @@ function firstStageRound(n: number, all: ViewMatch[], teams: ViewTeam[], rules?:
     };
 }
 
-function bracketRounds(stage: 'knockout' | 'consolation', matches: ViewMatch[]): RoundView[] {
+function bracketRounds(stage: BracketStage, matches: ViewMatch[]): RoundView[] {
     const bracket = matches.filter((m) => m.stage === stage);
     const total = knockoutRoundTotal(bracket);
     const rounds: RoundView[] = [];
@@ -94,16 +97,16 @@ function bracketRounds(stage: 'knockout' | 'consolation', matches: ViewMatch[]):
         const inRound = bracket.filter((m) => m.round === r && m.status !== 'bye').sort((a, b) => Number(Boolean(a.thirdPlace)) - Number(Boolean(b.thirdPlace)) || a.slot - b.slot);
         if (!inRound.length) continue;
         const name = roundName(r, total);
-        rounds.push({ key: `${stage[0]}${r}`, label: stage === 'consolation' ? `Consolação · ${name}` : name, stage, round: r, matches: inRound, resting: [], exempt: [], done: inRound.every((m) => !isPending(m)) });
+        rounds.push({ key: `${stage}${r}`, label: isSideStage(stage) ? `${SIDE_LABEL[stage]} · ${name}` : name, stage, round: r, matches: inRound, resting: [], exempt: [], done: inRound.every((m) => !isPending(m)) });
     }
     return rounds;
 }
 
-/** League and group rounds ("Jornada 3"), then knockout rounds by name, then the consolation. */
+/** League and group rounds ("Jornada 3"), then knockout rounds by name, then the brackets of the losers. */
 export function roundsOf(matches: ViewMatch[], teams: ViewTeam[], rules?: RoundRules): RoundView[] {
     const first = matches.filter((m) => m.stage === 'league' || m.stage === 'group');
     const numbers = [...new Set(first.map((m) => m.round))].sort((a, b) => a - b);
-    return [...numbers.map((n) => firstStageRound(n, first, teams, rules)), ...bracketRounds('knockout', matches), ...bracketRounds('consolation', matches)];
+    return [...numbers.map((n) => firstStageRound(n, first, teams, rules)), ...bracketRounds('knockout', matches), ...SIDE_STAGES.flatMap((side) => bracketRounds(side, matches))];
 }
 
 /** The round to open by default: the first one with something still to play. */
@@ -179,23 +182,30 @@ export function podium(tournament: ViewTournament, teams: ViewTeam[], matches: V
     return placesOf(tournament, teams, matches).filter((p) => p.place <= 3);
 }
 
-function placesOf(tournament: ViewTournament, teams: ViewTeam[], matches: ViewMatch[]): PodiumPlace[] {
+function withTeams(placings: Placing[], teams: ViewTeam[]): PodiumPlace[] {
     const byId = teamIndex(teams);
-    return finalPlacings(tournament, teams, matches).flatMap(({ teamId, place }) => {
+    return placings.flatMap(({ teamId, place }) => {
         const team = byId.get(teamId);
         return team ? [{ team, place }] : [];
     });
 }
+
+const placesOf = (tournament: ViewTournament, teams: ViewTeam[], matches: ViewMatch[]) => withTeams(finalPlacings(tournament, teams, matches), teams);
 
 /** Every final place once a bracket decided the tournament; empty while it runs, or when the table itself is the last word. */
 export function finalTable(tournament: ViewTournament, teams: ViewTeam[], matches: ViewMatch[]): PodiumPlace[] {
     return matches.some((m) => m.stage === 'knockout') ? placesOf(tournament, teams, matches) : [];
 }
 
-/** Who won the consolation, once its final is decided. */
-export function consolationWinner(teams: ViewTeam[], matches: ViewMatch[]): ViewTeam | undefined {
-    return bracketTop(matches.filter((m) => m.stage === 'consolation'), teamIndex(teams))[0]?.team;
+export interface SideResult { stage: SideStage; label: string; places: PodiumPlace[] }
+
+/** The places of the consolation and the complementary, up to 4th, each once its final is decided. */
+export function sideResults(teams: ViewTeam[], matches: ViewMatch[]): SideResult[] {
+    return SIDE_STAGES.map((stage) => ({ stage, label: SIDE_LABEL[stage], places: withTeams(sidePlacings(stage, matches), teams) })).filter((r) => r.places.length > 0);
 }
+
+/** The brackets of the losers already drawn, in order. */
+export const sideStagesOf = (matches: ViewMatch[]): SideStage[] => SIDE_STAGES.filter((side) => matches.some((m) => m.stage === side));
 
 export const STATUS_LABEL: Record<MatchStatus, string> = {
     scheduled: 'Por jogar',
@@ -220,6 +230,25 @@ export function eventFeePerPlayer(entryPrice: number | undefined, eventTeamSize:
 }
 
 /** "B · Os Ases", or just "Equipa B" when the name is only the letter again. */
+/**
+ * What a team owes and what it has already paid, in euros. In an event where
+ * people sign up one by one, somebody without a partner owes one share, and a
+ * team whose partners were drawn counts whoever has paid; everywhere else a
+ * team missing a name owes the whole price all the same.
+ */
+export function teamMoney(team: Pick<ViewTeam, 'players' | 'paid' | 'melee'>, rules: { feePerPlayer?: number; teamSize: number }, onePerson: boolean): { owed: number; paid: number } {
+    const fee = rules.feePerPlayer ?? 0;
+    const shares = team.melee || (onePerson && team.players.length === 1) ? team.players.length : Math.max(rules.teamSize, team.players.length, 1);
+    const paidShares = team.paid ? shares : (team.melee ?? []).filter((m) => m.paid).length;
+    return { owed: fee * shares, paid: fee * paidShares };
+}
+
+/** Who still owes in a team whose partners were drawn, when somebody there has paid. */
+export function partlyPaid(team: Pick<ViewTeam, 'paid' | 'melee'>): string[] {
+    const members = team.melee ?? [];
+    return !team.paid && members.some((m) => m.paid) ? members.filter((m) => !m.paid).map((m) => m.player) : [];
+}
+
 export function teamLabel(team: Pick<ViewTeam, 'code' | 'name'>): string {
     return team.name === `Equipa ${team.code}` ? team.name : `${team.code} · ${team.name}`;
 }

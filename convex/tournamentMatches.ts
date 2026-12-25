@@ -1,7 +1,7 @@
 import { mutation } from "./_generated/server";
 import { ConvexError, v } from "convex/values";
 import { assertOpen, clearResult as clearInState, recordResult as recordInState, setVoid as voidInState } from "./lib/tournament/engine";
-import { drawConsolation as consolationInState, drawFinalIfReady, drawFirst, drawKnockoutRound as knockoutRoundInState, drawNextRound as nextRoundInState, startKnockout as startInState, undoLastDraw } from "./lib/tournament/draw";
+import { drawFinalIfReady, drawFirst, drawKnockoutRound as knockoutRoundInState, drawNextRound as nextRoundInState, drawSideBracket as sideBracketInState, startKnockout as startInState, undoLastDraw } from "./lib/tournament/draw";
 import { isInPlay } from "./lib/tournament/courts";
 import { change, getTournament, matchesOf, refusing, requireMatch, requireTournament, teamsOf, type Match, type Team, type Tournament } from "./lib/tournament/store";
 
@@ -162,13 +162,13 @@ export const drawKnockoutRound = mutation({
     },
 });
 
-/** The second bracket of a straight knockout. Returns how many teams are in it. */
-export const drawConsolation = mutation({
-    args: { tournamentId: v.id("tournaments") },
+/** A bracket for those who lost early: the consolation of a straight knockout, or the complementary. Returns how many teams are in it. */
+export const drawSideBracket = mutation({
+    args: { tournamentId: v.id("tournaments"), side: v.union(v.literal("consolation"), v.literal("complementary")) },
     handler: async (ctx, args) => {
         const tournament = await requireTournament(ctx, args.tournamentId);
         assertRunning(tournament);
-        return await change(ctx, tournament, (state) => consolationInState(state, Math.random));
+        return await change(ctx, tournament, (state) => sideBracketInState(state, args.side, Math.random));
     },
 });
 

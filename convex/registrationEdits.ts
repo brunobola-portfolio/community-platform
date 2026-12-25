@@ -1,8 +1,12 @@
 import { mutation, query } from "./_generated/server";
+import type { MutationCtx } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
 import { ConvexError, v } from "convex/values";
 import { getEventAccess, requireArea, requireEventAccess } from "./lib/auth";
 import { validateEmail, validateMaxLength } from "./lib/validation";
 import { cleanAnswers, cleanTeam, normalizeEmail } from "./lib/registrationRules";
+import { withCorrectedMember } from "./lib/tournament/melee";
+import { teamsOf } from "./lib/tournament/store";
 import { autoTeamName, cleanPlayers, isAutoName, playerKey } from "./lib/tournament/teamNames";
 
 type Answers = Record<string, string | number | boolean>;
@@ -16,6 +20,15 @@ function mergeAnswers(stored: Answers | undefined, cleaned: Answers | undefined,
     for (const key of Object.keys(sent ?? {})) delete out[key];
     Object.assign(out, cleaned ?? {});
     return Object.keys(out).length ? out : undefined;
+}
+
+/** The tournament team this registration plays in: its own, or one whose partners were drawn. */
+async function linkedTeam(ctx: MutationCtx, id: Id<"registrations">, eventId: Id<"events">) {
+    const own = await ctx.db.query("tournamentTeams").withIndex("by_registration", (q) => q.eq("registrationId", id)).first();
+    if (own) return own;
+    const tournament = await ctx.db.query("tournaments").withIndex("by_event", (q) => q.eq("eventId", eventId)).first();
+    if (!tournament) return null;
+    return (await teamsOf(ctx, tournament._id)).find((t) => t.melee?.some((m) => m.registrationId === id)) ?? null;
 }
 
 /**
@@ -68,11 +81,14 @@ export const updateByAdmin = mutation({
             customData: mergeAnswers(row.customData, cleanAnswers(event, args.customData, true), args.customData),
         });
 
-        const linked = await ctx.db
-            .query("tournamentTeams")
-            .withIndex("by_registration", (q) => q.eq("registrationId", args.id))
-            .first();
-        if (linked) {
+        const linked = await linkedTeam(ctx, args.id, row.eventId);
+        const drawn = linked && withCorrectedMember(linked, args.id, { name, phone });
+        if (linked && drawn) {
+            // Partners were drawn: only this person changes, the others stay
+            const auto = isAutoName(linked.name, linked.players, linked.code);
+            const melee = drawn.melee.map((m) => ({ ...m, registrationId: m.registrationId as Id<"registrations"> | undefined }));
+            await ctx.db.patch(linked._id, { players: drawn.players, phone: drawn.phone, melee, ...(auto ? { name: autoTeamName(drawn.players, linked.code) } : {}) });
+        } else if (linked) {
             const players = cleanPlayers([name, ...(team.teamMembers ?? [])]);
             // The team's name follows the registration only where nobody renamed it in the tournament
             const followed = linked.name === row.teamName || isAutoName(linked.name, linked.players, linked.code);

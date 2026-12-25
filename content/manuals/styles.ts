@@ -69,7 +69,7 @@ figure:not(.phone):not(.screen)>img{max-height:97mm;width:auto}
 @media print{figure img{box-shadow:none}}
 figcaption{margin-top:2.5mm;font-size:9pt;color:var(--muted)}
 table{width:100%;border-collapse:collapse;margin:0 0 7mm;font-size:9.5pt;break-inside:auto}
-table:not(:has(tbody tr:nth-child(7))),tr{break-inside:avoid}
+table:not(:has(tbody tr:nth-child(12))),tr{break-inside:avoid}
 caption{text-align:left;font:700 10.5pt var(--body);padding-bottom:2mm}
 th{background:var(--brand);color:white;text-align:left;padding:2.4mm 3mm;font-size:8.5pt;letter-spacing:.06em;text-transform:uppercase}
 td{padding:2.4mm 3mm;border-bottom:1px solid var(--line);vertical-align:top}tr:nth-child(even) td{background:#faf7f6}
@@ -84,6 +84,9 @@ td{padding:2.4mm 3mm;border-bottom:1px solid var(--line);vertical-align:top}tr:n
 .card{break-before:page;border:2px dashed var(--brand);border-radius:5mm;padding:8mm}
 .card h2{font-size:20pt;color:var(--brand);margin-bottom:5mm}
 .card dl{display:grid;grid-template-columns:34mm 1fr;gap:3mm 5mm;margin:0;font-size:11pt}.card dt{font-weight:700}.card dd{margin:0}
+.handout .chapter:has(.checklist){font-size:12pt}.handout .chapter:has(.checklist) table{font-size:11pt}.handout .chapter:has(.checklist) th{font-size:9pt}
+.handout .checklist li{padding:1.4mm 0 1.4mm 10mm}.handout .checklist li::before{top:1.9mm;width:5.4mm;height:5.4mm}.handout .checklist h4,.handout caption{font-size:13pt}.handout .flow div{min-height:0;padding:3mm 4mm}.handout th:first-child{white-space:nowrap}.handout .chapter:not(:has(.checklist)) :is(table,.flow){margin-bottom:5mm}.handout .chapter:not(:has(.checklist)) td{padding:1.9mm 3mm}.handout .flow{gap:3mm}
+.handout .chapter:not(:has(.checklist)) table{table-layout:fixed}.handout .chapter:not(:has(.checklist)) th:first-child{width:24%}.handout .chapter:not(:has(.checklist)) th:last-child{width:32%}
 .colophon{margin-top:8mm;font-size:8.5pt;color:var(--muted);text-align:center}
 @media print{body{background:white}.sheet{margin:0;box-shadow:none;width:auto;min-height:0;padding:0}.cover{height:297mm}}
 `;

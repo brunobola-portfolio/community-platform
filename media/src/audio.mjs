@@ -175,6 +175,29 @@ const SFXGEN = {
       add(start + s, lp * env * (1 - p * 0.5), lp * env * (0.5 + p * 0.5));
     }
   },
+  // a boule landing on gravel: a low knock and a short spray of grit
+  thud(s0) {
+    let ph = 0, lp = 0; const dur = 0.7;
+    for (let s = 0; s < dur * SR; s++) {
+      const tt = s / SR; ph += (TAU * (46 + 90 * Math.exp(-tt * 38))) / SR; lp += (rnd() - lp) * 0.32;
+      const v = (Math.sin(ph) * Math.exp(-tt * 13) * 0.3 + lp * Math.exp(-tt * 11) * 0.16) * edges(tt, dur, 0.002, 0.2);
+      add(s0 + s, v, v);
+    }
+  },
+  // steel against steel: partials that do not line up, and gone quickly
+  clack(s0) {
+    SFXGEN.thud(s0);
+    [[2140, 1, 26], [3370, 0.8, 30], [5210, 0.55, 40], [7480, 0.35, 55], [1180, 0.5, 34]].forEach(([f, a, d]) => tone(s0, f, 0.5, 0.075 * a, d, 0.0008));
+  },
+  // a boule rolling over small stones, slowing down
+  roll(s0, dur = 3.4) {
+    let lp = 0, hp = 0;
+    for (let s = 0; s < dur * SR; s++) {
+      const tt = s / SR, k = 1 - tt / dur; lp += (rnd() - lp) * (0.03 + 0.10 * k); hp += (lp - hp) * 0.004;
+      const v = (lp - hp) * (0.6 + 0.4 * Math.sin(TAU * (3 + 9 * k) * tt)) * k * k * smooth(tt / 0.25) * 0.42;
+      add(s0 + s, v * 0.85, v);
+    }
+  },
   // a rising chime on chord tones instead of a noise sweep
   sweep(s0) {
     [69, 72, 76, 79, 81, 84].forEach((m, i) => tone(s0 + Math.floor(i * 0.075 * SR), mtof(m + 12), 0.9, 0.018, 4.5));

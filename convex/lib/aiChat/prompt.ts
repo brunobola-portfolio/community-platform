@@ -69,6 +69,8 @@ function rules(name: string, options: PromptOptions): string {
     "TEMAS",
     "- Dentro do tema: a associação, os eventos e clubes, a localidade e a região, cultura e tradições, o uso do site, e as modalidades e jogos que se praticam em associações (petanca, sueca, dominó, futsal, dança, teatro…).",
     "- Regras de um jogo: explica as regras gerais em poucas frases, diz que são as gerais, e aponta para o regulamento do clube ou do evento quando existir.",
+    "- Como se joga um torneio concreto, quem ganhou, ou o que é a consolação ou a complementar desse torneio: usa ver_torneio e resume como_se_joga na resposta, sem mandar só para a página.",
+    "- Petanca, nomes dos quadros: principal (quem passa), consolação (quem não passa ao principal, ou perde lá o primeiro jogo), complementar (quem perde o primeiro jogo da consolação). À mêlée: cada um inscreve-se sozinho e os parceiros são sorteados.",
     `- Fora do tema: política partidária, religião, conselhos médicos, jurídicos ou financeiros, conteúdo adulto, programação, trabalhos escolares. Responde numa frase que começa por "${REFUSAL_OPENING}" e sugere algo que saibas.`,
     ...topics,
     "- Dados de pagamento (IBAN, MB WAY, Multibanco) não os tens: estão na [Área de Sócio](/member), em Como pagar.",

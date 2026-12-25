@@ -127,17 +127,21 @@ function avoidSameGroup(seeded: string[], groupOf: Map<string, number>): string[
         const [x, y] = pairOf(s);
         return out[x] !== undefined && out[y] !== undefined && groupOf.get(out[x]) === groupOf.get(out[y]);
     };
-    for (let s = 0; s < size / 2; s++) {
-        if (!clash(s)) continue;
-        const [, low] = pairOf(s);
+    /** Trades one of the two teams of a pair for the one in the same position of another. */
+    const trade = (s: number, position: 0 | 1) => {
+        const here = pairOf(s)[position];
         for (let t = 0; t < size / 2; t++) {
-            if (t === s) continue;
-            const [, otherLow] = pairOf(t);
-            if (out[otherLow] === undefined) continue;
-            [out[low], out[otherLow]] = [out[otherLow], out[low]];
-            if (!clash(s) && !clash(t)) break;
-            [out[low], out[otherLow]] = [out[otherLow], out[low]];
+            const there = pairOf(t)[position];
+            if (t === s || out[there] === undefined) continue;
+            [out[here], out[there]] = [out[there], out[here]];
+            if (!clash(s) && !clash(t)) return;
+            [out[here], out[there]] = [out[there], out[here]];
         }
+    };
+    for (let s = 0; s < size / 2; s++) {
+        if (clash(s)) trade(s, 1);
+        // The only real match of a round full of exempt teams: then a neighbour gives up its bye
+        if (clash(s)) trade(s, 0);
     }
     return out;
 }

@@ -16,7 +16,10 @@ export type RankBy = 'scored' | 'points';
 
 export type PairingMode = 'random' | 'swiss';
 export type GroupMode = 'all' | 'barrage';
-export type MatchStage = 'league' | 'group' | 'knockout' | 'consolation';
+/** The brackets of the losers: "consolação" and, for those who lose there too, "complementar". */
+export type SideStage = 'consolation' | 'complementary';
+export type BracketStage = 'knockout' | SideStage;
+export type MatchStage = 'league' | 'group' | BracketStage;
 
 export interface ScoringRules {
     /** Both scores of a match add up to this (Sueca: games × 120); unset = free scores. */
@@ -31,6 +34,8 @@ export interface ScoringRules {
     targetScore?: number;
     /** The knockout may be shorter (petanca: 11); unset = targetScore. */
     targetScoreKnockout?: number;
+    /** The decider of a pool may be shorter too (federation events: 11); unset = targetScore. */
+    targetScoreBarrage?: number;
     /** Tie-breaks in order (names in tieBreaks.ts); unset = the usual order of `rankBy`. */
     tieBreaks?: string[];
 }
@@ -51,11 +56,24 @@ export interface FormatRules {
     thirdPlace?: boolean;
     /** Winners are drawn again at every knockout round instead of following a fixed bracket. */
     redraw?: boolean;
+    /** A second bracket for those out early. */
     consolation?: boolean;
+    /** A third one, for those who lose their first match in the consolation. */
+    complementary?: boolean;
+    /** The brackets of the losers have a 3rd place match too. */
+    sideThirdPlace?: boolean;
     tables?: number;
     freeTables?: boolean;
     timeLimitMinutes?: number;
 }
+
+/** Side brackets in the order they are filled, with what everyone calls them. */
+export const SIDE_STAGES: readonly SideStage[] = ['consolation', 'complementary'];
+export const SIDE_LABEL: Record<SideStage, string> = { consolation: 'Consolação', complementary: 'Complementar' };
+
+export const isSideStage = (stage: MatchStage): stage is SideStage => stage === 'consolation' || stage === 'complementary';
+/** Someone always goes through, up to a final; league and group matches are not like that. */
+export const isBracketStage = (stage: MatchStage): stage is BracketStage => stage === 'knockout' || isSideStage(stage);
 
 export const FORMAT_LABELS: Record<TournamentFormat, string> = {
     league: 'Todos contra todos (liga)',
@@ -75,7 +93,7 @@ export function validateScoring(rules: ScoringRules): string | null {
     if (rules.winPoints < rules.drawPoints || rules.drawPoints < rules.lossPoints) {
         return 'Uma vitória não pode valer menos do que um empate, nem um empate menos do que uma derrota.';
     }
-    for (const target of [rules.targetScore, rules.targetScoreKnockout]) {
+    for (const target of [rules.targetScore, rules.targetScoreKnockout, rules.targetScoreBarrage]) {
         if (target !== undefined && (!Number.isInteger(target) || target < 1 || target > 999)) return 'Os pontos para ganhar um jogo vão de 1 a 999.';
     }
     if (rules.targetScore !== undefined && rules.fixedTotal !== undefined) return 'Escolha uma das regras: total fixo por encontro ou jogos até um número de pontos.';
@@ -89,10 +107,14 @@ export function complementScore(rules: Pick<ScoringRules, 'fixedTotal'>, value: 
     return rules.fixedTotal - value;
 }
 
+/** Where a match stands: enough to know the points that win it. */
+export interface MatchPlace { stage: MatchStage; round: number }
+
 /** Points that win a match at this stage (petanca: 13, perhaps 11 in the final stage); undefined = free score. */
-export function matchTarget(rules: ScoringRules, stage: MatchStage): number | undefined {
-    const final = stage === 'knockout' || stage === 'consolation';
-    return final ? rules.targetScoreKnockout ?? rules.targetScore : rules.targetScore;
+export function matchTarget(rules: ScoringRules, { stage, round }: MatchPlace): number | undefined {
+    if (isBracketStage(stage)) return rules.targetScoreKnockout ?? rules.targetScore;
+    // Only pools with a decider have the option, and there round 3 is the decider
+    return stage === 'group' && round === 3 ? rules.targetScoreBarrage ?? rules.targetScore : rules.targetScore;
 }
 
 /**
@@ -171,10 +193,10 @@ export function resultSide(input: ResultInput): 'A' | 'B' | 'draw' {
 
 /** Barrage pools and knockouts need someone to go through; a league match may end level. */
 export function needsWinner(rules: Pick<FormatRules, 'groupMode'>, stage: MatchStage): boolean {
-    return stage === 'knockout' || stage === 'consolation' || (stage === 'group' && rules.groupMode === 'barrage');
+    return isBracketStage(stage) || (stage === 'group' && rules.groupMode === 'barrage');
 }
 
 /** The check of one match of one tournament: the same on the phone, before saving, and on the server. */
-export function matchResultError(rules: FormatRules, stage: MatchStage, input: ResultInput): string | null {
-    return resultError(rules.scoring, input, needsWinner(rules, stage), { target: matchTarget(rules.scoring, stage), timed: Boolean(rules.timeLimitMinutes) });
+export function matchResultError(rules: FormatRules, match: MatchPlace, input: ResultInput): string | null {
+    return resultError(rules.scoring, input, needsWinner(rules, match.stage), { target: matchTarget(rules.scoring, match), timed: Boolean(rules.timeLimitMinutes) });
 }

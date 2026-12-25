@@ -55,7 +55,7 @@ export const CertificatesModal: React.FC<CertificatesModalProps> = ({ context, o
             <div className="space-y-5">
                 <Choices<CertificateOptions['kind']> legend="Que certificados?" value={kind} onChange={setKind} options={[
                     { value: 'participation', title: 'Participação', text: 'Para todas as equipas que não desistiram.' },
-                    { value: 'podium', title: 'Pódio', text: finished ? 'Do 1.º ao 3.º lugar e, se houver, quem venceu a consolação.' : 'Disponível depois de terminar o torneio.', disabled: !finished },
+                    { value: 'podium', title: 'Pódio', text: finished ? 'Do 1.º ao 3.º lugar, também na consolação e na complementar, se as houver.' : 'Disponível depois de terminar o torneio.', disabled: !finished },
                 ]} />
                 <Choices<CertificateOptions['per']> legend="Um por quem?" value={per} onChange={setPer} options={[
                     { value: 'player', title: 'Por jogador', text: 'Cada pessoa leva o seu. Sem nomes escritos, sai um por equipa.' },

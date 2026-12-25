@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Printer } from 'lucide-react';
 import { Button } from '../../../components/ui/UIComponents';
 import { useData } from '../../../context/DataContext';
-import { bracketHtml, roundSheetsHtml, standingsHtml, teamsHtml, type PrintContext } from '../../../utils/tournamentPrint';
+import { bracketHtml, howToHtml, roundSheetsHtml, standingsHtml, teamsHtml, type PrintContext } from '../../../utils/tournamentPrint';
 import { printPage } from '../../../utils/tournamentPrintPage';
 import { courtNoun } from '../../../utils/tournamentText';
 import { CertificatesModal } from './CertificatesModal';
@@ -55,6 +55,7 @@ export const PrintMenu: React.FC<PrintMenuProps> = ({ event, tournament, teams, 
         tournament,
         teams,
         matches,
+        onePerson: (event.teamSize ?? 1) < 2,
         liveUrl: tournament.publicResults && event.status !== 'draft' ? absoluteUrl(tournamentPath(event.slug)) : undefined,
     });
 
@@ -64,6 +65,7 @@ export const PrintMenu: React.FC<PrintMenuProps> = ({ event, tournament, teams, 
     };
 
     const items = [
+        { label: 'Como se joga', hint: 'As regras deste torneio por palavras, para afixar antes do sorteio.', disabled: false, html: () => howToHtml(context()) },
         { label: 'Folhas das jornadas', hint: `Uma página por jornada, com ${courtNoun(tournament).many} e quadrados para os pontos.`, disabled: !matches.length, html: () => roundSheetsHtml(context()) },
         { label: 'Classificação', hint: 'A tabela neste momento.', disabled: !teams.length, html: () => standingsHtml(context(), new Date().toLocaleString('pt-PT')) },
         ...(matches.some(m => m.stage === 'knockout') ? [{ label: 'Quadro', hint: 'A fase final numa folha horizontal, para afixar.', disabled: false, html: () => bracketHtml(context()) }] : []),

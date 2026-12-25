@@ -6,6 +6,45 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.27.0] - 2026-12-25
+
+What happens to the teams that lose: the brackets that petanca clubs run next to the main one, checked
+against published Portuguese and French regulations.
+
+### Added
+
+- **Complementar**: a third bracket for whoever loses the first match of the consolation. The site says
+  when it can be drawn, and it is played at the same time on the free courts
+- **3rd and 4th place** in the consolation and in the complementary; the winners of each bracket show on
+  the public page, on the venue TV, on the certificates and in the final sheet
+- «**E quem perde?**»: consolation, complementary and 3rd place together in **Regras**, always in sight
+- **Partners drawn on the day** (à mêlée): people who signed up alone become teams in one tap, and it can
+  be taken back until the draw
+- **Last tournament's rules** again in one tap, for clubs that always play the same way
+- **Rounds ranked by points scored**, a preset for petanca with the tie-breaks clubs use in it
+- The draw of a losers' bracket can be taken back on its own, without touching the main one
+- The decider of a pool can be played to fewer points than the other matches
+- **Como se joga**: the rules of the day in plain words on the public page and on the venue TV, and as a
+  sheet for the wall
+- **Petanca task sheets** (`npm run manual -- petanca-tarefas`): one A4 page per job, to hand to whoever
+  helps. New guides on the consolation and on drawn partners, with a video
+- A third film, `media/community-platform-consolacao.mp4`, with petanca in 3D
+- The assistant explains how a tournament is played and who won the consolation and the complementary
+- The venue screen can be held on one slide, for the photograph at the podium
+
+### Changed
+
+- Pools with a decider are called **Séries**, the word petanca players use
+- The money box of an event where people sign up one by one counts each person who paid
+- On the venue TV the brackets come first in the final stage, the type is bigger, and long lists fit
+  720p and 768-line screens
+
+### Fixed
+
+- A petanca tournament changed to a straight knockout kept the 11 points of the final stage, with no field
+  to see it
+- With some numbers of teams, the first match of the consolation repeated one of the pools
+
 ## [2.26.1] - 2026-12-25
 
 A second look with fresh eyes: four people's jobs done from the tutorials alone, in Chrome, Firefox

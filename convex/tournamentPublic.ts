@@ -44,6 +44,8 @@ export const byEventSlug = query({
                 thirdPlace: tournament.thirdPlace,
                 redraw: tournament.redraw,
                 consolation: tournament.consolation,
+                complementary: tournament.complementary,
+                sideThirdPlace: tournament.sideThirdPlace,
                 timeLimitMinutes: tournament.timeLimitMinutes,
                 freeTables: tournament.freeTables,
                 tables: tournament.tables,

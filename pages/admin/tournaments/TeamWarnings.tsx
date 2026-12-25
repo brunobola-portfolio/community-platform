@@ -21,8 +21,8 @@ export const TeamWarnings: React.FC<TeamWarningsProps> = ({ teams, setup }) => {
             <ul className="space-y-1.5">
                 {gone.map(t => (
                     <li key={t._id}>
-                        <b>{t.code} · {t.name}</b>: a inscrição foi {t.registrationGone === 'cancelled' ? 'cancelada' : 'apagada'} depois de importada.{' '}
-                        {setup ? 'Se já não joga, apague a equipa antes do sorteio.' : 'Se já não joga, use «Desistiu».'}
+                        <b>{t.code} · {t.name}</b>: {t.melee ? 'a inscrição de um dos jogadores' : 'a inscrição'} foi {t.registrationGone === 'cancelled' ? 'cancelada' : 'apagada'} depois de importada.{' '}
+                        {t.melee ? 'Se já não joga, edite a equipa e tire esse nome.' : setup ? 'Se já não joga, apague a equipa antes do sorteio.' : 'Se já não joga, use «Desistiu».'}
                     </li>
                 ))}
                 {shared.map(s => (

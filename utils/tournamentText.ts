@@ -2,7 +2,7 @@ import { barrageGroupCount } from '../convex/lib/tournament/barrage';
 import { bracketSize } from '../convex/lib/tournament/bracket';
 import { durationMinutes, durationText, planOf, totalMatches } from '../convex/lib/tournament/estimate';
 import { maxRounds } from '../convex/lib/tournament/pairing';
-import { DEFAULT_QUALIFIERS, DEFAULT_ROUNDS, byeScore, findPreset, type FormatRules, type ScoringRules } from '../convex/lib/tournament/rules';
+import { DEFAULT_QUALIFIERS, DEFAULT_ROUNDS, FORMAT_LABELS, byeScore, findPreset, type FormatRules, type ScoringRules } from '../convex/lib/tournament/rules';
 import { cleanTieBreaks, TIE_BREAK_TEXT } from '../convex/lib/tournament/tieBreaks';
 import type { RoundView } from './tournamentView';
 import type { StandingRow } from '../convex/lib/tournament/standings';
@@ -18,10 +18,13 @@ export function courtNoun(tournament: { preset?: string }): { one: string; many:
     return findPreset(tournament.preset).family === 'petanca' ? { one: 'Pista', many: 'pistas' } : { one: 'Mesa', many: 'mesas' };
 }
 
+/** A pool of four with a decider is a "série" to whoever plays petanca; anything else is a group. */
+export const poolName = (tournament: Pick<FormatRules, 'groupMode'>, group: string) => `${tournament.groupMode === 'barrage' ? 'Série' : 'Grupo'} ${group}`;
+
 /** "Isento nesta jornada (conta como 13–7): Os Ases." or, in a pool of three, who waits for the second match. */
 export function exemptText(tournament: Pick<FormatRules, 'scoring'>, round: Pick<RoundView, 'exempt' | 'stage'>): string {
     const names = round.exempt.map((t) => t.name).join(', ');
-    if (round.stage === 'group') return `${round.exempt.length === 1 ? 'Entra' : 'Entram'} só no 2.º jogo do grupo: ${names}.`;
+    if (round.stage === 'group') return `${round.exempt.length === 1 ? 'Entra' : 'Entram'} só no 2.º jogo da série: ${names}.`;
     const { won, lost } = byeScore(tournament.scoring);
     return `Isento nesta jornada (conta como ${won}–${lost}): ${names}.`;
 }
@@ -44,9 +47,16 @@ export const teamSubtitle = (team: { players: string[]; club?: string }) => [tea
  * What the table of the first stage is called. Once a bracket follows it, its
  * order is no longer the final one, and a plain "Classificação" would say so.
  */
-export function tableTitle(tournament: Pick<FormatRules, 'format'>, matches: { stage: string }[]): string {
+export function tableTitle(tournament: Pick<FormatRules, 'format' | 'groupMode'>, matches: { stage: string }[]): string {
     if (!matches.some((m) => m.stage === 'knockout')) return 'Classificação';
-    return tournament.format === 'groups' ? 'Classificação dos grupos' : 'Classificação das jornadas';
+    return tournament.format !== 'groups' ? 'Classificação das jornadas' : tournament.groupMode === 'barrage' ? 'Classificação das séries' : 'Classificação dos grupos';
+}
+
+/** The way of playing as it is named to people; a name that promises a consolation needs one. */
+export function formatName(tournament: Pick<FormatRules, 'format' | 'consolation'> & { preset?: string }): string {
+    const preset = findPreset(tournament.preset);
+    if (preset.format !== tournament.format || !preset.variant) return FORMAT_LABELS[tournament.format];
+    return tournament.consolation ? preset.variant : preset.variant.replace(' com consolação', '');
 }
 
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -72,7 +82,10 @@ export function orderText(scoring: ScoringRules): string {
 }
 
 /** How a pool with a decider is ordered: by who beat whom, so no list of tie-breaks applies. */
-export const BARRAGE_TEXT = 'Em cada grupo: 1.º quem ganha 2 jogos, 2.º quem ganha a barragem. Passam os dois; os números servem só para consulta.';
+export const BARRAGE_TEXT = 'Em cada série: 1.º quem ganha 2 jogos, 2.º quem ganha a barragem. Passam os dois; os números servem só para consulta.';
+
+/** The winner of the consolation is, in the whole list, below everyone who made the main bracket. */
+export const MAIN_PLACES_NOTE = 'Esta lista segue o quadro principal. Os lugares da consolação e da complementar contam à parte.';
 
 /** The question every three-way tie raises, wherever head-to-head is among the tie-breaks. */
 export const TIE_OF_THREE = 'No confronto direto entre três ou mais equipas, contam primeiro só os jogos entre elas, se todas se defrontaram.';
@@ -105,7 +118,7 @@ function finalStageText(rules: Rules, teams: number): string[] {
     if (!plan.qualified) return ['No fim, decide a classificação: não há fase final.'];
     const lines = [`Fase final com ${plan.qualified} equipas${to}${rules.redraw ? ', com novo sorteio em cada ronda' : ''}${rules.thirdPlace && plan.qualified >= 4 ? ' e jogo do 3.º lugar' : ''}.`];
     const byes = bracketSize(plan.qualified) - plan.qualified;
-    if (byes) lines.push(`${plural(byes, 'equipa passa', 'equipas passam')} a primeira ronda da fase final sem jogar (as mais bem classificadas).`);
+    if (byes) lines.push(`${plural(byes, 'equipa passa', 'equipas passam')} a primeira ronda da fase final sem jogar (${rules.format === 'groups' ? 'primeiro as que ganharam a sua série ou grupo' : 'as mais bem classificadas'}).`);
     return lines;
 }
 
@@ -127,19 +140,21 @@ function barrageText(rules: Rules, teams: number): string[] {
     const groups = barrageGroupCount(teams);
     const threes = groups * 4 - teams;
     const fours = groups - threes;
-    const sizes = [fours && plural(fours, 'grupo de 4', 'grupos de 4'), threes && plural(threes, 'grupo de 3', 'grupos de 3')].filter(Boolean).join(' e ');
+    const sizes = [fours && plural(fours, 'série de 4', 'séries de 4'), threes && plural(threes, 'série de 3', 'séries de 3')].filter(Boolean).join(' e ');
     const lines = [`${sizes}. Quem ganha 2 jogos passa; quem ganha 1 e perde 1 decide na barragem.`];
-    if (threes) lines.push('Nos grupos de 3, a primeira equipa espera por quem ganhar o jogo das outras duas.');
+    if (threes) lines.push('Nas séries de 3, a primeira equipa espera por quem ganhar o jogo das outras duas.');
     return [...lines, ...finalStageText(rules, teams)];
 }
 
 /** What the new formats will produce, line by line; the older ones keep the sentences they had (DrawPanel). */
 export function planLines(rules: Rules, teams: number): string[] {
     const lines = rules.format === 'rounds' ? roundsText(rules, teams) : rules.format === 'groups' && rules.groupMode === 'barrage' ? barrageText(rules, teams) : [];
-    const { consolation, qualified } = planOf(rules, teams);
+    const { consolation, complementary, qualified } = planOf(rules, teams);
     if (!lines.length && rules.redraw) lines.push('Os vencedores voltam a ser sorteados em cada ronda da fase a eliminar.');
-    if (consolation.length) lines.push(`Consolação para ${rules.format === 'knockout' ? 'quem perde o primeiro jogo' : 'quem não passa à fase final'}.`);
+    if (consolation.length) lines.push(`Consolação para ${rules.format === 'knockout' ? 'quem perde o primeiro jogo' : 'quem não passa à fase final'}, ao mesmo tempo que o quadro principal.`);
     else if (rules.consolation && qualified) lines.push(`Com ${teams} equipas não há consolação: não sobram pelo menos duas para a jogar.`);
+    if (complementary.length) lines.push('Complementar para quem perde o primeiro jogo da consolação.');
+    else if (consolation.length && rules.complementary) lines.push(`Com ${teams} equipas não há complementar: a consolação fica pequena de mais.`);
     return lines;
 }
 
@@ -157,6 +172,6 @@ export function timeText(rules: Rules, teams: number, perMatch: number | undefin
 export function withdrawalText(rules: Pick<FormatRules, 'format' | 'groupMode'>): string {
     if (rules.format === 'knockout') return 'o adversário passa sem jogar.';
     if (rules.format === 'rounds') return 'os adversários ganham os jogos que faltam, como se estivessem isentos, e na fase final passam.';
-    if (rules.format === 'groups' && rules.groupMode === 'barrage') return 'o adversário ganha o jogo e segue no grupo; na fase final, passa.';
+    if (rules.format === 'groups' && rules.groupMode === 'barrage') return 'o adversário ganha o jogo e segue na série; na fase final, passa.';
     return `os jogos que ainda não jogou ficam anulados${rules.format === 'league' ? '' : ' e, na fase final, o adversário passa'}.`;
 }

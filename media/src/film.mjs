@@ -6,7 +6,7 @@
 import { chromium } from "playwright-core";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
-import { existsSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { join, dirname, extname, normalize, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -36,7 +36,9 @@ export async function openFilm(film = pickFilm([]).film) {
     res.writeHead(200, { "content-type": TYPES[extname(path)] ?? "application/octet-stream" }).end(body);
   });
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
-  const browser = await chromium.launch({ executablePath: chromePath() });
+  // Headless Chromium draws WebGL on the processor unless it is told to use the graphics card
+  const args = process.platform === "win32" ? ["--use-angle=d3d11", "--ignore-gpu-blocklist"] : ["--ignore-gpu-blocklist"];
+  const browser = await chromium.launch({ executablePath: chromePath(), args });
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
   page.on("pageerror", (e) => console.error("page error:", e.message));
   await page.goto(`http://127.0.0.1:${server.address().port}/${film.page}`);
@@ -58,25 +60,45 @@ async function main() {
     await close();
     return;
   }
-  const out = film.video;
-  const ff = spawn("ffmpeg", ["-y", "-loglevel", "error",
-    "-f", "image2pipe", "-framerate", String(FPS), "-c:v", film.frames === "png" ? "png" : "mjpeg", "-i", "-",
-    "-i", join(film.out, "soundtrack.wav"),
-    "-c:v", "libx264", "-preset", "slow", "-crf", String(film.crf), "-tune", "animation", "-pix_fmt", "yuv420p",
-    "-maxrate", "2200k", "-bufsize", "4400k", "-g", "60",
-    "-c:a", "aac", "-b:a", film.audio, "-shortest", "-movflags", "+faststart", out], { stdio: ["pipe", "inherit", "inherit"] });
-  const frames = Math.round(DURATION * FPS);
-  const t0 = Date.now();
-  for (let f = 0; f < frames; f++) {
-    await page.evaluate((t) => window.render(t), f / FPS);
-    const buf = await page.screenshot(film.frames === "png" ? { type: "png" } : { type: "jpeg", quality: 95 });
-    if (!ff.stdin.write(buf)) await new Promise((r) => ff.stdin.once("drain", r));
-    if (f % 150 === 0) console.log(`frame ${f}/${frames} (${((Date.now() - t0) / 1000).toFixed(0)}s)`);
-  }
-  ff.stdin.end();
-  await new Promise((r) => ff.on("close", r));
   await close();
-  console.log(`${out}: ${(statSync(out).size / 1e6).toFixed(2)} MB`);
+  // More pieces than browsers: some scenes take five times longer, and nobody waits idle for them
+  const frames = Math.round(DURATION * FPS), jobs = Number(process.env.JOBS ?? 3), pieces = jobs * 4, t0 = Date.now();
+  const cut = Array.from({ length: pieces + 1 }, (_, i) => Math.round((frames * i) / pieces));
+  const parts = cut.slice(1).map((_, i) => join(film.out, `part-${String(i).padStart(2, "0")}.mkv`)), queue = [...parts.keys()];
+  await Promise.all(Array.from({ length: jobs }, async () => {
+    for (let i = queue.shift(); i !== undefined; i = queue.shift()) {
+      await segment(film, FPS, cut[i], cut[i + 1], parts[i]);
+      console.log(`piece ${i + 1}/${pieces} done (${((Date.now() - t0) / 1000).toFixed(0)}s)`);
+    }
+  }));
+  const list = join(film.out, "parts.txt");
+  writeFileSync(list, parts.map((p) => `file '${p.replaceAll("\\", "/")}'`).join("\n"));
+  await ffmpeg(["-f", "concat", "-safe", "0", "-i", list, "-i", join(film.out, "soundtrack.wav"),
+    "-c:v", "libx264", "-preset", "slow", "-crf", String(film.crf), "-pix_fmt", "yuv420p",
+    "-maxrate", `${film.maxrate}k`, "-bufsize", `${film.maxrate * 2}k`, "-g", "60",
+    "-c:a", "aac", "-b:a", film.audio, "-shortest", "-movflags", "+faststart", film.video]);
+  console.log(`${film.video}: ${(statSync(film.video).size / 1e6).toFixed(2)} MB in ${((Date.now() - t0) / 1000).toFixed(0)}s`);
+}
+
+const ffmpeg = (args, stdin = "inherit") => {
+  const child = spawn("ffmpeg", ["-y", "-loglevel", "error", ...args], { stdio: [stdin, "inherit", "inherit"] });
+  const done = new Promise((ok, no) => child.on("close", (code) => (code ? no(new Error(`ffmpeg ended with ${code}`)) : ok())));
+  return stdin === "pipe" ? { child, done } : done;
+};
+
+/** Frames [from, to) in a browser of their own, almost lossless: the final encode comes after joining them. */
+async function segment(film, fps, from, to, path) {
+  const { page, close } = await openFilm(film);
+  const png = film.frames === "png";
+  const { child, done } = ffmpeg(["-f", "image2pipe", "-framerate", String(fps), "-c:v", png ? "png" : "mjpeg", "-i", "-",
+    "-c:v", "libx264", "-preset", "veryfast", "-crf", "12", "-pix_fmt", "yuv420p", path], "pipe");
+  for (let f = from; f < to; f++) {
+    await page.evaluate((t) => window.render(t), f / fps);
+    const buf = await page.screenshot(png ? { type: "png" } : { type: "jpeg", quality: 96 });
+    if (!child.stdin.write(buf)) await new Promise((r) => child.stdin.once("drain", r));
+  }
+  child.stdin.end();
+  await done; await close();
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === normalize(process.argv[1])) main().catch((e) => { console.error(e); process.exit(1); });

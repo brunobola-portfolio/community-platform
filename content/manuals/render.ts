@@ -112,7 +112,7 @@ export function renderManual(manual: Manual, ctx: RenderContext): string {
     const b = ctx.brand;
     const fonts = b.fonts?.googleFontsUrl && /^https:\/\/fonts\.googleapis\.com\//.test(b.fonts.googleFontsUrl)
         ? `<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="${escape(b.fonts.googleFontsUrl)}">` : '';
-    const chapters = manual.chapters.map((c, i) => `<section class="sheet chapter" id="${escape(c.id)}"><header class="chapter-head"><span class="num">${String(i + 1).padStart(2, '0')}</span><div><div class="eyebrow">Capítulo ${i + 1}</div><h2>${inline(c.title, b)}</h2><p class="lead">${inline(c.lead, b)}</p></div></header>${c.blocks.map((block) => blockHtml(block, ctx)).join('')}</section>`).join('');
+    const chapters = manual.chapters.map((c, i) => `<section class="sheet chapter" id="${escape(c.id)}"><header class="chapter-head"><span class="num">${String(i + 1).padStart(2, '0')}</span><div><div class="eyebrow">${manual.handout ? 'Ficha' : 'Capítulo'} ${i + 1}</div><h2>${inline(c.title, b)}</h2><p class="lead">${inline(c.lead, b)}</p></div></header>${c.blocks.map((block) => blockHtml(block, ctx)).join('')}</section>`).join('');
     return `<!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(`${manual.title} — ${b.name}`)}</title>${fonts}<style>${manualCss(b, `${b.name} · ${manual.title}`)}</style></head>`
-        + `<body>${coverHtml(manual, ctx)}${tocHtml(manual, ctx)}${chapters}${cardHtml(manual, ctx)}</body></html>`;
+        + `<body${manual.handout ? ' class="handout"' : ''}>${coverHtml(manual, ctx)}${tocHtml(manual, ctx)}${chapters}${cardHtml(manual, ctx)}</body></html>`;
 }

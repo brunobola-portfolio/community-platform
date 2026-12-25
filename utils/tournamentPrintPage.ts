@@ -17,6 +17,8 @@ export interface PrintContext {
     date?: string;
     location?: string;
     tournament: ViewTournament & { feePerPlayer?: number; teamSize: number };
+    /** The event takes people one by one, so somebody alone pays for one. */
+    onePerson?: boolean;
     teams: ViewTeam[];
     matches: ViewMatch[];
     /** Absolute link to the live page; printed as a QR code when the page is public. */
@@ -57,6 +59,8 @@ tr.top3 td{font-weight:700}caption{text-align:left;font-weight:700;padding:8px 0
 footer{margin-top:16px;font-size:10px;color:#777;text-align:center}
 .live{margin-top:14px;display:flex;align-items:center;gap:12px;border:1.5px dashed #bbb;border-radius:8px;padding:8px 12px;break-inside:avoid}
 .live svg{width:26mm;height:26mm;flex:none}.live b{display:block;font-size:14px;color:var(--c)}.live .url{font-size:11px;color:#555;word-break:break-all}
+.how{margin:0 0 14px;padding:10px 14px;border-left:4px solid var(--c);background:#f4f6fb;border-radius:0 8px 8px 0;break-inside:avoid}.how b{font-size:18px;color:var(--c)}.how p{margin:4px 0 0;font-size:16px;line-height:1.45}
+.wall .how{margin-bottom:20px;padding:16px 22px;border-left-width:7px}.wall .how b{font-size:27px}.wall .how p{margin-top:6px;font-size:22px;line-height:1.4}.wall h2{font-size:34px;margin-bottom:22px}
 .note{font-size:11px;color:#555;margin:8px 0}.off{color:#777;font-weight:400}
 .bracket{display:flex;gap:10px;min-height:${landscape ? '118mm' : '90mm'}}.col{flex:1;min-width:0;display:flex;flex-direction:column}.ties{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:6px}
 .col h3{font-size:11px;text-align:center;text-transform:uppercase;letter-spacing:.05em;color:var(--c);margin:0 0 4px}

@@ -9,6 +9,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 export const FILMS = {
   torneios: { dir: ".", captures: "out", video: "community-platform-film.mp4", poster: "poster.png", frames: "png", crf: 22, audio: "160k" },
   petanca: { dir: "petanca", captures: "out/petanca", video: "community-platform-petanca.mp4", poster: "petanca-poster.png", frames: "jpeg", crf: 28, audio: "128k" },
+  consolacao: { dir: "consolacao", captures: "out/consolacao", video: "community-platform-consolacao.mp4", poster: "consolacao-poster.png", frames: "jpeg", crf: 24, audio: "160k", maxrate: 3600 },
 };
 
 /** Splits a command line into the film it names (or the default one) and the remaining arguments. */
@@ -19,7 +20,7 @@ export function pickFilm(argv) {
   return {
     film: {
       name,
-      frames: film.frames, crf: film.crf, audio: film.audio,
+      frames: film.frames, crf: film.crf, audio: film.audio, maxrate: film.maxrate ?? 2200,
       page: film.dir === "." ? "film.html" : `${film.dir}/film.html`,
       out: join(HERE, film.captures),
       video: join(HERE, "..", film.video),

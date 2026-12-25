@@ -38,10 +38,10 @@ const GroupFields: React.FC<RuleSectionProps> = ({ draft, onChange }) => {
     const barrage = draft.groupMode === 'barrage';
     return (
         <>
-            <Field label="Jogos do grupo" hint={barrage ? 'Os grupos formam-se sozinhos, de 4 (ou de 3 se for preciso), e passam 2.' : undefined}>
+            <Field label="Jogos do grupo" hint={barrage ? 'As séries formam-se sozinhas, de 4 (ou de 3 se for preciso), e passam 2.' : undefined}>
                 <AdminSelect value={draft.groupMode ?? 'all'} onChange={e => onChange({ groupMode: e.target.value === 'barrage' ? 'barrage' : 'all' })}>
                     <option value="all">Todos contra todos no grupo</option>
-                    <option value="barrage">Grupos de 4 com barragem</option>
+                    <option value="barrage">Séries: grupos de 4 com barragem</option>
                 </AdminSelect>
             </Field>
             {!barrage && (
@@ -89,7 +89,6 @@ export const FormatFields: React.FC<RuleSectionProps> = (props) => {
                 <>
                     <RuleToggle checked={draft.thirdPlace} onChange={v => onChange({ thirdPlace: v })} label="Jogo do 3.º e 4.º lugar" hint="Os vencidos das meias-finais disputam o último lugar do pódio." disabled={locked} />
                     <RuleToggle checked={draft.redraw ?? false} onChange={v => onChange({ redraw: v })} label="Novo sorteio em cada ronda da fase final" hint="Quando uma ronda acaba, sorteia-se a seguinte. Desligado: o quadro fica fixo do princípio ao fim." disabled={locked} />
-                    <RuleToggle checked={draft.consolation ?? false} onChange={v => onChange({ consolation: v })} label="Consolação" hint={draft.format === 'knockout' ? 'Segundo quadro para quem perde o primeiro jogo. Só com 6 ou mais equipas.' : 'Segundo quadro para quem não passa à fase final, se forem pelo menos duas equipas.'} disabled={locked} />
                 </>
             )}
         </fieldset>

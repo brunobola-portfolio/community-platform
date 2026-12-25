@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>Community Platform: whoever loses keeps playing</title>
+<link rel="stylesheet" href="../shared/film.css">
+<style>
+  .say { left:0; right:0; text-align:center; font-size:74px; font-weight:700; letter-spacing:-.03em; line-height:1.1; color:#fff; text-shadow:0 3px 40px rgba(30,12,0,.75),0 1px 3px rgba(30,12,0,.5); }
+  .lane { width:560px; color:#fff; text-shadow:0 2px 24px rgba(30,12,0,.9),0 1px 3px rgba(30,12,0,.7); }
+  .lane b { display:block; font-size:54px; letter-spacing:-.03em; line-height:1; }
+  .lane span { display:block; margin-top:12px; font-size:27px; line-height:1.3; }
+  .lane i { display:inline-block; width:24px; height:24px; border-radius:50%; margin-right:16px; vertical-align:.12em; box-shadow:0 2px 10px rgba(0,0,0,.4),inset -4px -5px 8px rgba(0,0,0,.25); }
+  .bar { position:absolute; left:0; right:0; height:132px; background:#000; }
+</style>
+<script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js","three/addons/":"../node_modules/three/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<div class="layer" id="ui">
+  <div class="bar" id="barTop" style="top:0"></div><div class="bar" id="barBottom" style="bottom:0"></div>
+  <div class="t say" id="say" style="top:750px"></div>
+  <div class="t lane" id="lane0"><b><i style="background:#8fd43a"></i>Principal</b><span>Os dois melhores de cada série.</span></div>
+  <div class="t lane" id="lane1"><b><i style="background:#f2c230"></i>Consolação</b><span>Os outros dois. Começam do zero.</span></div>
+  <div class="t lane" id="lane2"><b><i style="background:#5fb8f0"></i>Complementar</b><span>Quem perde logo o primeiro jogo da consolação.</span></div>
+
+  <div class="t" id="sec" style="left:110px;top:330px;width:560px">
+    <div class="step" id="secStep"></div>
+    <div class="eyebrow" id="secEyebrow"></div>
+    <div class="h" id="secH" style="margin-top:14px"></div>
+    <div class="p" id="secP" style="margin-top:20px"></div>
+    <div id="secChips" style="margin-top:30px"></div>
+  </div>
+
+  <div class="t" id="outro" style="left:0;right:0;top:206px;text-align:center;color:#fff;text-shadow:0 3px 40px rgba(30,12,0,.8),0 1px 3px rgba(30,12,0,.5)">
+    <div style="font-size:92px;font-weight:700;letter-spacing:-.035em;line-height:1.05">Todos jogam até ao fim</div>
+    <div style="font-size:34px;margin-top:20px">Principal, consolação e complementar, com tudo no mesmo sítio.</div>
+  </div>
+  <div class="t" id="credit" style="left:0;right:0;top:846px;text-align:center;color:#fff;text-shadow:0 2px 20px rgba(30,12,0,.9)">
+    <div style="font-size:44px"><span class="brand">Community Platform</span><span class="badge" style="background-color:rgba(20,10,4,.7)">Open source</span></div>
+    <div style="font-size:23px;margin-top:10px">bolalabs.pt · demonstração com dados fictícios</div>
+  </div>
+</div>
+<script type="module">
+import { setup, $, g, clamp, lerp, ease, easeOut, span, win, still, shot, fitW, steps, phone, tv, show, section } from "../shared/draw.mjs";
+import * as TL from "./timeline.mjs";
+import { court, laneOnScreen } from "./shots.mjs";
+
+setup({ captures: "/out/consolacao/", total: 6 });
+const S = TL.SCENES, TEXTS = ["say", "lane0", "lane1", "lane2", "sec", "outro", "credit"];
+const CX = 1280, CY = 545, MAIN = { x: 440, y: 0, w: 1480, h: 1080 };
+const shots = (times, names) => times.map((t, i) => [t, () => still(names[i])]);
+const enter = (t, a, d = .9) => easeOut(span(t, a, a + d));
+
+/** A darker band under words written over the court. */
+function scrim(from, to, alpha) {
+  const q = g.createLinearGradient(0, from, 0, to); q.addColorStop(0, "rgba(26,11,2,0)"); q.addColorStop(1, `rgba(26,11,2,${alpha})`);
+  g.fillStyle = q; g.fillRect(0, Math.min(from, to), 1920, Math.abs(to - from));
+}
+function say(text, t, a, b, top = 822) { $("say").innerHTML = text; $("say").style.top = top + "px"; show("say", win(t, a, b, .6)); }
+
+// Behind the platform's screens: the same evening, far out of focus and darker
+let evening;
+async function backdrop(t) {
+  if (!evening) {
+    evening = Object.assign(document.createElement("canvas"), { width: 1920, height: 1080 });
+    const e = evening.getContext("2d"), picture = court("outro", 3, undefined, { samples: 24 });
+    e.filter = "blur(26px) brightness(.34) saturate(.85)"; e.drawImage(picture, -60, -34, 2040, 1148);
+  }
+  const z = 1.06 + .02 * Math.sin(t * .2), dx = Math.sin(t * .13) * 24;
+  g.drawImage(evening, 960 - 960 * z + dx, 540 - 540 * z, 1920 * z, 1080 * z);
+  const q = g.createLinearGradient(0, 0, 1500, 0); q.addColorStop(0, "rgba(9,11,20,.82)"); q.addColorStop(1, "rgba(9,11,20,.35)"); g.fillStyle = q; g.fillRect(0, 0, 1920, 1080);
+}
+/** Part of a phone's screen, enlarged beside it. Crops are in the phone's own pixels. */
+const CARD = { x: 1565, w: 620 };
+function phoneWithCard(st, t, a, o, crops) {
+  phone(st, 930, 560 + (1 - enter(t, a)) * 60, 930, o);
+  const [x, y, w, h] = crops[st.k], d = fitW({ w, h }, CARD.x, CY, CARD.w), p = st.k ? clamp(st.x * 1.8 - .8) : enter(t, a + .35, .7);
+  const paint = (im, c, alpha) => { const [cx, cy, cw, ch] = c, r = fitW({ w: cw, h: ch }, CARD.x, CY, CARD.w); shot(im, { x: cx * 3, y: cy * 3, w: cw * 3, h: ch * 3 }, r, { alpha: o * alpha, radius: 28 }); };
+  if (st.prev) paint(st.prev, crops[st.k - 1], 1 - clamp(st.x * 1.8));
+  paint(st.cur, crops[st.k], p);
+}
+
+const COURT = {
+  point(t, [a, b]) { scrim(560, 1080, .72); say("Toda a gente vem para jogar.", t, a + 2.7, b); },
+  strike(t, [a, b]) { scrim(560, 1080, .72); say("Mas há quem perca logo de manhã.", t, a + 2.1, b); },
+  onward(t, [a, b]) { scrim(560, 1080, .72); say("Aqui, quem perde continua a jogar.", t, a + 2.9, b); },
+  lanes(t, [a, b]) {
+    const q = g.createLinearGradient(1050, 0, 1920, 0); q.addColorStop(0, "rgba(26,11,2,0)"); q.addColorStop(.5, "rgba(26,11,2,.5)"); g.fillStyle = q; g.fillRect(0, 0, 1920, 1080);
+    const k = t - a;
+    say("16 equipas, em séries de quatro", t, a + .5, a + TL.LANES.split + .5, 850);
+    [TL.LANES.split + .7, TL.LANES.split + 1.6, TL.LANES.third + .7].forEach((from, i) => {
+      const id = `lane${i}`, y = laneOnScreen(i);
+      Object.assign($(id).style, { left: "1290px", top: `${y - 48}px` }); show(id, win(k, from, b - a, .6));
+    });
+  },
+  outro(t, [a, b]) { scrim(620, 0, .5); scrim(700, 1080, .8); show("outro", win(t, a + .5, b + .3, .9)); show("credit", win(t, a + 2, b + .3, .9)); },
+};
+const PLATFORM = {
+  async rules(t, [a], o) {
+    const st = await steps(shots([a, TL.RULES_SIDES], ["create-format", "rules-sides"]), t);
+    const whole = fitW(MAIN, CX, CY, 1130 * lerp(.97, 1, enter(t, a))), SIDES = { x: 462, y: 292, w: 1430, h: 372 };
+    if (st.k === 0) shot(st.cur, MAIN, whole, { alpha: o });
+    else {
+      shot(await still("create-format"), MAIN, whole, { alpha: o * lerp(1, .16, st.x) });
+      shot(st.cur, SIDES, fitW(SIDES, CX, CY, 1130 * lerp(.94, 1, st.x)), { alpha: o * st.x });
+    }
+    section(t, S.rules, 1, "Antes do sorteio", "Escolha as séries,<br>diga quem continua", "A consolação já vem ligada. A complementar é mais um visto.");
+  },
+  async draw(t, [a], o) {
+    const st = await steps(shots(TL.DRAW_STEPS, ["draw-ready", "draw-done", "third-ready", "third-done"]), t);
+    phoneWithCard(st, t, a, o, [[12, 385, 366, 160], [12, 440, 366, 380], [12, 385, 366, 160], [12, 445, 366, 385]]);
+    section(t, S.draw, 2, "No dia", "O site diz a hora<br>de cada sorteio", "Quando já se sabe quem perdeu, o botão aparece. Um toque e está sorteado.");
+  },
+  async follow(t, [a], o) {
+    const st = await steps(shots(TL.FOLLOW_STEPS, ["public-main", "public-consolation", "public-complementary"]), t);
+    phoneWithCard(st, t, a, o, [[6, 85, 300, 375], [6, 85, 300, 375], [6, 85, 384, 240]]);
+    section(t, S.follow, 3, "No telemóvel de cada um", "Todos sabem<br>quando jogam", "Os três quadros ao vivo, sem instalar nada e sem criar conta.");
+  },
+  async tv(t, [a], o) {
+    const st = await steps(shots(TL.TV_STEPS, ["tv-main", "tv-consolation", "tv-complementary"]), t);
+    tv(st, CX, 520, 1130 * lerp(.95, 1, enter(t, a)), o);
+    section(t, S.tv, 4, "No televisor", "Os três quadros<br>a rodar na sala", "O código no canto leva cada pessoa à mesma página, no telemóvel.");
+  },
+  async melee(t, [a], o) {
+    const st = await steps(shots([a, TL.MELEE_DONE], ["melee-ready", "melee-done"]), t);
+    phoneWithCard(st, t, a, o, [[12, 228, 366, 165], [12, 475, 366, 330]]);
+    section(t, S.melee, 5, "À mêlée", "Veio sozinho?<br>O par sai à sorte", "Doze pessoas, seis equipas, um toque. Dá para desfazer até ao sorteio dos jogos.");
+  },
+  async honours(t, [a], o) {
+    const paper = async (name, w, x, y, r, d) => {
+      const p = enter(t, a + d, 1), im = await still(name), h = w * im.height / im.width;
+      if (p <= 0) return;
+      g.save(); g.translate(lerp(x + 500, x, p), y); g.rotate(lerp(r + .14, r, p));
+      shot(im, { x: 0, y: 0, w: im.width, h: im.height }, { x: -w / 2, y: -h / 2, w, h }, { alpha: o * clamp(p * 1.6), radius: 8 }); g.restore();
+    };
+    await paper("sheet-how", 470, 960, 545, -.05, .1);
+    await paper("certificate-main", 700, 1470, 300, .03, .35);
+    await paper("certificate-consolation", 700, 1420, 545, -.02, .5);
+    await paper("certificate-complementary", 700, 1500, 800, .025, .65);
+    section(t, S.honours, 6, "No fim", "Vencedores<br>em cada quadro", "Diplomas para os três quadros e a folha das regras para a parede.");
+  },
+};
+
+async function render(t) {
+  for (const id of TEXTS) $(id).style.opacity = 0;
+  const [name, [a, b]] = Object.entries(S).find(([, [, end]]) => t < end) ?? ["outro", S.outro];
+  const wide = TL.COURT.includes(name);
+  g.globalAlpha = 1;
+  if (wide) {
+    g.drawImage(court(name, t - a, TL.LANES), 0, 0);
+    COURT[name](t, [a, b]);
+    // From one shot of the court to the next there is a hard cut, as in a film; darkness only at both ends and around the platform
+    const dark = Math.max(1 - span(t, 0, .9), name === "lanes" ? span(t, b - .45, b) : 0, name === "outro" ? Math.max(1 - span(t, a, a + .6), span(t, b - 1.1, b)) : 0);
+    g.fillStyle = `rgba(0,0,0,${dark})`; g.fillRect(0, 0, 1920, 1080);
+  } else {
+    await backdrop(t);
+    await PLATFORM[name](t, [a, b], win(t, a, b, .5));
+    const dark = Math.max(name === "rules" ? 1 - span(t, a, a + .5) : 0, name === "honours" ? span(t, b - .4, b) : 0);
+    if (dark) { g.fillStyle = `rgba(0,0,0,${dark})`; g.fillRect(0, 0, 1920, 1080); }
+  }
+  // The cinema bars open for the platform and for the view from above
+  const bars = name === "lanes" ? 1 - ease(span(t, a, a + 1)) : name === "outro" ? ease(span(t, a, a + 1)) * 0 : wide ? 1 : 0;
+  $("barTop").style.transform = `translateY(${-(1 - bars) * 132}px)`; $("barBottom").style.transform = `translateY(${(1 - bars) * 132}px)`;
+}
+
+async function poster() {
+  for (const id of TEXTS) $(id).style.opacity = 0;
+  for (const id of ["barTop", "barBottom"]) $(id).style.display = "none";
+  g.drawImage(court("outro", 4, undefined, { samples: 160 }), 0, 0); scrim(620, 0, .5); scrim(700, 1080, .8);
+  for (const id of ["outro", "credit"]) Object.assign($(id).style, { opacity: 1, transform: "none" });
+}
+window.render = render;
+window.poster = poster;
+window.ready = still("tv-main").then(() => document.fonts.ready).then(() => true);
+</script>
+</body>
+</html>

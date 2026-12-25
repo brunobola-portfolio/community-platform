@@ -1,6 +1,8 @@
 /** The public tournament page in a few lines: state, table, next matches, podium. */
 
-import { currentRound, isPending, podium, progress, publicPhase, roundsOf, tables, teamIndex, type ViewMatch, type ViewTeam, type ViewTournament } from "../../../utils/tournamentView";
+import { currentRound, isPending, podium, progress, publicPhase, roundsOf, sideResults, tables, teamIndex, type PodiumPlace, type ViewMatch, type ViewTeam, type ViewTournament } from "../../../utils/tournamentView";
+import { howToPlay } from "../../../utils/tournamentHowTo";
+import { poolName } from "../../../utils/tournamentText";
 import { eventDateText } from "./dates";
 import { compact, eventPath, plain, tournamentPath } from "./shape";
 
@@ -31,16 +33,18 @@ export function tournamentSummary(data: PublicTournament) {
   const done = progress(matches);
   const round = currentRound(roundsOf(matches, teams));
   const finished = tournament.status === "finished";
-  const places = podium(tournament, teams, matches);
+  const placeText = ({ team: t, place }: PodiumPlace) => `${place}.º ${plain(t.name, 60)}${t.players.length ? ` (${plain(t.players.join(", "), 120)})` : ""}`;
   return compact({
     ...base,
     pagina: tournamentPath(event.slug),
     estado: PHASE[publicPhase(tournament.status, done.played)],
     equipas: teams.length || undefined,
     jogos: done.total ? `${done.played} de ${done.total} jogados` : undefined,
-    podio: places.map(({ team: t, place }) => `${place}.º ${plain(t.name, 60)}${t.players.length ? ` (${plain(t.players.join(", "), 120)})` : ""}`),
+    como_se_joga: howToPlay(tournament).map(({ title, text }) => `${title}: ${text}`),
+    podio: podium(tournament, teams, matches).map(placeText),
+    outros_quadros: sideResults(teams, matches).map(({ label, places }) => ({ quadro: label, lugares: places.map(placeText) })),
     classificacao: tables(tournament, teams, matches).map((t) => compact({
-      grupo: t.group,
+      grupo: t.group && poolName(tournament, t.group),
       lugares: t.rows.slice(0, MAX_ROWS).map((r) => `${r.rank}.º ${plain(r.name, 60)}: ${r.points} pontos, ${r.played} jogos, ${r.won} vitórias`),
     })),
     ronda_atual: finished ? undefined : round?.label,

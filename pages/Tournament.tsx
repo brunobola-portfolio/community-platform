@@ -6,6 +6,8 @@ import { api } from '../convex/_generated/api';
 import { PageMeta } from '../components/PageMeta';
 import { Button } from '../components/ui/UIComponents';
 import { FinalPlacings } from '../components/tournament/FinalPlacings';
+import { HowToPlay } from '../components/tournament/HowToPlay';
+import { SideResults } from '../components/tournament/SideResults';
 import { StandingsTable } from '../components/tournament/StandingsTable';
 import { BracketView } from '../components/tournament/BracketView';
 import { CallsBoard } from '../components/tournament/CallsBoard';
@@ -13,9 +15,10 @@ import { PublicRounds } from '../components/tournament/PublicRounds';
 import { PodiumStrip } from '../components/tournament/PodiumStrip';
 import { VenueScreen } from '../components/tournament/VenueScreen';
 import { absoluteUrl, eventPath, formatEventDate, tournamentPath } from '../utils/share';
-import { consolationWinner, finalTable, phaseFor, podium, progress, publicPhase, qualifiersOf, tables, teamIndex, teamLabel, type PublicPhase } from '../utils/tournamentView';
+import { finalTable, phaseFor, podium, progress, publicPhase, qualifiersOf, sideResults, sideStagesOf, tables, teamIndex, type PublicPhase } from '../utils/tournamentView';
 import { inPlay } from '../convex/lib/tournament/courts';
-import { BARRAGE_TEXT, orderText, tableProps, tableTitle } from '../utils/tournamentText';
+import { SIDE_LABEL } from '../convex/lib/tournament/rules';
+import { poolName, BARRAGE_TEXT, MAIN_PLACES_NOTE, orderText, tableProps, tableTitle } from '../utils/tournamentText';
 import { cn } from '../utils/cn';
 
 type View = 'table' | 'rounds' | 'bracket';
@@ -38,13 +41,13 @@ export const TournamentPage: React.FC = () => {
     const { slug = '' } = useParams<{ slug: string }>();
     const [params, setParams] = useSearchParams();
     const data = useQuery(api.tournamentPublic.byEventSlug, { slug });
-    const [view, setView] = useState<View>('table');
+    const [view, setView] = useState<View | null>(null);
     const screen = params.get('ecra') === '1';
 
     const derived = useMemo(() => {
         if (!data?.tournament) return null;
         const { tournament, teams, matches } = data;
-        return { byId: teamIndex(teams), groupTables: tables(tournament, teams, matches), top: podium(tournament, teams, matches), final: finalTable(tournament, teams, matches), consolation: consolationWinner(teams, matches), progress: progress(matches, phaseFor(tournament, teams, matches).undrawn) };
+        return { byId: teamIndex(teams), groupTables: tables(tournament, teams, matches), top: podium(tournament, teams, matches), final: finalTable(tournament, teams, matches), sides: sideResults(teams, matches), progress: progress(matches, phaseFor(tournament, teams, matches).undrawn) };
     }, [data]);
 
     if (data === undefined) {
@@ -82,12 +85,15 @@ export const TournamentPage: React.FC = () => {
 
     const hasTable = tournament.format !== 'knockout';
     const hasBracket = matches.some(m => m.stage === 'knockout');
+    const sides = sideStagesOf(matches);
     const views: { id: View; label: string }[] = [
         ...(hasTable || derived.final.length ? [{ id: 'table' as const, label: 'Classificação' }] : []),
         { id: 'rounds', label: hasTable ? 'Jornadas' : 'Jogos' },
         ...(hasBracket ? [{ id: 'bracket' as const, label: 'Quadro' }] : []),
     ];
-    const active = views.some(v => v.id === view) ? view : views[0].id;
+    // While the final stage is on, that is what people open the page for
+    const usual: View = hasBracket && tournament.status === 'running' ? 'bracket' : views[0].id;
+    const active = views.find(v => v.id === view)?.id ?? usual;
     const phase = publicPhase(tournament.status, derived.progress.played);
 
     return (
@@ -112,11 +118,7 @@ export const TournamentPage: React.FC = () => {
             </header>
 
             {derived.top[0] && <PodiumStrip top={derived.top} className="mt-8" />}
-            {derived.consolation && (
-                <p className="mt-3 flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300">
-                    <Trophy size={16} className="shrink-0 text-brand-600 dark:text-brand-400" aria-hidden="true" /> Vencedor da consolação: <b className="text-slate-900 dark:text-white">{teamLabel(derived.consolation)}</b>
-                </p>
-            )}
+            <SideResults results={derived.sides} className="mt-3" />
             {tournament.status === 'running' && inPlay(matches).length > 0 && (
                 <section className="mt-8 space-y-3">
                     <h2 className={SECTION_TITLE}>A jogar agora</h2>
@@ -126,7 +128,7 @@ export const TournamentPage: React.FC = () => {
 
             <div role="tablist" aria-label="Vista" className="mt-8 flex gap-1 rounded-2xl border border-slate-200 bg-slate-100 p-1 dark:border-white/10 dark:bg-white/5">
                 {views.map(v => (
-                    <button key={v.id} type="button" role="tab" aria-selected={active === v.id} onClick={() => setView(v.id)} className={cn('flex-1 rounded-xl px-4 py-2 text-sm font-semibold transition focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500', active === v.id ? 'bg-white text-slate-900 shadow dark:bg-brand-600 dark:text-white' : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white')}>
+                    <button key={v.id} type="button" role="tab" aria-selected={active === v.id} onClick={() => setView(v.id)} className={cn('flex-1 rounded-xl px-2 py-2 text-sm font-semibold sm:px-4 transition focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500', active === v.id ? 'bg-white text-slate-900 shadow dark:bg-brand-600 dark:text-white' : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white')}>
                         {v.label}
                     </button>
                 ))}
@@ -137,23 +139,30 @@ export const TournamentPage: React.FC = () => {
                     <section className="space-y-2">
                         <h2 className={SECTION_TITLE}>Classificação final</h2>
                         <FinalPlacings places={derived.final} />
+                        {sideStagesOf(matches).length > 0 && <p className="text-xs text-slate-600 dark:text-slate-400">{MAIN_PLACES_NOTE}</p>}
                     </section>
                 )}
                 {active === 'table' && hasTable && (teams.length ? derived.groupTables.map(t => (
                     <section key={t.group ?? 'liga'} className="space-y-2">
-                        {(t.group || hasBracket) && <h2 className={SECTION_TITLE}>{t.group ? `Grupo ${t.group}` : tableTitle(tournament, matches)}</h2>}
+                        {(t.group || hasBracket) && <h2 className={SECTION_TITLE}>{t.group ? poolName(tournament, t.group) : tableTitle(tournament, matches)}</h2>}
                         <StandingsTable rows={t.rows} teams={derived.byId} {...tableProps(tournament)} qualifiers={qualifiersOf(tournament, t.group)} />
                     </section>
                 )) : <p className="text-slate-600 dark:text-slate-400">As equipas aparecem aqui depois do sorteio.</p>)}
                 {active === 'table' && hasTable && teams.length > 0 && <p className="text-xs text-slate-500 dark:text-slate-400">{tournament.format === 'groups' && tournament.groupMode === 'barrage' ? BARRAGE_TEXT : orderText(tournament.scoring)}</p>}
                 {active === 'rounds' && <PublicRounds tournament={tournament} teams={teams} matches={matches} byId={derived.byId} />}
-                {active === 'bracket' && <BracketView matches={matches} teams={derived.byId} />}
-                {active === 'bracket' && matches.some(m => m.stage === 'consolation') && (
+                {active === 'bracket' && (
                     <section className="space-y-3">
-                        <h2 className={SECTION_TITLE}>Consolação</h2>
-                        <BracketView matches={matches} teams={derived.byId} stage="consolation" />
+                        {sides.length > 0 && <h2 className={SECTION_TITLE}>Principal</h2>}
+                        <BracketView matches={matches} teams={derived.byId} />
                     </section>
                 )}
+                {active === 'bracket' && sides.map(side => (
+                    <section key={side} className="space-y-3">
+                        <h2 className={SECTION_TITLE}>{SIDE_LABEL[side]}</h2>
+                        <BracketView matches={matches} teams={derived.byId} stage={side} />
+                    </section>
+                ))}
+                <HowToPlay tournament={tournament} open={phase === 'setup'} />
                 <p className="text-xs text-slate-500 dark:text-slate-400">Atualiza sozinho a cada resultado lançado pela organização.</p>
             </div>
         </div>

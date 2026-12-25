@@ -14,7 +14,8 @@ npm run manual -- torneios-jogadores --brand ../<instancia>/brand/manual.json --
 |---|---|---|
 | `torneios` | Direção e voluntários | Evento, divulgação, inscrições, equipas e pagamentos, sorteio, resultados, televisor e telemóveis, fecho, listas de verificação e problemas. |
 | `torneios-jogadores` | Jogadores, sócios e público | Inscrever a equipa, o dia do torneio, seguir no telemóvel (QR) e o que o televisor mostra. Curto para partilhar no WhatsApp. |
-| `clube-petanca` | Direção e voluntários do clube | Acesso, página do clube, calendário, formas de jogar com tempos, inscrições, divulgação, o dia nas pistas, imprevistos, fase final, ranking e sorteios de prémios. |
+| `clube-petanca` | Direção e voluntários do clube | Acesso, página do clube, calendário, formas de jogar com tempos, inscrições, divulgação, o dia nas pistas, imprevistos, fase final, consolação e complementar, ranking e sorteios de prémios. |
+| `petanca-tarefas` | Quem ajuda no dia | Uma folha A4 por tarefa (responsável, divulgação, mesa das inscrições, mesa dos sorteios, pistas, televisor, prémios), com passos para riscar e o que fazer quando algo corre mal. Entrega-se só a folha de cada pessoa. |
 
 O resultado é um único ficheiro HTML (imagens e logótipo embutidos; só as fontes vêm do Google
 Fonts). Para PDF: abrir no Chrome ou no Edge › **Imprimir** › **Guardar como PDF**, papel A4,
@@ -47,6 +48,8 @@ nome, corrige-se o guia e todos os manuais que o usam ficam certos na próxima g
    - `{ kind: 'image', shot, caption, device }`: captura por nome (`desktop`, `phone`, `screen`);
    - `{ kind: 'gallery', device, items: [{ shot, caption }] }`: duas a quatro capturas lado a lado
      (por exemplo, o mesmo momento em três telemóveis).
+   Fichas para entregar em mão levam `handout: true` no manual: letra maior, uma folha por
+   capítulo e «Ficha» em vez de «Capítulo».
 3. Acrescente-o a `MANUALS` em `content/manuals/index.ts`.
 4. Se precisar de passos novos, escreva-os como guia em `content/help/` (aparecem também no site).
 5. `npm test` confirma que todos os guias referidos existem e que nenhum manual nomeia um cliente.
@@ -98,13 +101,14 @@ Nomes usados pelo manual `clube-petanca` (computador a 1200×760, telemóvel a 3
 | Momento | Capturas |
 |---|---|
 | Clube e acesso | `acesso-perfil`, `clube-pagina`, `ranking` |
+| Quadros de quem perde | `quadros` |
 | Evento e divulgação | `evento-formulario`, `petanca-formatos`, `divulgar`, `inscricoes`, `equipas`, `sorteio-resumo` |
 | Nas pistas (telemóvel) | `pistas-chamar`, `pistas-jogo`, `pistas-pontos` |
 | Televisor | `televisor`, `podio`, `sorteio-ecra` |
 | Fecho | `certificado` |
 | Sorteio de prémios (telemóvel) | `sorteio-numeros`, `sorteio-venda`, `sorteio-contas` |
 
-Alguns nomes coincidem com os do manual de torneios: use uma pasta de capturas por manual.
+As fichas `petanca-tarefas` não levam capturas. Alguns nomes coincidem com os do manual de torneios: use uma pasta de capturas por manual.
 As durações da tabela de formas de jogar vêm de `convex/lib/tournament/estimate.ts`, a mesma conta
 que o backoffice mostra antes do sorteio (`content/manuals/petancaFormats.ts`).
 

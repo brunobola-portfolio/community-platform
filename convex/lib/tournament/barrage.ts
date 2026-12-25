@@ -21,8 +21,8 @@ export const BARRAGE_QUALIFIERS = 2;
 
 /** Why this many teams cannot be split into pools of 4 and 3; null when they can. */
 export function barrageError(teamCount: number): string | null {
-    if (teamCount < 3) return 'Os grupos com barragem precisam de pelo menos 3 equipas.';
-    if (teamCount === 5) return 'Com 5 equipas não dá para fazer grupos de 4 ou de 3. Junte mais uma equipa ou escolha outra forma de jogar em Regras.';
+    if (teamCount < 3) return 'As séries precisam de pelo menos 3 equipas.';
+    if (teamCount === 5) return 'Com 5 equipas não dá para fazer séries de 4 ou de 3. Junte mais uma equipa ou escolha outra forma de jogar em Regras.';
     return null;
 }
 
@@ -78,7 +78,7 @@ export function barragePlaces(matches: MatchState[], group: string): (string | u
 }
 
 export const BARRAGE_ROUND_LABEL: Record<number, string> = {
-    1: 'Grupos · 1.º jogo',
-    2: 'Grupos · 2.º jogo',
-    3: 'Grupos · barragem',
+    1: 'Séries · 1.º jogo',
+    2: 'Séries · 2.º jogo',
+    3: 'Séries · barragem',
 };

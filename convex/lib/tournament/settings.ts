@@ -23,7 +23,13 @@ export interface TournamentSettings extends FormatRules {
 }
 
 /** Fixed by the draw: the matches were made from these. */
-export const STRUCTURAL = ['preset', 'format', 'legs', 'teamSize', 'gamesPerMatch', 'scoring', 'groupCount', 'qualifiersPerGroup', 'thirdPlace', 'groupMode', 'roundCount', 'pairing', 'qualifiers', 'redraw', 'consolation'] as const;
+export const STRUCTURAL = ['preset', 'format', 'legs', 'teamSize', 'gamesPerMatch', 'scoring', 'groupCount', 'qualifiersPerGroup', 'thirdPlace', 'groupMode', 'roundCount', 'pairing', 'qualifiers', 'redraw', 'consolation', 'complementary', 'sideThirdPlace'] as const;
+
+/** The rules of an earlier tournament, for a new one: its price and its notes belong to that day. */
+export function copiedRules(source: TournamentSettings): TournamentSettings {
+    const { preset, format, legs, teamSize, scoreLabel, gamesPerMatch, scoring, groupCount, qualifiersPerGroup, thirdPlace, groupMode, roundCount, pairing, qualifiers, redraw, consolation, complementary, sideThirdPlace, timeLimitMinutes, freeTables, tables, publicResults, showPlayers } = source;
+    return { preset, format, legs, teamSize, scoreLabel, gamesPerMatch, scoring, groupCount, qualifiersPerGroup, thirdPlace, groupMode, roundCount, pairing, qualifiers, redraw, consolation, complementary, sideThirdPlace, timeLimitMinutes, freeTables, tables, publicResults, showPlayers };
+}
 
 const whole = (value: number, min: number, max: number) => Number.isInteger(value) && value >= min && value <= max;
 /** "Off" is stored as nothing, so an older tournament and a new one with the option off are the same. */
@@ -81,7 +87,11 @@ export function settingsChanges(current: TournamentSettings, args: Partial<Tourn
     if (args.groupMode !== undefined) changes.groupMode = off(args.groupMode) ? undefined : args.groupMode;
     if (args.redraw !== undefined) changes.redraw = args.redraw || undefined;
     if (args.consolation !== undefined) changes.consolation = args.consolation || undefined;
+    if (args.complementary !== undefined) changes.complementary = args.complementary || undefined;
+    if (args.sideThirdPlace !== undefined) changes.sideThirdPlace = args.sideThirdPlace || undefined;
     const next = { ...current, ...changes };
+    // Both belong to the consolation: without it they mean nothing
+    if (!next.consolation) Object.assign(changes, { complementary: undefined, sideThirdPlace: undefined });
     Object.assign(changes, formatChanges(next));
     if (changes.scoring || (args.pairing !== undefined && current.scoring.tieBreaks)) {
         const scoring = changes.scoring ?? current.scoring;
@@ -89,6 +99,14 @@ export function settingsChanges(current: TournamentSettings, args: Partial<Tourn
         if (problem) throw new RuleError(problem);
         const swiss = next.format === 'rounds' && next.pairing === 'swiss';
         changes.scoring = scoring.tieBreaks ? { ...scoring, tieBreaks: tieBreaksFor(scoring.tieBreaks, swiss) } : scoring;
+    }
+    const scoring = changes.scoring ?? current.scoring;
+    // Left behind by another format, they would shorten the 3rd round of a plain group, or every
+    // match of a straight knockout, which has one target and no field for a second one
+    const strayBarrage = scoring.targetScoreBarrage !== undefined && !(next.format === 'groups' && next.groupMode === 'barrage');
+    const strayKnockout = scoring.targetScoreKnockout !== undefined && next.format === 'knockout';
+    if (strayBarrage || strayKnockout) {
+        changes.scoring = { ...scoring, ...(strayBarrage && { targetScoreBarrage: undefined }), ...(strayKnockout && { targetScoreKnockout: undefined }) };
     }
     return changes;
 }
