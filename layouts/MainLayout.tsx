@@ -12,7 +12,7 @@
  * - ScrollToTop on route change
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useConvexAuth, useQuery } from 'convex/react';
@@ -25,6 +25,7 @@ import { AgendaModal } from '../components/ui/AgendaModal';
 import { useData } from '../context/DataContext';
 import { Loader2, MessageCircle, ShieldCheck, WifiOff, Wrench } from 'lucide-react';
 import { LoginModal } from '../components/LoginModal';
+import type { LoginRequest } from '../components/ProtectedRoute';
 import { AIModal } from '../components/AIModal';
 import { PAGES } from '../utils/constants';
 import { eventPath } from '../utils/share';
@@ -56,7 +57,7 @@ export const MainLayout: React.FC = () => {
   const { events, settings, isBackendDown } = useData();
   const { signOut } = useAuthActions();
   const { isAuthenticated, isLoading: authLoading } = useConvexAuth();
-  // Role check so administrators can still browse the site during maintenance
+  // Whoever runs the site can still browse it during maintenance
   const me = useQuery(api.users.me, isAuthenticated ? {} : 'skip');
   const location = useLocation();
   const navigate = useNavigate();
@@ -80,7 +81,25 @@ export const MainLayout: React.FC = () => {
     setShowAI(true);
   };
 
+  // A link to /admin or /member opened without a session: the invitation sent to a
+  // new person points there, so the sign-in has to come up by itself
+  const requestedLogin = (location.state as LoginRequest | null)?.login;
+  useEffect(() => {
+    if (!requestedLogin || authLoading) return;
+    if (!isAuthenticated) {
+      setLoginMode(requestedLogin);
+      setShowLogin(true);
+    }
+    // Consumed, or a reload of the page would ask again
+    navigate(location.pathname, { replace: true, state: null });
+  }, [requestedLogin, authLoading, isAuthenticated, navigate, location.pathname]);
+
   const handleOpenLogin = (mode: 'USER' | 'ADMIN') => {
+    // Already inside: going straight in beats asking for the password again
+    if (isAuthenticated && (mode === 'USER' || me?.areas.length)) {
+      navigate(mode === 'ADMIN' ? '/admin' : '/member');
+      return;
+    }
     setLoginMode(mode);
     setShowLogin(true);
   };
@@ -124,7 +143,7 @@ export const MainLayout: React.FC = () => {
         </div>
       );
     }
-    if (me?.role !== 'admin') {
+    if (!me?.areas.length) {
       return (
         <>
           <ServiceScreen

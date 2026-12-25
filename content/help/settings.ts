@@ -164,7 +164,7 @@ export const PRACTICE_TUTORIALS: HelpTutorial[] = [
             { text: 'Ao escrever a vários participantes, ponha os endereços em Bcc.' },
             { text: 'Guarde as listas exportadas num sítio com palavra-passe e apague-as depois do evento.', tip: 'As inscrições sem conta apagam-se sozinhas 90 dias depois do evento; as canceladas, ao fim de 30.' },
             { text: 'Alguém pediu para ver ou apagar os seus dados? Faça-o e responda.', tip: 'A página **Privacidade** do site explica isto aos visitantes.' },
-            { text: 'Dê acesso de administrador só a quem precisa e retire-o quando sai da direção.' },
+            { text: 'Dê a cada pessoa só o perfil de que precisa e retire-o quando sai da direção.' },
         ],
     },
 ];

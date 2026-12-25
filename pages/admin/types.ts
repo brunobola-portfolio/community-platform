@@ -3,7 +3,7 @@
  * Admin panel type definitions.
  */
 
-import type { Settings, Registration, ActivityLog } from '../../types';
+import type { Settings, Event, Registration, ActivityLog } from '../../types';
 
 export type Tab =
     | 'dashboard'
@@ -69,9 +69,10 @@ export interface AIStats {
 
 /** Dashboard computed statistics */
 export interface DashboardStats {
-    activeEventCount: number;
     confirmedRegistrations: number;
     pendingRegistrations: Registration[];
+    publishedPosts: number;
+    draftPosts: number;
 }
 
 /** Props for the settings tab */
@@ -93,15 +94,19 @@ export interface AdminAITabProps {
 
 /** Props for the dashboard */
 export interface AdminDashboardProps {
-    membersCount: number;
+    /** Areas of the signed-in person: nothing outside them is shown. */
+    areas: readonly string[];
+    limitedToClubs: boolean;
+    events: Event[];
+    registrations: Registration[];
     dashboardStats: DashboardStats;
     activityLogs: ActivityLog[];
     aiStats: AIStats | undefined;
     onViewRegistration: (reg: Registration) => void;
-    onNewPost: () => void;
+    onShortcut: (shortcut: { tab: Tab; create?: string }) => void;
     onNewEvent: () => void;
-    /** Event titles by id, so a pending registration says which event it is for. */
-    eventTitles?: Map<string, string>;
+    onOpenRegistrations: (eventId: string) => void;
+    onOpenTournament: (eventId: string) => void;
 }
 
 /** What the MediaStudio "Gerar com IA" panel may ask for besides the prompt. */

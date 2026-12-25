@@ -1,8 +1,15 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useConvexAuth, useQuery } from 'convex/react';
 import { Loader2 } from 'lucide-react';
 import { api } from '../convex/_generated/api';
+import { FirstPasswordScreen } from './account/FirstPasswordScreen';
+import { useMarkSeen } from '../hooks/useMarkSeen';
+
+/** Router state that asks the public layout to open the sign-in dialog. */
+export interface LoginRequest {
+  login?: 'USER' | 'ADMIN';
+}
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -14,6 +21,10 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, role }
   const { isAuthenticated, isLoading } = useConvexAuth();
   // Only subscribe to the role query when this route actually requires it
   const me = useQuery(api.users.me, role === 'admin' && isAuthenticated ? {} : 'skip');
+  useMarkSeen(isAuthenticated);
+  // Signing out also lands here, and must not be answered with a sign-in dialog
+  const wasInside = useRef(false);
+  useEffect(() => { if (isAuthenticated) wasInside.current = true; }, [isAuthenticated]);
 
   if (isLoading || (role === 'admin' && isAuthenticated && me === undefined)) {
     return (
@@ -27,13 +38,18 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, role }
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/" replace />;
+    const request: LoginRequest = wasInside.current ? {} : { login: role === 'admin' ? 'ADMIN' : 'USER' };
+    return <Navigate to="/" replace state={request} />;
   }
 
-  // Defense-in-depth: backend mutations already enforce requireAdmin, this
-  // stops non-admins from loading the admin shell in the first place
+  // Defense-in-depth: the server already checks every area; this keeps members
+  // out of the admin shell, in the one place their account does open
   if (role === 'admin' && !me?.areas.length) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/member" replace />;
+  }
+
+  if (role === 'admin' && me?.mustChangePassword) {
+    return <FirstPasswordScreen name={me.name} email={me.email} />;
   }
 
   return <>{children}</>;

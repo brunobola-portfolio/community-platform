@@ -61,7 +61,7 @@ export const bootstrapInitialAdmin = mutation({
             throw new ConvexError("Conta de utilizador não encontrada.");
         }
 
-        await ctx.db.patch(userId, { role: "admin" });
+        await ctx.db.patch(userId, { role: "admin", profile: undefined, clubIds: undefined });
 
         return {
             success: true,

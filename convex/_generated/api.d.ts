@@ -31,6 +31,7 @@ import type * as events from "../events.js";
 import type * as files from "../files.js";
 import type * as http from "../http.js";
 import type * as lib_accessRules from "../lib/accessRules.js";
+import type * as lib_accessStore from "../lib/accessStore.js";
 import type * as lib_actionAuth from "../lib/actionAuth.js";
 import type * as lib_aiContext from "../lib/aiContext.js";
 import type * as lib_aiCost from "../lib/aiCost.js";
@@ -127,6 +128,7 @@ declare const fullApi: ApiFromModules<{
   files: typeof files;
   http: typeof http;
   "lib/accessRules": typeof lib_accessRules;
+  "lib/accessStore": typeof lib_accessStore;
   "lib/actionAuth": typeof lib_actionAuth;
   "lib/aiContext": typeof lib_aiContext;
   "lib/aiCost": typeof lib_aiCost;

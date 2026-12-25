@@ -99,6 +99,12 @@ const NEW_ENTITY_BY_TAB: Partial<Record<Tab, string>> = {
     homepage: 'actionArea', historia: 'milestone',
 };
 
+const MOBILE_SHORTCUTS: { label: string; icon: typeof PenTool; tab: Tab; type: string }[] = [
+    { label: 'Notícia', icon: PenTool, tab: 'news', type: 'post' },
+    { label: 'Evento', icon: Calendar, tab: 'events', type: 'event' },
+    { label: 'Aviso', icon: Bell, tab: 'notifications', type: 'notification' },
+];
+
 export const AdminPage: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
     const {
         adminEvents: events, adminPosts: posts, members, categories, settings, activityLogs, registrations, adminSponsors: sponsors, sponsorTiers,
@@ -126,7 +132,9 @@ export const AdminPage: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
 
     // ── State ────────────────────────────────────────────────────────────────
     const helpParam = useHelpParam();
-    const [activeTab, setActiveTab] = useState<Tab>(() => (helpParam.isOpen ? 'help' : 'dashboard'));
+    const [selectedTab, setActiveTab] = useState<Tab>(() => (helpParam.isOpen ? 'help' : 'dashboard'));
+    // Access can change while the page is open: a tab outside it gives way to Início
+    const activeTab: Tab = canOpenTab(selectedTab, areas) ? selectedTab : 'dashboard';
     const [showModal, setShowModal] = useState<string | null>(null);
     const [editingId, setEditingId] = useState<string | null>(null);
     const [editingTierId, setEditingTierId] = useState<string | null>(null);
@@ -150,11 +158,11 @@ export const AdminPage: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
     useEffect(() => { setSettingsForm(settings); }, [settings]);
 
     const dashboardStats = useMemo(() => {
-        const activeEventCount = events.filter(e => new Date(e.date) >= new Date()).length;
         const confirmedRegistrations = registrations.filter(r => r.status === 'confirmed').length;
         const pendingRegistrations = registrations.filter(r => r.status === 'pending');
-        return { activeEventCount, confirmedRegistrations, pendingRegistrations };
-    }, [events, registrations]);
+        const publishedPosts = posts.filter(p => p.published !== false).length;
+        return { confirmedRegistrations, pendingRegistrations, publishedPosts, draftPosts: posts.length - publishedPosts };
+    }, [posts, registrations]);
 
     const notify = (message: string, type: ToastState['type'] = 'success') => setToast({ message, type });
 
@@ -380,11 +388,16 @@ export const AdminPage: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
         } finally { setIsSavingSettings(false); }
     };
 
+    const openRegistrations = (eventId: string) => { setRegistrationsEventId(eventId); setActiveTab('registrations'); };
+    const openTournament = (eventId: string) => { setTournamentEventId(eventId); setActiveTab('tournaments'); };
+
     // ── New Record ────────────────────────────────────────────────────────────
+    // Someone limited to some clubs may only create events for them; the server refuses one without a club
+    const newEventClub = me?.clubIds?.[0] ? { clubId: me.clubIds[0] } : {};
     const openModalFor = (type: string) => {
         setEditingId(null); setTempPhotoUrl('');
         if (type === 'actionArea') setFormData({ iconName: 'Users', order: 0, features: [] });
-        else if (type === 'event') setFormData({ categoryId: categories[0]?.id ?? '', status: 'published', registrationOpen: false, allowGuestRegistration: true, currentParticipants: 0, isTournament: false });
+        else if (type === 'event') setFormData({ categoryId: categories[0]?.id ?? '', status: 'published', registrationOpen: false, allowGuestRegistration: true, currentParticipants: 0, isTournament: false, ...newEventClub });
         // A news item is written about now; an empty required date only surfaced on save
         else if (type === 'post') setFormData({ categoryId: categories[0]?.id ?? '', published: true, date: formatDateForInput(new Date().toISOString()) });
         else setFormData({});
@@ -413,6 +426,8 @@ export const AdminPage: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
         categories: categories.length, tiers: sponsorTiers.length, historia: milestones.length,
     };
 
+    const mobileShortcuts = MOBILE_SHORTCUTS.filter(shortcut => canOpenTab(shortcut.tab, areas));
+
     const handlers = { openEditModal, handleDeleteRequest, handleDuplicate, onCreate: openNewModal, isLoading };
 
     // The backoffice is dark-only: the `dark` class on the root makes every
@@ -431,7 +446,7 @@ export const AdminPage: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
 
                 <div className="mx-auto max-w-7xl p-4 pb-24 md:p-8 md:pb-8">
                     {activeTab !== 'help' && <AdminPageHeader
-                        title={activeTab === 'dashboard' ? `${getGreeting()}, ${me?.name?.split(' ')[0] || 'Admin'}` : TAB_NAMES[activeTab]}
+                        title={activeTab === 'dashboard' ? [getGreeting(), me?.name?.split(' ')[0]].filter(Boolean).join(', ') : TAB_NAMES[activeTab]}
                         description={TAB_DESCRIPTIONS[activeTab]}
                         count={tabCounts[activeTab]}
                         action={showNewButton ? { label: NEW_LABELS[activeTab] ?? 'Novo registo', onClick: openNewModal } : undefined}
@@ -439,33 +454,44 @@ export const AdminPage: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
                         help={{ tab: activeTab, siteName: settings.siteName, onOpenCenter: openHelp }}
                     />}
 
-                    <div className="mb-4 flex gap-3 overflow-x-auto pb-4 no-scrollbar md:hidden">
-                        {[
-                            { label: 'Notícia', icon: PenTool, tab: 'news' as Tab, type: 'post' },
-                            { label: 'Evento', icon: Calendar, tab: 'events' as Tab, type: 'event' },
-                            { label: 'Aviso', icon: Bell, tab: 'notifications' as Tab, type: 'notification' },
-                        ].filter(shortcut => canOpenTab(shortcut.tab, areas)).map(shortcut => (
+                    {activeTab !== 'dashboard' && mobileShortcuts.length > 0 && <div className="mb-4 flex gap-3 overflow-x-auto pb-4 no-scrollbar md:hidden">
+                        {mobileShortcuts.map(shortcut => (
                             <button
                                 key={shortcut.type}
                                 onClick={() => { setActiveTab(shortcut.tab); openModalFor(shortcut.type); }}
-                                className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-white/10 bg-dark-surface px-4 py-2 text-xs font-bold text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500"
+                                className="flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-white/10 bg-dark-surface px-4 py-2 text-xs font-bold text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500"
                             >
                                 <shortcut.icon size={14} /> {shortcut.label}
                             </button>
                         ))}
-                    </div>
+                    </div>}
 
-                    {activeTab === 'dashboard' && <AdminDashboard membersCount={members.length} dashboardStats={dashboardStats} activityLogs={activityLogs} aiStats={aiStats} onViewRegistration={setViewRegistration} onNewPost={() => openModalFor('post')} onNewEvent={() => openModalFor('event')} eventTitles={new Map(events.map(e => [e.id, e.title]))} />}
+                    {activeTab === 'dashboard' && (
+                        <AdminDashboard
+                            areas={areas}
+                            limitedToClubs={Boolean(me?.clubIds)}
+                            events={events}
+                            registrations={registrations}
+                            dashboardStats={dashboardStats}
+                            activityLogs={activityLogs}
+                            aiStats={aiStats}
+                            onViewRegistration={setViewRegistration}
+                            onShortcut={({ tab, create }) => { setActiveTab(tab); if (create) openModalFor(create); }}
+                            onNewEvent={() => { setActiveTab('events'); openModalFor('event'); }}
+                            onOpenRegistrations={openRegistrations}
+                            onOpenTournament={openTournament}
+                        />
+                    )}
                     {activeTab === 'settings' && <AdminSettingsTab settingsForm={settingsForm} onSettingsChange={setSettingsForm} onSave={() => void handleSaveSettings('Definições')} isSaving={isSavingSettings} />}
                     {activeTab === 'ai' && <AdminAITab aiStats={aiStats} settingsForm={settingsForm} onSettingsChange={setSettingsForm} onSave={() => void handleSaveSettings('Definições de IA')} isSaving={isSavingSettings} />}
-                    {activeTab === 'leads' && <AdminLeadsTab onOpenEmailSettings={() => setActiveTab('email')} />}
+                    {activeTab === 'leads' && <AdminLeadsTab onOpenEmailSettings={canOpenTab('email', areas) ? () => setActiveTab('email') : undefined} />}
                     {activeTab === 'member-quotas' && <AdminMemberQuotasTab />}
                     {activeTab === 'email' && <AdminEmailTab adminEmail={me?.email ?? undefined} notify={notify} />}
                     {activeTab === 'access' && <AdminAccessTab siteName={settings.siteName} notify={notify} />}
                     {activeTab === 'homepage' && <HomepageTab actionAreas={actionAreas} stats={stats} {...handlers} onNewStat={() => openModalFor('stat')} />}
-                    {activeTab === 'events' && <EventsTab events={events} registrations={registrations} onOpenRegistrations={id => { setRegistrationsEventId(id); setActiveTab('registrations'); }} onOpenTournament={id => { setTournamentEventId(id); setActiveTab('tournaments'); }} {...handlers} />}
-                    {activeTab === 'tournaments' && <TournamentsTab key={tournamentEventId} initialEventId={tournamentEventId} events={events} notify={notify} onOpenRegistrations={id => { setRegistrationsEventId(id); setActiveTab('registrations'); }} onNewEvent={() => { setActiveTab('events'); openModalFor('event'); }} />}
-                    {activeTab === 'clubs' && <ClubsTab notify={notify} onOpenTournament={id => { setTournamentEventId(id); setActiveTab('tournaments'); }} />}
+                    {activeTab === 'events' && <EventsTab events={events} registrations={registrations} onOpenRegistrations={openRegistrations} onOpenTournament={openTournament} {...handlers} />}
+                    {activeTab === 'tournaments' && <TournamentsTab key={tournamentEventId} initialEventId={tournamentEventId} events={events} notify={notify} onOpenRegistrations={openRegistrations} onNewEvent={() => { setActiveTab('events'); openModalFor('event'); }} />}
+                    {activeTab === 'clubs' && <ClubsTab notify={notify} onOpenTournament={openTournament} />}
                     {activeTab === 'raffles' && <RafflesTab notify={notify} />}
                     {activeTab === 'registrations' && <RegistrationsTab key={registrationsEventId} initialEventId={registrationsEventId} events={events} registrations={registrations} onView={setViewRegistration} onSetStatus={(id, status) => updateRegistrationStatus(id, status)} onBulkStatus={bulkUpdateRegistrationStatus} onRemove={removeRegistration} notify={notify} />}
                     {activeTab === 'news' && <NewsTab posts={posts} {...handlers} />}
@@ -485,7 +511,7 @@ export const AdminPage: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
                         />
                     )}
                     {activeTab === 'historia' && <MilestonesTab milestones={milestones} {...handlers} />}
-                    {activeTab === 'help' && <AdminHelpTab siteName={settings.siteName} selectedId={helpParam.id} onSelect={id => helpParam.set(id ?? '')} onGoToTab={handleTabSelect} />}
+                    {activeTab === 'help' && <AdminHelpTab areas={areas} siteName={settings.siteName} selectedId={helpParam.id} onSelect={id => helpParam.set(id ?? '')} onGoToTab={handleTabSelect} />}
                 </div>
             </main>
 
@@ -507,7 +533,7 @@ export const AdminPage: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
                         onClose={() => setStudioKind(null)}
                         onDraft={(type, data, notes) => {
                             setStudioKind(null);
-                            openPrefilled(type, data);
+                            openPrefilled(type, type === 'event' ? { ...data, ...newEventClub } : data);
                             notify(['Rascunho criado com IA — reveja e guarde.', ...notes].join(' '), 'info');
                         }}
                     />
