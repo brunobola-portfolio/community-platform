@@ -246,12 +246,26 @@ function takeBack(state: TournamentState, gone: MatchState[]) {
     state.matches = state.matches.filter((m) => !out.has(m));
 }
 
+/** A losers' bracket that had a draw of its own and that nobody has played in yet. */
+function freshSideBracket(state: TournamentState): SideStage | undefined {
+    const own: SideStage[] = state.rules.format === 'knockout' ? ['complementary', 'consolation'] : ['complementary'];
+    return own.find((side) => {
+        const matches = stageOf(state, side);
+        return matches.length > 0 && !matches.some((m) => m.status === 'played');
+    });
+}
+
 /**
  * Takes back the last draw while nobody has played it: a Swiss round, a
- * knockout round drawn again, or the whole final stage, so a wrong result
- * found after it was made does not cost the day.
+ * knockout round drawn again, a losers' bracket or the whole final stage, so
+ * a wrong result found after it was made does not cost the day.
  */
 export function undoLastDraw(state: TournamentState): string {
+    const side = freshSideBracket(state);
+    if (side) {
+        takeBack(state, stageOf(state, side));
+        return SIDE_LABEL[side];
+    }
     const knockout = stageOf(state, 'knockout');
     const list = knockout.length ? (state.rules.redraw ? knockout : []) : state.rules.pairing === 'swiss' ? stageOf(state, 'league') : [];
     const last = Math.max(0, ...list.map((m) => m.round));

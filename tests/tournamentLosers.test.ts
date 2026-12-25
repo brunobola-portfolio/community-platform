@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { drawSideBracket, startKnockout } from '../convex/lib/tournament/draw';
+import { drawSideBracket, startKnockout, undoLastDraw } from '../convex/lib/tournament/draw';
 import { recordResult } from '../convex/lib/tournament/engine';
 import { planOf, totalMatches } from '../convex/lib/tournament/estimate';
 import { isPending, type TournamentState } from '../convex/lib/tournament/model';
@@ -72,13 +72,19 @@ describe('the complementary', () => {
     expect(win(state, first, first.teamB, 3).undone).toBe(false);
   });
 
-  it('comes after the consolation of a straight knockout too', () => {
+  it('comes after the consolation of a straight knockout too, and each draw can be taken back alone', () => {
     const state = ordered('petanca-eliminatoria', 16, { complementary: true });
     playStage(state, 'knockout', 1);
     expect(drawSideBracket(state, 'consolation', seeded(1))).toBe(8);
+    expect(undoLastDraw(state)).toBe('Consolação');
+    expect([ofStage(state, 'consolation').length, ofStage(state, 'knockout').length > 8]).toEqual([0, true]);
+    drawSideBracket(state, 'consolation', seeded(1));
     playStage(state, 'consolation', 1);
     expect(phaseOf(state).draws.map((d) => d.kind)).toEqual(['complementary']);
     expect(drawSideBracket(state, 'complementary', seeded(1))).toBe(4);
+    expect(undoLastDraw(state)).toBe('Complementar');
+    expect(ofStage(state, 'consolation').some((m) => m.status === 'played')).toBe(true);
+    expect(() => undoLastDraw(state)).toThrow(/Refazer sorteio/);
   });
 
   it('is not promised by a tournament that has none, nor by a consolation too small', () => {
