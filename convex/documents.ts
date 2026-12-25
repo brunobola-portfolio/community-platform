@@ -1,8 +1,9 @@
 import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
-import { getCurrentUser, requireAdmin } from "./lib/auth";
+import { getCurrentUser, requireArea } from "./lib/auth";
 import { cleanupStorageOnDelete, reconcileImageUpdate } from "./lib/cascade";
 import { validateMaxLength } from "./lib/validation";
+import { claimUpload, retainUrl } from "./lib/uploads";
 
 export const list = query({
     args: { category: v.optional(v.string()) },
@@ -37,10 +38,12 @@ export const create = mutation({
         size: v.optional(v.string()),
     },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "documents");
         validateMaxLength(args.title, "title", 200);
         if (args.description) validateMaxLength(args.description, "description", 2000);
         validateMaxLength(args.category, "category", 100);
+        await claimUpload(ctx, args.fileId);
+        await retainUrl(ctx, args.externalUrl);
         return await ctx.db.insert("documents", {
             ...args,
             uploadedAt: Date.now(),
@@ -60,7 +63,7 @@ export const update = mutation({
         fileId: v.optional(v.id("_storage")),
     },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "documents");
         if (args.title) validateMaxLength(args.title, "title", 200);
         if (args.description) validateMaxLength(args.description, "description", 2000);
         if (args.category) validateMaxLength(args.category, "category", 100);
@@ -74,10 +77,10 @@ export const update = mutation({
 export const remove = mutation({
     args: { id: v.id("documents") },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "documents");
         const doc = await ctx.db.get(args.id);
         if (doc) {
-            await cleanupStorageOnDelete(ctx, doc, ["fileId"]);
+            await cleanupStorageOnDelete(ctx, doc, ["fileId"], ["externalUrl"]);
             await ctx.db.delete(args.id);
         }
     },

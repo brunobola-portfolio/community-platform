@@ -1,9 +1,9 @@
 import { v, ConvexError } from "convex/values";
 import { query, mutation } from "./_generated/server";
-import { requireAdmin } from "./lib/auth";
+import { requireArea } from "./lib/auth";
 import { cleanupStorageOnDelete, reconcileImageUpdate } from "./lib/cascade";
 import { validateMaxLength } from "./lib/validation";
-import { retainUrl } from "./lib/uploads";
+import { claimUpload, retainUrl } from "./lib/uploads";
 
 export const list = query({
     handler: async (ctx) => {
@@ -30,7 +30,7 @@ export const create = mutation({
         order: v.number(),
     },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "homepage");
         validateMaxLength(args.title, "title", 200);
         validateMaxLength(args.subtitle, "subtitle", 200);
         validateMaxLength(args.description, "description", 2000);
@@ -41,6 +41,7 @@ export const create = mutation({
             .first();
         if (existing) throw new ConvexError("Já existe uma área de atuação com este título.");
 
+        await claimUpload(ctx, args.image);
         await retainUrl(ctx, args.externalImage);
         return await ctx.db.insert("actionAreas", args);
     },
@@ -60,7 +61,7 @@ export const update = mutation({
         order: v.optional(v.number()),
     },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "homepage");
         if (args.title) validateMaxLength(args.title, "title", 200);
         if (args.subtitle) validateMaxLength(args.subtitle, "subtitle", 200);
         if (args.description) validateMaxLength(args.description, "description", 2000);
@@ -74,7 +75,7 @@ export const update = mutation({
 export const remove = mutation({
     args: { id: v.id("actionAreas") },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "homepage");
         const doc = await ctx.db.get(args.id);
         if (doc) {
             await cleanupStorageOnDelete(ctx, doc, ["image"], ["externalImage"]);

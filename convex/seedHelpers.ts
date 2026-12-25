@@ -3,6 +3,7 @@ import { internalMutation, internalQuery } from "./_generated/server";
 import { v } from "convex/values";
 import { sanitizeContentServer } from "./lib/validation";
 import { cleanupStorageOnDelete } from "./lib/cascade";
+import { dropsStoredKey } from "./lib/customEndpoint";
 
 // Identity the seed writes; anything else in settings means a configured instance
 const DEMO_SITE_NAME = "ACR Vila Nova";
@@ -19,7 +20,7 @@ export const isRealInstance = internalQuery({
 
 export const rowExists = internalQuery({
     args: {
-        table: v.union(v.literal("events"), v.literal("posts"), v.literal("sponsors"), v.literal("actionAreas")),
+        table: v.union(v.literal("events"), v.literal("posts"), v.literal("sponsors"), v.literal("actionAreas"), v.literal("clubs")),
         key: v.string(),
         tier: v.optional(v.string()),
     },
@@ -29,6 +30,8 @@ export const rowExists = internalQuery({
                 return (await ctx.db.query("events").withIndex("by_slug", (q) => q.eq("slug", args.key)).first()) !== null;
             case "posts":
                 return (await ctx.db.query("posts").withIndex("by_slug", (q) => q.eq("slug", args.key)).first()) !== null;
+            case "clubs":
+                return (await ctx.db.query("clubs").withIndex("by_slug", (q) => q.eq("slug", args.key)).first()) !== null;
             case "actionAreas":
                 return (await ctx.db.query("actionAreas").withIndex("by_title", (q) => q.eq("title", args.key)).first()) !== null;
             case "sponsors": {
@@ -63,8 +66,43 @@ export const createCategory = internalMutation({
     },
 });
 
+export const createClub = internalMutation({
+    args: {
+        name: v.string(),
+        slug: v.string(),
+        modality: v.string(),
+        tagline: v.string(),
+        description: v.string(),
+        rules: v.string(),
+        schedule: v.string(),
+        venue: v.string(),
+        contactName: v.string(),
+        contactEmail: v.string(),
+        image: v.optional(v.id("_storage")),
+        externalImage: v.string(),
+        showRanking: v.boolean(),
+    },
+    handler: async (ctx, args) => {
+        const existing = await ctx.db.query("clubs").withIndex("by_slug", (q) => q.eq("slug", args.slug)).first();
+        if (existing) return existing._id;
+        const last = await ctx.db.query("clubs").withIndex("by_order").order("desc").first();
+        const now = Date.now();
+        return await ctx.db.insert("clubs", {
+            ...args,
+            description: sanitizeContentServer(args.description),
+            rules: sanitizeContentServer(args.rules),
+            published: true,
+            order: (last?.order ?? 0) + 1,
+            createdAt: now,
+            updatedAt: now,
+        });
+    },
+});
+
 export const createEvent = internalMutation({
     args: {
+        clubId: v.optional(v.id("clubs")),
+        teamSize: v.optional(v.number()),
         title: v.string(),
         description: v.string(),
         date: v.string(),
@@ -94,7 +132,11 @@ export const createEvent = internalMutation({
             .query("events")
             .withIndex("by_slug", (q) => q.eq("slug", args.slug))
             .first();
-        if (existing) return existing._id;
+        if (existing) {
+            // A demo seeded before clubs existed gets its events linked on the next run
+            if (args.clubId && !existing.clubId) await ctx.db.patch(existing._id, { clubId: args.clubId });
+            return existing._id;
+        }
         const sanitizedDescription = sanitizeContentServer(args.description);
         return await ctx.db.insert("events", { ...args, description: sanitizedDescription });
     },
@@ -350,6 +392,7 @@ export const updateSettings = internalMutation({
         // Provider selection and model slugs (never the keys) so an operator
         // can repair a retired model from the CLI without the admin UI
         aiProvider: v.optional(v.string()),
+        chatQuality: v.optional(v.union(v.literal("fast"), v.literal("balanced"), v.literal("quality"), v.literal("manual"))),
         openrouterModel: v.optional(v.string()),
         customApiUrl: v.optional(v.string()),
         customModel: v.optional(v.string()),
@@ -357,7 +400,7 @@ export const updateSettings = internalMutation({
     handler: async (ctx, args) => {
         const existing = await ctx.db.query("settings").first();
         if (existing) {
-            await ctx.db.patch(existing._id, args);
+            await ctx.db.patch(existing._id, { ...args, ...(dropsStoredKey(existing, args) ? { customApiKey: undefined } : {}) });
         } else {
             await ctx.db.insert("settings", {
                 siteName: args.siteName ?? "Associação",

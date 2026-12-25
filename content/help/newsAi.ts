@@ -125,7 +125,7 @@ export const AI_TUTORIALS: HelpTutorial[] = [
         keywords: ['custo', 'custos', 'preço', 'quanto custa', 'gasto', 'orçamento', 'orçamento mensal', 'dólares', 'saldo', 'utilização'],
         steps: [
             { text: 'Em **Início**, veja o cartão **IA este mês**: gasto e número de pedidos.' },
-            { text: 'Para o detalhe, abra **Assistente virtual**. **Utilização e custos** é a primeira secção.' },
+            { text: 'Para o detalhe, abra **Assistente virtual**. **Utilização e custos** mostra tudo.' },
             { text: 'Escolha o período: **7 dias**, **30 dias** ou **Este mês**.', tip: 'Os valores estão em dólares, a moeda em que os serviços de IA cobram.' },
             { text: 'Veja **Custo total**, **Por função** e **Últimos pedidos** para saber quem gastou e em quê.' },
             { text: 'Opcional: escreva um valor em **Orçamento mensal (USD)**. Vazio quer dizer sem orçamento.' },

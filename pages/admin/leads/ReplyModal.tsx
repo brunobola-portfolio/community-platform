@@ -11,7 +11,7 @@ import type { Doc, Id } from '../../../convex/_generated/dataModel';
 interface ReplyModalProps {
     message: Doc<'contactSubmissions'>;
     onClose: () => void;
-    /** Switches the backoffice to the Email tab when sending is not set up. */
+    /** Switches the backoffice to the Email tab when sending is not set up; absent for whoever cannot open it. */
     onOpenEmailSettings?: () => void;
 }
 
@@ -23,15 +23,15 @@ const FORM_ID = 'contact-reply-form';
  * offers the person's own mail program instead.
  */
 export const ReplyModal: React.FC<ReplyModalProps> = ({ message, onClose, onOpenEmailSettings }) => {
-    const config = useQuery(api.email.getAdmin);
+    const status = useQuery(api.email.replyStatus);
     const reply = useMutation(api.email.replyToContact);
     const [text, setText] = useState('');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [logId, setLogId] = useState<Id<'emailLogs'> | null>(null);
-    const log = useQuery(api.email.getLog, logId ? { id: logId } : 'skip');
+    const log = useQuery(api.email.replyDelivery, logId ? { id: logId } : 'skip');
 
-    const ready = config && config.provider !== 'none' && config.missing.length === 0;
+    const ready = Boolean(status?.ready);
     const mailto = `mailto:${message.email}?subject=${encodeURIComponent(`Re: ${message.subject}`)}`;
 
     const send = async () => {
@@ -71,7 +71,7 @@ export const ReplyModal: React.FC<ReplyModalProps> = ({ message, onClose, onOpen
                 </div>
             ) : undefined}
         >
-            {config === undefined ? <div className="h-40 animate-pulse rounded-xl bg-white/5" /> : sent ? (
+            {status === undefined ? <div className="h-40 animate-pulse rounded-xl bg-white/5" /> : sent ? (
                 <div className="flex flex-col items-center gap-3 py-6 text-center" aria-live="polite">
                     <CheckCircle2 size={40} className="text-emerald-400" aria-hidden="true" />
                     <p className="text-lg font-semibold text-white">Resposta enviada</p>
@@ -79,7 +79,7 @@ export const ReplyModal: React.FC<ReplyModalProps> = ({ message, onClose, onOpen
                 </div>
             ) : !ready ? (
                 <div className="space-y-4">
-                    <p className="rounded-xl bg-amber-500/10 p-4 text-sm text-amber-100">Para responder daqui, ligue primeiro o envio de emails no separador Email. Entretanto, pode responder pelo seu programa de email.</p>
+                    <p className="rounded-xl bg-amber-500/10 p-4 text-sm text-amber-100">{onOpenEmailSettings ? 'Para responder daqui, ligue primeiro o envio de emails no separador Email.' : 'Para responder daqui, um administrador tem de ligar o envio de emails.'} Entretanto, pode responder pelo seu programa de email.</p>
                     <div className="flex flex-wrap gap-2">
                         {onOpenEmailSettings && <Button variant="outline" onClick={onOpenEmailSettings}><Settings2 size={16} /> Configurar o email</Button>}
                         <a href={mailto} className="inline-flex items-center gap-2 rounded-xl border border-white/10 px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-white/5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500"><Mail size={16} /> Abrir no meu email</a>

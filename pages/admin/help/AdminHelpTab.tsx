@@ -5,11 +5,13 @@ import { useData } from '../../../context/DataContext';
 import { categoriesFor, HELP_TUTORIALS } from '../../../content/help';
 import type { HelpContact, HelpHero } from '../../../components/help/types';
 import type { HelpTutorial } from '../../../content/help';
-import { TAB_NAMES } from '../constants';
+import { canOpenTab, TAB_NAMES } from '../constants';
 import type { Tab } from '../types';
 
 interface AdminHelpTabProps {
     siteName: string;
+    /** Areas of the signed-in person: a guide never offers a tab they cannot open. */
+    areas: readonly string[];
     selectedId: string | null;
     onSelect: (id: string | null) => void;
     onGoToTab: (tab: Tab) => void;
@@ -53,11 +55,11 @@ const MembersNote: React.FC = () => (
     </div>
 );
 
-export const AdminHelpTab: React.FC<AdminHelpTabProps> = ({ siteName, selectedId, onSelect, onGoToTab }) => {
+export const AdminHelpTab: React.FC<AdminHelpTabProps> = ({ siteName, areas, selectedId, onSelect, onGoToTab }) => {
     const { settings } = useData();
     const goToFor = (tutorial: HelpTutorial) => {
         const tab = tutorial.tab;
-        return tab && tab !== 'help' ? { label: `Ir para ${TAB_NAMES[tab]}`, onClick: () => onGoToTab(tab) } : undefined;
+        return tab && tab !== 'help' && canOpenTab(tab, areas) ? { label: `Ir para ${TAB_NAMES[tab]}`, onClick: () => onGoToTab(tab) } : undefined;
     };
 
     return (

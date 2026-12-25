@@ -14,6 +14,7 @@ npm run manual -- torneios-jogadores --brand ../<instancia>/brand/manual.json --
 |---|---|---|
 | `torneios` | Direção e voluntários | Evento, divulgação, inscrições, equipas e pagamentos, sorteio, resultados, televisor e telemóveis, fecho, listas de verificação e problemas. |
 | `torneios-jogadores` | Jogadores, sócios e público | Inscrever a equipa, o dia do torneio, seguir no telemóvel (QR) e o que o televisor mostra. Curto para partilhar no WhatsApp. |
+| `clube-petanca` | Direção e voluntários do clube | Acesso, página do clube, calendário, formas de jogar com tempos, inscrições, divulgação, o dia nas pistas, imprevistos, fase final, ranking e sorteios de prémios. |
 
 O resultado é um único ficheiro HTML (imagens e logótipo embutidos; só as fontes vêm do Google
 Fonts). Para PDF: abrir no Chrome ou no Edge › **Imprimir** › **Guardar como PDF**, papel A4,
@@ -91,5 +92,20 @@ Nomes usados pelos dois manuais de torneios:
 | Televisor (1920×1080) | `ecra-boas-vindas`, `torneio-ecra`, `ecra-jornada`, `ecra-telemovel`, `ecra-podio` |
 | Telemóvel do público (390×844) | `publico-sorteio-feito`, `publico-classificacao`, `publico-jornadas`, `publico-podio` |
 | Fecho | `torneio-terminar`, `torneio-classificacao`, `torneio-quadro` |
+
+Nomes usados pelo manual `clube-petanca` (computador a 1200×760, telemóvel a 390×844, televisor a 1920×1080):
+
+| Momento | Capturas |
+|---|---|
+| Clube e acesso | `acesso-perfil`, `clube-pagina`, `ranking` |
+| Evento e divulgação | `evento-formulario`, `petanca-formatos`, `divulgar`, `inscricoes`, `equipas`, `sorteio-resumo` |
+| Nas pistas (telemóvel) | `pistas-chamar`, `pistas-jogo`, `pistas-pontos` |
+| Televisor | `televisor`, `podio`, `sorteio-ecra` |
+| Fecho | `certificado` |
+| Sorteio de prémios (telemóvel) | `sorteio-numeros`, `sorteio-venda`, `sorteio-contas` |
+
+Alguns nomes coincidem com os do manual de torneios: use uma pasta de capturas por manual.
+As durações da tabela de formas de jogar vêm de `convex/lib/tournament/estimate.ts`, a mesma conta
+que o backoffice mostra antes do sorteio (`content/manuals/petancaFormats.ts`).
 
 O gerador procura as capturas das imagens e das galerias (`manualShotNames`) e avisa das que faltam.

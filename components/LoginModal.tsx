@@ -2,7 +2,7 @@
 /**
  * Login Modal Component
  *
- * Sign-in for members and administrators. There is no self sign-up: accounts are
+ * Sign-in for members and for whoever runs the site (administrators and the board's profiles). There is no self sign-up: accounts are
  * given by an administrator (Acessos tab) and the server refuses any other
  * sign-up once an administrator exists, so the modal explains how to ask for one.
  */
@@ -94,10 +94,10 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose, mode, o
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={isAdmin ? 'Acesso Administrativo' : 'Portal do Sócio'}
-      eyebrow={isAdmin ? 'Área reservada' : 'Área de sócio'}
+      title={isAdmin ? 'Acesso reservado' : 'Portal do Sócio'}
+      eyebrow={isAdmin ? 'Gestão do site' : 'Área de sócio'}
       description={isAdmin
-        ? 'Introduza as credenciais de gestão para aceder ao backoffice.'
+        ? 'Para a direção e para quem ajuda a gerir o site. Use o email e a palavra-passe que recebeu.'
         : 'Aceda aos seus documentos, quotas e cartão digital.'}
       icon={isAdmin ? <ShieldCheck size={20} /> : <UserCircle size={20} />}
       size="sm"
@@ -116,7 +116,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose, mode, o
           </Button>
           <p className="text-center text-xs leading-relaxed text-slate-600 dark:text-slate-400">
             {isAdmin
-              ? 'Esqueceu-se da palavra-passe? Outro administrador gera-lhe uma nova em Acessos.'
+              ? 'Esqueceu-se da palavra-passe? Um administrador do site gera-lhe uma nova em Acessos.'
               : <>Ainda não tem conta ou esqueceu-se da palavra-passe? A direção trata disso.{' '}
                   <Link to={`/ajuda?${HELP_PARAM}=esqueci-palavra-passe`} onClick={onClose} className="rounded-sm font-semibold text-brand-700 underline-offset-2 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500 dark:text-brand-400">Saber como</Link>
                 </>}
@@ -135,7 +135,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose, mode, o
           <label htmlFor="login-email" className="ml-1 text-[10px] font-bold uppercase tracking-widest text-slate-600 dark:text-slate-400">Email</label>
           <Input
             id="login-email"
-            placeholder={isAdmin ? 'admin@exemplo.pt' : 'socio@email.com'}
+            placeholder="nome@exemplo.pt"
             type="email"
             autoComplete="email"
             required

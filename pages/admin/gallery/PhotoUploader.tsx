@@ -88,7 +88,7 @@ export const PhotoUploader: React.FC<PhotoUploaderProps> = ({ albumId, onDone })
             <div
                 role="button"
                 tabIndex={0}
-                aria-label="Carregar fotos: arrasta para aqui ou clica para escolher"
+                aria-label="Carregar fotos: arraste para aqui ou clique para escolher"
                 onClick={() => inputRef.current?.click()}
                 onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inputRef.current?.click(); } }}
                 onDragOver={e => { e.preventDefault(); setDragging(true); }}
@@ -100,7 +100,7 @@ export const PhotoUploader: React.FC<PhotoUploaderProps> = ({ albumId, onDone })
                 )}
             >
                 <UploadCloud className="mx-auto mb-3 text-brand-400" size={32} />
-                <p className="text-white font-medium">Arrasta fotos para aqui ou clica para escolher</p>
+                <p className="text-white font-medium">Arraste fotos para aqui ou clique para escolher</p>
                 <p className="text-slate-400 text-xs mt-1">JPG, PNG ou WebP · reduzidas automaticamente · várias de uma vez</p>
                 <input
                     ref={inputRef}

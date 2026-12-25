@@ -55,10 +55,10 @@ function getSpeechRecognitionCtor(): SpeechRecognitionConstructor | null {
 }
 
 const ERROR_MESSAGES: Record<string, string> = {
-  'not-allowed': 'Acesso ao microfone negado. Permite o microfone nas definições do browser.',
+  'not-allowed': 'Acesso ao microfone negado. Permita o microfone nas definições do browser.',
   'service-not-allowed': 'O reconhecimento de voz não está disponível neste browser.',
-  'no-speech': 'Não ouvi nada. Tenta falar mais perto do microfone.',
-  'audio-capture': 'Nenhum microfone encontrado. Liga um microfone e tenta de novo.',
+  'no-speech': 'Não ouvi nada. Tente falar mais perto do microfone.',
+  'audio-capture': 'Nenhum microfone encontrado. Ligue um microfone e tente de novo.',
   network: 'O reconhecimento de voz precisa de ligação à internet.',
 };
 
@@ -88,7 +88,7 @@ export function useSpeechRecognition({ onFinal, lang = 'pt-PT' }: UseSpeechRecog
   const showError = useCallback((code: string) => {
     // "aborted" means the user cancelled — not an error worth surfacing
     if (code === 'aborted') return;
-    setError(ERROR_MESSAGES[code] ?? 'Não consegui usar o microfone. Tenta novamente.');
+    setError(ERROR_MESSAGES[code] ?? 'Não consegui usar o microfone. Tente novamente.');
     if (errorTimerRef.current) window.clearTimeout(errorTimerRef.current);
     errorTimerRef.current = window.setTimeout(() => setError(null), ERROR_DISPLAY_MS);
   }, []);

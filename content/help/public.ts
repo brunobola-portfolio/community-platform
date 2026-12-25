@@ -13,7 +13,7 @@ export const PUBLIC_TUTORIALS: HelpTutorial[] = [
         featured: true,
         related: ['cancelar-inscricao', 'inscrever-com-conta'],
         keywords: ['inscrição', 'inscrever', 'evento', 'sem conta', 'bilhete', 'participar', 'torneio', 'esgotado', 'equipa', 'dupla', 'parceiro', 'prazo', 'não sócio'],
-        media: [image('evento-inscricao', 'Formulário de inscrição de um evento com nome, email, telemóvel e perguntas do evento')],
+        media: [image('evento-inscricao', 'Formulário de inscrição de uma equipa num torneio com nome, email, telemóvel, nome da equipa e segundo jogador')],
         steps: [
             { text: 'Abra **Eventos** no menu, ou o link do evento que recebeu.' },
             { text: 'No evento, carregue em **Ver e inscrever-me**.' },
@@ -111,7 +111,7 @@ export const PUBLIC_TUTORIALS: HelpTutorial[] = [
         keywords: ['palavra-passe', 'password', 'senha', 'alterar', 'mudar', 'temporária'],
         steps: [
             { text: 'Entre na área de sócio e carregue em **Alterar palavra-passe**.' },
-            { text: 'Escreva a palavra-passe atual. Se é a primeira vez, é a temporária.' },
+            { text: 'Escreva a palavra-passe atual.', tip: 'Ainda tem a temporária? Carregue em **Escolher a minha**, no aviso do topo: não precisa de a repetir.' },
             { text: 'Escreva a nova duas vezes.', tip: 'Pelo menos 10 caracteres, com maiúsculas, minúsculas e um número.' },
             { text: 'Carregue em **Guardar**.', why: 'As outras sessões abertas com a sua conta terminam, por segurança.' },
         ],
@@ -130,7 +130,7 @@ export const PUBLIC_TUTORIALS: HelpTutorial[] = [
         steps: [
             { text: 'Carregue em **Contacte-nos**, no fim da página, e indique o email da conta (ou o que quer usar).', tip: 'Porquê: as contas são dadas pela direção, para ficarem ligadas ao seu número de sócio.' },
             { text: 'Receberá uma palavra-passe temporária nova, por mensagem privada.' },
-            { text: 'Entre com ela e mude-a logo em **Alterar palavra-passe**.', warning: 'A direção nunca lhe pede a palavra-passe. Não a partilhe com ninguém.' },
+            { text: 'Entre com ela, carregue em **Escolher a minha** e escreva uma palavra-passe só sua.', warning: 'A direção nunca lhe pede a palavra-passe. Não a partilhe com ninguém.' },
         ],
     },
     {

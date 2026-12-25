@@ -25,6 +25,15 @@ import { useSponsorTierActions } from './data/useSponsorTierActions';
 
 // ── Context ────────────────────────────────────────────────────────────────────
 
+const mapEvents = (rows: ConvexEvent[]) =>
+  rows.map(e => ({ ...e, id: e._id as string, description: e.description ?? '', status: e.status as EventStatus }));
+
+const withCategories = <T extends { categoryId: string }>(rows: T[], categories: Category[]) =>
+  rows.map(row => ({
+    ...row,
+    category: categories.find(c => c.id === row.categoryId || c.slug === row.categoryId || c.name === row.categoryId)?.name || 'Sem Categoria',
+  }));
+
 const DataContext = createContext<DataContextType | undefined>(undefined);
 
 export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
@@ -77,6 +86,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   // Core queries required for all visitors
   const isLoading =
     eventsRaw === undefined ||
+    eventsPublicRaw === undefined ||
     postsRaw === undefined ||
     membersRaw === undefined ||
     categoriesRaw === undefined ||
@@ -120,7 +130,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
     if (settingsAdminRaw) {
       // Payment details left getPublic in 2.6.0 (members read them from getPaymentDetails); the admin form still edits them
-      const adminOnlyKeys = ['aiProvider', 'openrouterModel', 'customApiUrl', 'customModel', 'aiSystemPromptExtra', 'hasOpenrouterApiKey', 'hasCustomApiKey', 'mbwayNumber', 'iban', 'multibancoEntity', 'multibancoReference', 'aiMonthlyBudgetUsd'] as const;
+      const adminOnlyKeys = ['aiProvider', 'chatQuality', 'openrouterModel', 'customApiUrl', 'customModel', 'aiSystemPromptExtra', 'hasOpenrouterApiKey', 'hasCustomApiKey', 'mbwayNumber', 'iban', 'multibancoEntity', 'multibancoReference', 'aiMonthlyBudgetUsd'] as const;
       for (const key of adminOnlyKeys) {
         const value = (settingsAdminRaw as Record<string, unknown>)[key];
         if (value !== undefined && value !== null) {
@@ -134,11 +144,6 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const logActivityMut = useMutation(api.activityLogs.create);
 
   // ── Data Mapping (Convex _id -> id, safe fallback to []) ───────────────────
-
-  const eventsMapped = useMemo(
-    () => (eventsRaw ?? []).map((e: ConvexEvent) => ({ ...e, id: e._id as string, description: e.description ?? '' })),
-    [eventsRaw]
-  );
 
   const postsMapped = useMemo(
     () => (postsRaw ?? []).map((p: ConvexPost) => ({ ...p, id: p._id as string, coverUrl: p.coverImageUrl, content: p.content ?? '' })),
@@ -220,13 +225,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   // ── Populate category names in events/posts ────────────────────────────────
 
-  const adminEvents = useMemo(() => {
-    return eventsMapped.map(e => ({
-      ...e,
-      status: e.status as EventStatus,
-      category: categories.find(c => c.id === e.categoryId || c.slug === e.categoryId || c.name === e.categoryId)?.name || 'Sem Categoria'
-    }));
-  }, [eventsMapped, categories]);
+  const adminEvents = useMemo(() => withCategories(mapEvents(eventsRaw ?? []), categories), [eventsRaw, categories]);
 
   const adminPosts = useMemo(() => {
     return postsMapped.map(p => ({
@@ -237,7 +236,12 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   // Public-facing lists exclude drafts (the admin subscription can inject them
   // when the session belongs to an administrator)
-  const events = useMemo(() => adminEvents.filter(e => e.status !== 'draft'), [adminEvents]);
+  // For events that subscription may also cover only some clubs, so the public
+  // agenda always comes from the public query
+  const events = useMemo(
+    () => withCategories(mapEvents(eventsPublicRaw ?? []), categories).filter(e => e.status !== 'draft'),
+    [eventsPublicRaw, categories]
+  );
   const posts = useMemo(() => adminPosts.filter(p => p.published !== false), [adminPosts]);
 
   // ── Action Wrappers (all wrapped in useCallback with ActionResult) ─────────

@@ -33,3 +33,10 @@ export function isAutoName(name: string, players: string[], code: string): boole
 export function playerKey(name: string): string {
     return name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 }
+
+/** The name the public reads: one that names a player gives way to the letter while players are hidden. */
+export function publicTeamName(team: { name: string; players: string[]; code: string }, showPlayers: boolean): string {
+    if (showPlayers) return team.name;
+    const naming = isAutoName(team.name, team.players, team.code) || team.players.some((p) => playerKey(p) === playerKey(team.name));
+    return naming ? `Equipa ${team.code}` : team.name;
+}

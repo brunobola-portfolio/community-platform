@@ -25,9 +25,9 @@ const ENGINE_LABEL: Record<ImageEngine, string> = { gemini: "NanoBanana (Gemini)
 
 async function requireStudioAdmin(ctx: ActionCtx): Promise<string> {
   try {
-    return (await ctx.runQuery(api.lib.actionAuth.checkAdminAuth)) as string;
+    return (await ctx.runQuery(api.lib.actionAuth.checkStaffAuth)) as string;
   } catch {
-    throw new ConvexError("Só administradores podem usar o estúdio de IA.");
+    throw new ConvexError("O seu perfil não inclui o estúdio de IA.");
   }
 }
 

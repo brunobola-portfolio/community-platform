@@ -170,7 +170,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenEvent, onA
               <Sparkles className="text-brand-700 dark:text-brand-400 mr-3" size={18} />
               <input
                 type="text"
-                placeholder={isListening ? 'A ouvir... fala agora' : 'Pergunte à IA: Quando é o próximo torneio?'}
+                placeholder={isListening ? 'A ouvir… fale agora' : 'Pergunte à IA: Quando é o próximo torneio?'}
                 aria-label="Pesquisar"
                 className={cn(
                   'bg-transparent border-none outline-hidden text-slate-900 dark:text-white w-full text-sm h-10',
@@ -215,7 +215,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenEvent, onA
 
         {/* Scroll Indicator */}
         <div
-          className="absolute bottom-8 left-1/2 transform -translate-x-1/2 hidden md:[@media(min-height:760px)]:flex flex-col items-center gap-3 animate-float cursor-pointer group z-20"
+          className="absolute bottom-8 left-1/2 transform -translate-x-1/2 hidden md:[@media(min-height:900px)]:flex flex-col items-center gap-3 animate-float cursor-pointer group z-20"
           role="button"
           tabIndex={0}
           onClick={() => window.scrollTo({ top: window.innerHeight, behavior: 'smooth' })}

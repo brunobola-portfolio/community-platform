@@ -1,6 +1,6 @@
 import { query, mutation } from "./_generated/server";
 import { ConvexError, v } from "convex/values";
-import { requireAdmin, isAdmin } from "./lib/auth";
+import { requireArea, getAccess } from "./lib/auth";
 import { internal } from "./_generated/api";
 import { validateEmail, validateMaxLength, validateRequired } from "./lib/validation";
 import { notifyBoardOfSponsorship } from "./lib/email/notify";
@@ -8,7 +8,7 @@ import { notifyBoardOfSponsorship } from "./lib/email/notify";
 export const list = query({
     args: {},
     handler: async (ctx) => {
-        if (!(await isAdmin(ctx))) return [];
+        if (!(await getAccess(ctx, "sponsors"))) return [];
         return await ctx.db
             .query("sponsorshipRequests")
             .withIndex("by_timestamp")
@@ -60,7 +60,7 @@ export const updateStatus = mutation({
         status: v.union(v.literal("pending"), v.literal("contacted"), v.literal("confirmed"), v.literal("rejected")),
     },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "sponsors");
         await ctx.db.patch(args.id, { status: args.status });
     },
 });
@@ -68,7 +68,7 @@ export const updateStatus = mutation({
 export const remove = mutation({
     args: { id: v.id("sponsorshipRequests") },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "sponsors");
         await ctx.db.delete(args.id);
     },
 });

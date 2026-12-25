@@ -10,7 +10,7 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   {
-    ignores: ['dist', 'node_modules', 'convex/_generated', '.artifacts', '.playwright-mcp', 'scripts', '**/*.cjs', '**/*.mjs', '**/*.js'],
+    ignores: ['dist', 'node_modules', 'convex/_generated', '.artifacts', '.claude', '.playwright-mcp', 'scripts', '**/*.cjs', '**/*.mjs', '**/*.js'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

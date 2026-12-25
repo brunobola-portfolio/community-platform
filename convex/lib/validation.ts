@@ -1,7 +1,7 @@
 import { MutationCtx } from "../_generated/server";
 import { ConvexError } from "convex/values";
 
-type SlugTable = "events" | "posts" | "categories";
+type SlugTable = "events" | "posts" | "categories" | "clubs" | "raffles";
 
 /**
  * Assert that a slug is unique within a table.

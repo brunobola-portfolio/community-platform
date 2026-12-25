@@ -1,10 +1,10 @@
 import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
-import { requireAdmin, isAdmin } from "./lib/auth";
+import { requireArea, getAccess } from "./lib/auth";
 import { internal } from "./_generated/api";
 import { cleanupStorageOnDelete, reconcileImageUpdate } from "./lib/cascade";
 import { assertCategoryExists, assertUniqueSlug, uniqueSlug, validateMaxLength, validateRequired, sanitizeContentServer } from "./lib/validation";
-import { retainUrl } from "./lib/uploads";
+import { claimUpload, retainUrl } from "./lib/uploads";
 import { toExcerpt } from "./lib/text";
 
 export const list = query({
@@ -80,7 +80,7 @@ export const listSummary = query({
 export const listAll = query({
     args: {},
     handler: async (ctx) => {
-        const admin = await isAdmin(ctx).catch(() => false);
+        const admin = (await getAccess(ctx, "news")) !== null;
         if (!admin) return null;
 
         const posts = await ctx.db
@@ -109,7 +109,7 @@ export const getBySlug = query({
             .first();
         if (!post) return null;
         if (!post.published) {
-            const admin = await isAdmin(ctx).catch(() => false);
+            const admin = (await getAccess(ctx, "news")) !== null;
             if (!admin) return null;
         }
         return {
@@ -128,7 +128,7 @@ export const getById = query({
         // Protect unpublished content from non-admin users
         if (post.published !== true) {
             try {
-                const admin = await isAdmin(ctx);
+                const admin = (await getAccess(ctx, "news")) !== null;
                 if (!admin) return null;
             } catch {
                 return null;
@@ -160,7 +160,7 @@ export const create = mutation({
         published: v.boolean(),
     },
     handler: async (ctx, args) => {
-        const { userId } = await requireAdmin(ctx);
+        const { userId } = await requireArea(ctx, "news");
         validateRequired(args, ["title", "excerpt", "content", "author"]);
         await ctx.runMutation(internal.lib.rateLimit.checkAndConsume, {
             key: "content:create",
@@ -179,6 +179,7 @@ export const create = mutation({
         // A slug derived from the title collides when a post is duplicated; suffix it
         const slug = await uniqueSlug(ctx, "posts", args.slug);
 
+        await claimUpload(ctx, args.coverImage);
         await retainUrl(ctx, args.externalImage);
         return await ctx.db.insert("posts", { ...args, slug, content: sanitizedContent });
     },
@@ -203,7 +204,7 @@ export const update = mutation({
         published: v.optional(v.boolean()),
     },
     handler: async (ctx, args) => {
-        const { userId } = await requireAdmin(ctx);
+        const { userId } = await requireArea(ctx, "news");
         await ctx.runMutation(internal.lib.rateLimit.checkAndConsume, {
             key: "content:update",
             userId,
@@ -237,7 +238,7 @@ export const update = mutation({
 export const remove = mutation({
     args: { id: v.id("posts") },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "news");
         const doc = await ctx.db.get(args.id);
         if (doc) {
             await cleanupStorageOnDelete(ctx, doc, ["coverImage"], ["externalImage"]);

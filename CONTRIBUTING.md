@@ -68,7 +68,7 @@ human and AI contributors. The essentials:
 
 ### Convex backend
 
-- Admin mutations start with `await requireAdmin(ctx)`; user mutations with `await requireAuth(ctx)`
+- Backoffice mutations start with `await requireArea(ctx, area)` (`requireAdmin(ctx)` for keys, access and settings); user mutations with `await requireAuth(ctx)`
 - `.withIndex()` instead of `.filter()`; `v.union(v.literal(...))` for enums
 - `??` for boolean defaults, never `||`
 - Validate inputs with `validateMaxLength()` / `validateEmail()` from `convex/lib/validation.ts`

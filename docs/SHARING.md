@@ -6,7 +6,7 @@ shared link looks, and the one server change that makes each event show its own 
 ## What works everywhere, with no setup
 
 - Every event has its own address: `/events/<slug>`. Opening it shows the event; the browser's
-  Back button closes it. Articles already lived at `/blog/<slug>`.
+  Back button closes it. Articles live at `/blog/<slug>` and clubs at `/clubes/<slug>`.
 - The event dialog and the article page carry a share bar: **WhatsApp**, **Facebook**,
   **Copiar link**, and the phone's own share sheet where one exists. They are plain links —
   no SDK, no tracking script, no CSP exception.
@@ -29,14 +29,15 @@ The platform ships the help: Convex serves a preview page per published item at
 ```
 https://<deployment>.convex.site/share/events/<slug>
 https://<deployment>.convex.site/share/blog/<slug>
+https://<deployment>.convex.site/share/clubes/<slug>
 ```
 
 with the item's title, date, place, excerpt and image. Drafts and unknown slugs describe
 nothing and redirect to the list. People who land on it are sent to the real page by script,
 which crawlers never run, so none of them loops back.
 
-What is left is routing crawler requests for `/events/<slug>` and `/blog/<slug>` on the
-site's own domain to that page, so the preview stays attributed to the site.
+What is left is routing crawler requests for `/events/<slug>`, `/blog/<slug>` and
+`/clubes/<slug>` on the site's own domain to that page, so the preview stays attributed to the site.
 
 ### IIS (Windows) without ARR — redirect
 
@@ -76,9 +77,9 @@ map $http_user_agent $preview_crawler {
     ~*(facebookexternalhit|Facebot|WhatsApp|Twitterbot|LinkedInBot|TelegramBot|Slackbot|Discordbot|Pinterestbot|SkypeUriPreview|redditbot|Viber|Iframely|Embedly|Bluesky|Mastodon) 1;
 }
 
-location ~ ^/(events|blog)/([^/]+)/?$ {
+location ~ ^/(events|blog|clubes)/([^/]+)/?$ {
     if ($preview_crawler) {
-        rewrite ^/(events|blog)/([^/]+)/?$ /share/$1/$2 break;
+        rewrite ^/(events|blog|clubes)/([^/]+)/?$ /share/$1/$2 break;
         proxy_pass https://<deployment>.convex.site;
     }
     try_files $uri /index.html;

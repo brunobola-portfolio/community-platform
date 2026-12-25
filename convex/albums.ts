@@ -1,10 +1,10 @@
 import { query, mutation, internalMutation, type QueryCtx, type MutationCtx } from "./_generated/server";
 import { v, ConvexError } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
-import { requireAdmin } from "./lib/auth";
-import { cascadeDeleteAlbum, reconcileImageUpdate } from "./lib/cascade";
+import { requireArea } from "./lib/auth";
+import { cascadeDeleteAlbum, cleanupStorageOnDelete, reconcileImageUpdate } from "./lib/cascade";
 import { validateRequired, validateMaxLength } from "./lib/validation";
-import { retainUrl } from "./lib/uploads";
+import { claimUpload, releaseFiles, retainUrl } from "./lib/uploads";
 
 type Ctx = QueryCtx | MutationCtx;
 
@@ -98,10 +98,11 @@ export const create = mutation({
         description: v.optional(v.string()),
     },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "gallery");
         validateRequired(args, ["title", "date"]);
         validateMaxLength(args.title, "title", 200);
         if (args.description) validateMaxLength(args.description, "description", 2000);
+        await claimUpload(ctx, args.coverId);
         await retainUrl(ctx, args.externalCover);
         return await ctx.db.insert("albums", { ...args, photoCount: 0 });
     },
@@ -115,11 +116,13 @@ export const addImage = mutation({
         caption: v.optional(v.string()),
     },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "gallery");
         if (args.caption) validateMaxLength(args.caption, "caption", 500);
         if (args.externalUrl) validateMaxLength(args.externalUrl, "foto", 2000);
         if (!args.storageId && !args.externalUrl) throw new ConvexError("Foto sem ficheiro nem URL.");
         if (!(await ctx.db.get(args.albumId))) throw new ConvexError("Álbum não encontrado.");
+        await claimUpload(ctx, args.storageId);
+        await retainUrl(ctx, args.externalUrl);
         const existing = await albumImages(ctx, args.albumId);
         const last = existing[existing.length - 1];
         const order = last ? (last.order ?? last.uploadedAt) + 1 : 0;
@@ -132,7 +135,7 @@ export const addImage = mutation({
 export const updateImage = mutation({
     args: { id: v.id("galleryImages"), caption: v.optional(v.string()) },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "gallery");
         if (args.caption) validateMaxLength(args.caption, "caption", 500);
         await ctx.db.patch(args.id, { caption: args.caption?.trim() || undefined });
     },
@@ -141,14 +144,10 @@ export const updateImage = mutation({
 export const removeImage = mutation({
     args: { id: v.id("galleryImages") },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "gallery");
         const img = await ctx.db.get(args.id);
         if (!img) return;
-        if (img.storageId) {
-            try { await ctx.storage.delete(img.storageId); } catch (e) {
-                console.warn("Storage delete falhou (galleryImage):", e);
-            }
-        }
+        await cleanupStorageOnDelete(ctx, img, ["storageId"], ["externalUrl"]);
         const album = await ctx.db.get(img.albumId);
         if (album?.coverImageId === args.id) await ctx.db.patch(album._id, { coverImageId: undefined });
         await ctx.db.delete(args.id);
@@ -160,7 +159,7 @@ export const removeImage = mutation({
 export const reorderImages = mutation({
     args: { albumId: v.id("albums"), ids: v.array(v.id("galleryImages")) },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "gallery");
         const images = await albumImages(ctx, args.albumId);
         const allowed = new Set(images.map((i) => String(i._id)));
         let position = 0;
@@ -175,7 +174,7 @@ export const reorderImages = mutation({
 export const setCoverImage = mutation({
     args: { albumId: v.id("albums"), imageId: v.union(v.id("galleryImages"), v.null()) },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "gallery");
         if (args.imageId) {
             const img = await ctx.db.get(args.imageId);
             if (!img || img.albumId !== args.albumId) throw new ConvexError("A foto não pertence a este álbum.");
@@ -194,23 +193,23 @@ export const setImages = mutation({
         photos: v.array(v.string()),
     },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "gallery");
         for (const url of args.photos) validateMaxLength(url, "foto", 2000);
 
         const existing = await albumImages(ctx, args.albumId);
         const withUrls = await Promise.all(existing.map(async (img) => ({ img, url: await imageUrl(ctx, img) })));
 
         const wanted = new Set(args.photos.filter(Boolean));
-        for (const { img, url } of withUrls) {
-            if (url && wanted.has(url)) {
-                wanted.delete(url);
-                continue;
-            }
-            if (img.storageId) {
-                try { await ctx.storage.delete(img.storageId); } catch (e) {
-                    console.warn("Storage delete falhou (galleryImage):", e);
-                }
-            }
+        // Taken out one by one, so a repeated photo keeps only its first entry
+        const removed = withUrls.filter(({ url }) => !(url && wanted.delete(url))).map(({ img }) => img);
+        for (const url of wanted) await retainUrl(ctx, url);
+        await releaseFiles(ctx, {
+            storageIds: removed.map((img) => img.storageId),
+            urls: removed.map((img) => img.externalUrl),
+            leaving: removed.map((img) => img._id),
+            staying: [...wanted],
+        });
+        for (const img of removed) {
             await ctx.db.delete(img._id);
             const album = await ctx.db.get(args.albumId);
             if (album?.coverImageId === img._id) await ctx.db.patch(args.albumId, { coverImageId: undefined });
@@ -234,7 +233,7 @@ export const update = mutation({
         description: v.optional(v.string()),
     },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "gallery");
         if (args.title) validateMaxLength(args.title, "title", 200);
         if (args.description) validateMaxLength(args.description, "description", 2000);
         const { id, ...updates } = args;
@@ -251,7 +250,7 @@ export const update = mutation({
 export const remove = mutation({
     args: { id: v.id("albums") },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "gallery");
         await cascadeDeleteAlbum(ctx, args.id);
     },
 });

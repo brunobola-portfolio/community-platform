@@ -7,11 +7,14 @@ import { PageMeta } from '../components/PageMeta';
 import { Button } from '../components/ui/UIComponents';
 import { StandingsTable } from '../components/tournament/StandingsTable';
 import { BracketView } from '../components/tournament/BracketView';
+import { CallsBoard } from '../components/tournament/CallsBoard';
 import { PublicRounds } from '../components/tournament/PublicRounds';
 import { PodiumStrip } from '../components/tournament/PodiumStrip';
 import { VenueScreen } from '../components/tournament/VenueScreen';
 import { absoluteUrl, eventPath, formatEventDate, tournamentPath } from '../utils/share';
-import { podium, progress, publicPhase, tables, teamIndex, type PublicPhase } from '../utils/tournamentView';
+import { consolationWinner, phaseFor, podium, progress, publicPhase, qualifiersOf, tables, teamIndex, teamLabel, type PublicPhase } from '../utils/tournamentView';
+import { inPlay } from '../convex/lib/tournament/courts';
+import { BARRAGE_TEXT, orderText, tableProps } from '../utils/tournamentText';
 import { cn } from '../utils/cn';
 
 type View = 'table' | 'rounds' | 'bracket';
@@ -38,7 +41,7 @@ export const TournamentPage: React.FC = () => {
     const derived = useMemo(() => {
         if (!data?.tournament) return null;
         const { tournament, teams, matches } = data;
-        return { byId: teamIndex(teams), groupTables: tables(tournament, teams, matches), top: podium(tournament, teams, matches), progress: progress(matches) };
+        return { byId: teamIndex(teams), groupTables: tables(tournament, teams, matches), top: podium(tournament, teams, matches), consolation: consolationWinner(teams, matches), progress: progress(matches, phaseFor(tournament, teams, matches).undrawn) };
     }, [data]);
 
     if (data === undefined) {
@@ -105,6 +108,17 @@ export const TournamentPage: React.FC = () => {
             </header>
 
             {derived.top[0] && <PodiumStrip top={derived.top} className="mt-8" />}
+            {derived.consolation && (
+                <p className="mt-3 flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300">
+                    <Trophy size={16} className="shrink-0 text-brand-600 dark:text-brand-400" aria-hidden="true" /> Vencedor da consolação: <b className="text-slate-900 dark:text-white">{teamLabel(derived.consolation)}</b>
+                </p>
+            )}
+            {tournament.status === 'running' && inPlay(matches).length > 0 && (
+                <section className="mt-8 space-y-3">
+                    <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">A jogar agora</h2>
+                    <CallsBoard tournament={tournament} matches={matches} byId={derived.byId} />
+                </section>
+            )}
 
             <div role="tablist" aria-label="Vista" className="mt-8 flex gap-1 rounded-2xl border border-slate-200 bg-slate-100 p-1 dark:border-white/10 dark:bg-white/5">
                 {views.map(v => (
@@ -118,11 +132,18 @@ export const TournamentPage: React.FC = () => {
                 {active === 'table' && (teams.length ? derived.groupTables.map(t => (
                     <section key={t.group ?? 'liga'} className="space-y-2">
                         {t.group && <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Grupo {t.group}</h2>}
-                        <StandingsTable rows={t.rows} teams={derived.byId} rankBy={tournament.scoring.rankBy} scoreLabel={tournament.scoreLabel} qualifiers={t.group ? tournament.qualifiersPerGroup : undefined} />
+                        <StandingsTable rows={t.rows} teams={derived.byId} {...tableProps(tournament)} qualifiers={qualifiersOf(tournament, t.group)} />
                     </section>
                 )) : <p className="text-slate-600 dark:text-slate-400">As equipas aparecem aqui depois do sorteio.</p>)}
-                {active === 'rounds' && <PublicRounds teams={teams} matches={matches} byId={derived.byId} scoreLabel={tournament.scoreLabel} />}
+                {active === 'table' && teams.length > 0 && <p className="text-xs text-slate-500 dark:text-slate-400">{tournament.format === 'groups' && tournament.groupMode === 'barrage' ? BARRAGE_TEXT : orderText(tournament.scoring)}</p>}
+                {active === 'rounds' && <PublicRounds tournament={tournament} teams={teams} matches={matches} byId={derived.byId} />}
                 {active === 'bracket' && <BracketView matches={matches} teams={derived.byId} />}
+                {active === 'bracket' && matches.some(m => m.stage === 'consolation') && (
+                    <section className="space-y-3">
+                        <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Consolação</h2>
+                        <BracketView matches={matches} teams={derived.byId} stage="consolation" />
+                    </section>
+                )}
                 <p className="text-xs text-slate-500 dark:text-slate-400">Atualiza sozinho a cada resultado lançado pela organização.</p>
             </div>
         </div>

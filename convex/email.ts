@@ -1,7 +1,7 @@
 import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
 import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
-import { isAdmin, requireAdmin } from "./lib/auth";
+import { requireArea, getAccess } from "./lib/auth";
 import { validateEmail, validateMaxLength } from "./lib/validation";
 import { deliveryToken, loadEmailConfig, loadEmailSite, queueEmail } from "./lib/email/queue";
 import { missingForSending, PROVIDER_LABELS } from "./lib/email/providers";
@@ -25,7 +25,7 @@ const RETRY_DELAYS = [60_000, 600_000];
 export const getAdmin = query({
     args: {},
     handler: async (ctx) => {
-        if (!(await isAdmin(ctx).catch(() => false))) return null;
+        if (!(await getAccess(ctx, "email"))) return null;
         const stored = await ctx.db.query("emailSettings").first();
         const resolved = await loadEmailConfig(ctx);
         const settings = await ctx.db.query("settings").first();
@@ -86,7 +86,7 @@ export const update = mutation({
         smtpPassword: v.optional(v.string()),
     },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "email");
         for (const key of ["fromAddress", "replyTo", "boardAddress"] as const) {
             const value = args[key]?.trim();
             if (value) {
@@ -124,7 +124,7 @@ export const update = mutation({
 export const listLogs = query({
     args: {},
     handler: async (ctx) => {
-        if (!(await isAdmin(ctx).catch(() => false))) return [];
+        if (!(await getAccess(ctx, "email"))) return [];
         const rows = await ctx.db.query("emailLogs").withIndex("by_createdAt").order("desc").take(100);
         return rows.map(({ html: _html, text: _text, ...row }) => row);
     },
@@ -133,7 +133,7 @@ export const listLogs = query({
 export const getLog = query({
     args: { id: v.id("emailLogs") },
     handler: async (ctx, args) => {
-        if (!(await isAdmin(ctx).catch(() => false))) return null;
+        if (!(await getAccess(ctx, "email"))) return null;
         return await ctx.db.get(args.id);
     },
 });
@@ -150,7 +150,7 @@ const PREVIEW_KIND = v.union(
 export const previewTemplate = query({
     args: { kind: PREVIEW_KIND },
     handler: async (ctx, args) => {
-        if (!(await isAdmin(ctx).catch(() => false))) return null;
+        if (!(await getAccess(ctx, "email"))) return null;
         const site = await loadEmailSite(ctx);
         const next = await ctx.db.query("events").withIndex("by_status", (q) => q.eq("status", "published")).order("desc").first();
         const date = next?.date ?? "2026-12-05T15:00";
@@ -175,7 +175,7 @@ export const previewTemplate = query({
 export const sendTest = mutation({
     args: { to: v.string() },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "email");
         const to = args.to.trim();
         if (!validateEmail(to)) throw new ConvexError("Escreva um email válido para receber o teste.");
         const config = await loadEmailConfig(ctx);
@@ -187,7 +187,7 @@ export const sendTest = mutation({
 export const retry = mutation({
     args: { id: v.id("emailLogs") },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "email");
         const log = await ctx.db.get(args.id);
         if (!log || (log.status !== "failed" && log.status !== "skipped")) return;
         const config = await loadEmailConfig(ctx);
@@ -203,7 +203,7 @@ export const retry = mutation({
 export const removeLog = mutation({
     args: { id: v.id("emailLogs") },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "email");
         const log = await ctx.db.get(args.id);
         // A message on its way is left alone, unless its send died and never answered
         const stuck = log?.status === "sending" && (log.sendingAt ?? 0) < Date.now() - STUCK_MS;
@@ -211,11 +211,30 @@ export const removeLog = mutation({
     },
 });
 
+/** Whether a message can be answered from here, for profiles that read messages but not the email setup. */
+export const replyStatus = query({
+    args: {},
+    handler: async (ctx) => {
+        if (!(await getAccess(ctx, "messages"))) return null;
+        return { ready: missingForSending(await loadEmailConfig(ctx)).length === 0 };
+    },
+});
+
+/** How the sending of one answer went; the rest of the delivery log stays in the Email tab. */
+export const replyDelivery = query({
+    args: { id: v.id("emailLogs") },
+    handler: async (ctx, args) => {
+        if (!(await getAccess(ctx, "messages"))) return null;
+        const log = await ctx.db.get(args.id);
+        return log?.kind === "contact_reply" ? { status: log.status, error: log.error } : null;
+    },
+});
+
 /** The board answers a message from the contact form without leaving the backoffice. */
 export const replyToContact = mutation({
     args: { id: v.id("contactSubmissions"), message: v.string() },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "messages");
         const message = args.message.trim();
         if (!message) throw new ConvexError("Escreva a resposta.");
         validateMaxLength(message, "resposta", 5000);

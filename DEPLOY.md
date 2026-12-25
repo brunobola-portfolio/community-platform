@@ -115,6 +115,9 @@ npx convex env list --prod
 # Deve listar: GEMINI_API_KEY, JWT_PRIVATE_KEY, JWKS, SITE_URL
 ```
 
+`SITE_URL` tem de ser o endereço exato que as pessoas usam (com `https`). O
+assistente só responde a pedidos vindos desse endereço, com ou sem `www`.
+
 ### 1.5 — Dados iniciais (opcional)
 
 Para arrancar com eventos/notícias/equipa de exemplo (úteis para testar; substituis pelos reais no painel depois):
@@ -376,8 +379,11 @@ Faltam `SITE_URL`/`JWKS`/`JWT_PRIVATE_KEY` em produção. Corre `npx @convex-dev
 **Login/registo não grava**
 Confirma que o passo 1.4 (`@convex-dev/auth --prod`) correu e que o `--web-server-url` é o teu domínio real.
 
-**Chatbot não responde**
-Confirma `GEMINI_API_KEY` em produção (`npx convex env list --prod`) e a quota da chave. Erro `limit 0`: recria a chave em **new project** no AI Studio.
+**Assistente não responde**
+Primeiro, **Assistente virtual › Testar** diz o motivo (chave, saldo, modelo). Se o teste responde
+mas o site não, `SITE_URL` no Convex é diferente do endereço do site, ou o servidor web ainda envia
+uma CSP antiga: tem de incluir `https://*.convex.site` em `connect-src` (o `web.config` novo já inclui).
+Se usas a Google, confirma `GEMINI_API_KEY` em produção (`npx convex env list --prod`) e a quota da chave. Erro `limit 0`: recria a chave em **new project** no AI Studio.
 
 **"Quota exceeded: limit 0"**
 Chave Gemini num projeto Google sem free tier. Cria nova em <https://aistudio.google.com/apikey> → **Create key in new project**.

@@ -9,6 +9,7 @@ import { ConfirmAction } from './ConfirmAction';
 import { TeamWarnings } from './TeamWarnings';
 import { api } from '../../../convex/_generated/api';
 import type { Doc, Id } from '../../../convex/_generated/dataModel';
+import { withdrawalText } from '../../../utils/tournamentText';
 import { eventFeePerPlayer, type ViewTeam } from '../../../utils/tournamentView';
 import type { ListFilter, ListSort } from '../../../hooks/useAdminList';
 import type { Event } from '../../../types';
@@ -71,6 +72,8 @@ export const TeamsView: React.FC<TeamsViewProps> = ({ event, tournament, teams, 
         };
     }, [teams, fee, tournament.teamSize]);
 
+    const clubs = useMemo(() => [...new Set(teams.map(t => t.club).filter((c): c is string => Boolean(c)))].sort((a, b) => a.localeCompare(b, 'pt')), [teams]);
+
     const doImport = () => void run(() => importRegistrations({ tournamentId: tournament._id }), r => {
         const added = r.added === 0 ? 'Não havia inscrições confirmadas por importar.' : `${r.added} ${r.added === 1 ? 'equipa importada' : 'equipas importadas'}.`;
         return r.pending ? `${added} Há ${r.pending} por confirmar em Inscrições.` : added;
@@ -118,16 +121,17 @@ export const TeamsView: React.FC<TeamsViewProps> = ({ event, tournament, teams, 
                 items={teams}
                 getKey={t => t._id}
                 getTitle={t => `${t.code} · ${t.name}`}
-                getSubtitle={t => t.players.join(', ')}
+                getSubtitle={t => [t.players.join(', '), t.club].filter(Boolean).join(' — ')}
                 getStatus={t => <TeamStatus team={t} size={tournament.teamSize} />}
-                search={t => `${t.code} ${t.name} ${t.players.join(' ')} ${t.phone ?? ''}`}
+                search={t => `${t.code} ${t.name} ${t.players.join(' ')} ${t.club ?? ''} ${t.phone ?? ''}`}
                 filters={FILTERS}
                 sorts={SORTS}
-                searchPlaceholder="Pesquisar por letra, equipa ou jogador"
+                searchPlaceholder="Pesquisar por letra, equipa, jogador ou clube"
                 noun={['equipa', 'equipas']}
                 columns={[
                     { header: 'Letra', cell: t => <span className="rounded-md bg-brand-500/15 px-2 py-0.5 font-mono font-bold text-brand-300">{t.code}</span> },
                     { header: 'Equipa', cell: t => <div><div className="font-medium text-white">{t.name}</div><div className="text-xs text-slate-400">{t.players.join(' · ')}</div></div> },
+                    ...(clubs.length ? [{ header: 'Clube', cell: (t: ViewTeam) => <span className="text-slate-300">{t.club ?? '—'}</span> }] : []),
                     ...(tournament.format === 'groups' && !setup ? [{ header: 'Grupo', cell: (t: ViewTeam) => <span className="text-slate-300">{t.group ?? '—'}</span> }] : []),
                     { header: 'Telemóvel', cell: t => <span className="tabular-nums text-slate-400">{t.phone || '—'}</span> },
                     { header: 'Estado', cell: t => <TeamStatus team={t} size={tournament.teamSize} /> },
@@ -138,7 +142,7 @@ export const TeamsView: React.FC<TeamsViewProps> = ({ event, tournament, teams, 
                             <CircleDollarSign size={16} /> {t.paid ? 'Tirar pago' : 'Pagou'}
                         </Button>
                         {!setup && (
-                            <Button size="sm" variant="ghost" disabled={busy} className="text-amber-300 hover:text-amber-200" onClick={() => (t.withdrawn ? void run(() => setWithdrawn({ id: t._id as Id<'tournamentTeams'>, withdrawn: false }), `${t.name} voltou ao torneio.`) : setToWithdraw(t))}>
+                            <Button size="sm" variant="ghost" disabled={busy} className="text-amber-300 hover:text-amber-200" onClick={() => (t.withdrawn ? void run(() => setWithdrawn({ id: t._id as Id<'tournamentTeams'>, withdrawn: false }), r => `${t.name} voltou ao torneio.${r.undone ? ' O sorteio seguinte foi anulado: acabe este jogo e sorteie de novo.' : ''}`) : setToWithdraw(t))}>
                                 {t.withdrawn ? <><Undo2 size={16} /> Voltou</> : <><UserMinus size={16} /> Desistiu</>}
                             </Button>
                         )}
@@ -159,20 +163,20 @@ export const TeamsView: React.FC<TeamsViewProps> = ({ event, tournament, teams, 
                 </div>
             )}
 
-            {editing && <TeamModal tournament={tournament} team={editing === 'new' ? undefined : editing} notify={notify} onClose={() => setEditing(null)} />}
+            {editing && <TeamModal tournament={tournament} team={editing === 'new' ? undefined : editing} clubs={clubs} notify={notify} onClose={() => setEditing(null)} />}
             {toWithdraw && (
                 <ConfirmAction
                     icon={<UserMinus size={20} />}
                     eyebrow="Desistência"
                     title={`A equipa ${toWithdraw.code} desistiu?`}
-                    description={`${toWithdraw.name}: os jogos que ainda não jogou ficam anulados${tournament.format === 'league' ? '' : ' e, nas eliminatórias, o adversário passa'}. Os resultados já lançados contam.`}
+                    description={`${toWithdraw.name}: ${withdrawalText(tournament)} Os resultados já lançados contam.`}
                     confirmLabel="Registar desistência"
                     tone="warning"
                     busy={busy}
                     onCancel={() => setToWithdraw(null)}
-                    onConfirm={() => { const team = toWithdraw; void run(() => setWithdrawn({ id: team._id as Id<'tournamentTeams'>, withdrawn: true }), `${team.name} desistiu: os jogos por disputar ficam anulados.`).then(r => { if (r.ok) setToWithdraw(null); }); }}
+                    onConfirm={() => { const team = toWithdraw; void run(() => setWithdrawn({ id: team._id as Id<'tournamentTeams'>, withdrawn: true }), `${team.name} desistiu: ${withdrawalText(tournament)}`).then(r => { if (r.ok) setToWithdraw(null); }); }}
                 >
-                    <p className="text-sm text-slate-400">Se foi engano, <b className="text-slate-200">Voltou</b> repõe os jogos enquanto a fase final não estiver gerada.</p>
+                    <p className="text-sm text-slate-400">Se foi engano, <b className="text-slate-200">Voltou</b> repõe os jogos, desde que ainda ninguém tenha jogado a ronda seguinte por causa da desistência.</p>
                 </ConfirmAction>
             )}
             {toRemove && (

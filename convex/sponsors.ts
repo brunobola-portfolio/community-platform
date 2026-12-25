@@ -1,11 +1,11 @@
 import { query, mutation, type QueryCtx } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
 import { v } from "convex/values";
-import { requireAdmin, isAdmin } from "./lib/auth";
+import { requireArea, getAccess } from "./lib/auth";
 import { internal } from "./_generated/api";
 import { cleanupStorageOnDelete, reconcileImageUpdate } from "./lib/cascade";
 import { validateRequired, validateMaxLength } from "./lib/validation";
-import { retainUrl } from "./lib/uploads";
+import { claimUpload, retainUrl } from "./lib/uploads";
 
 async function withLogoUrls(ctx: QueryCtx, sponsors: Doc<"sponsors">[]) {
     return Promise.all(
@@ -32,7 +32,7 @@ export const list = query({
 export const listAll = query({
     args: {},
     handler: async (ctx) => {
-        if (!(await isAdmin(ctx))) return [];
+        if (!(await getAccess(ctx, "sponsors"))) return [];
         return withLogoUrls(ctx, await ctx.db.query("sponsors").take(500));
     },
 });
@@ -47,7 +47,7 @@ export const create = mutation({
         active: v.boolean(),
     },
     handler: async (ctx, args) => {
-        const { userId } = await requireAdmin(ctx);
+        const { userId } = await requireArea(ctx, "sponsors");
         validateRequired(args, ["name", "tier"]);
         validateMaxLength(args.name, "name", 200);
         if (args.website) validateMaxLength(args.website, "website", 500);
@@ -55,6 +55,7 @@ export const create = mutation({
             key: "content:create",
             userId,
         });
+        await claimUpload(ctx, args.logo);
         await retainUrl(ctx, args.externalLogo);
         return await ctx.db.insert("sponsors", args);
     },
@@ -71,7 +72,7 @@ export const update = mutation({
         active: v.optional(v.boolean()),
     },
     handler: async (ctx, args) => {
-        const { userId } = await requireAdmin(ctx);
+        const { userId } = await requireArea(ctx, "sponsors");
         if (args.name) validateMaxLength(args.name, "name", 200);
         if (args.website) validateMaxLength(args.website, "website", 500);
         await ctx.runMutation(internal.lib.rateLimit.checkAndConsume, {
@@ -87,7 +88,7 @@ export const update = mutation({
 export const remove = mutation({
     args: { id: v.id("sponsors") },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "sponsors");
         const doc = await ctx.db.get(args.id);
         if (doc) {
             await cleanupStorageOnDelete(ctx, doc, ["logo"], ["externalLogo"]);

@@ -122,6 +122,8 @@ export interface Settings {
 
   // AI Provider Selection ('gemini' | 'openrouter' | 'custom')
   aiProvider?: string;
+  /** Assistant option (convex/lib/aiDefaults.ts); unset or 'manual' keeps the model chosen by hand. */
+  chatQuality?: 'fast' | 'balanced' | 'quality' | 'manual';
   openrouterApiKey?: string; // Write-only: stripped from getAdmin response
   openrouterModel?: string;
   customApiUrl?: string;
@@ -171,6 +173,8 @@ export interface Event {
   // Relationships
   categoryId: string;
   category?: string; // Denormalized field populated in DataContext enrichment
+  /** The club (section) that runs it; unset = the association itself. */
+  clubId?: string;
 
   // Display
   isHighlight?: boolean;

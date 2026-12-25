@@ -66,6 +66,14 @@ classificação até ao pódio. Cada imagem é a plataforma verdadeira com a ass
 demonstração; a música é sintetizada de raiz. Gera-se de novo com os scripts em
 [`media/src`](media/src/README.md).
 
+### A vida de um clube de petanca
+
+[![Community Platform: um clube de petanca, dos treinos ao pódio](media/petanca-poster.png)](media/community-platform-petanca.mp4)
+
+[Descarregar o segundo filme](media/community-platform-petanca.mp4) (78 segundos): a página do clube,
+o acesso de quem o gere, um torneio de petanca, cartazes para as redes, resultados em dois toques, o
+televisor, o sorteio de prémios e o ranking da época.
+
 ## Screenshots
 
 Todos os ecrãs abaixo são da associação de demonstração que vem no repositório (`npx convex
@@ -129,6 +137,8 @@ real.
 | **Sobre** | Geo-assistente IA, mapa interativo, pilares de valores, formulário de contacto |
 | **Equipa** | Corpos sociais por tabs, fotos, hierarquia |
 | **Eventos** | Página própria por evento com o cartaz inteiro; inscrição **sem conta**, por pessoa ou **por equipa**, com lugares, preço, prazo e perguntas do evento; confirmação **por email**; partilha no WhatsApp/Facebook com o cartaz na pré-visualização; export de calendário (Google + ICS); **página do torneio ao vivo** (classificação, jornadas, quadro, pódio) com modo ecrã para o televisor do pavilhão e um **código QR** no televisor e nas folhas impressas que a abre em qualquer telemóvel |
+| **Clubes** | Página por clube ou secção (petanca, teatro, futsal…): horário dos treinos, local, contactos, regulamento, eventos e torneios, e um **ranking da época** opcional |
+| **Sorteios** | Prémios, números por vender e o resultado de cada sorteio; os nomes de quem comprou nunca saem do backoffice |
 | **Blog** | Artigo destaque, filtros por categoria com contagem, pesquisa |
 | **Post** | Leitura imersiva, TTS "Ouvir Artigo", tags, bio do autor, recomendados |
 | **Galeria** | Álbuns com lightbox, navegação por setas/teclado |
@@ -137,13 +147,18 @@ real.
 
 ### Assistente IA
 
-- **RAG**: injeta dados vivos do portal (eventos, equipa, notícias, settings) no contexto do modelo
-- Guardrails de classificação: `ASSOCIACAO / LOCAL / GERAL / FORA_DE_TEMA / INJECTION` + pré-filtro regex
-- Histórico multi-turno (últimas 6 mensagens), links de navegação clicáveis, quick-reply chips
-- TTS em português (Gemini TTS); guardrails, persona e modelos configuráveis pelo admin
+- **A resposta aparece enquanto é escrita**, quase sempre em menos de um segundo, com parar, repetir e sugestões
+- **Vai procurar**: o modelo pede ao servidor a agenda, um evento, os resultados de um torneio, os
+  clubes, as notícias ou os guias de ajuda, por isso responde com o que está publicado agora
+- **Três opções em vez de uma lista de modelos**: Rápido, Equilibrado e Qualidade, cada uma com o
+  custo por mil perguntas e um botão **Testar** que funciona antes de guardar. As opções foram
+  escolhidas a medir modelos com `scripts/ai-bench.mjs`
+- Fica nos assuntos da associação: um filtro trava quem tenta mudar-lhe as regras e o modelo
+  recusa o resto; os links das respostas só levam a páginas do site
+- TTS em português (Gemini TTS); temas, instruções extra e modelos definidos pela direção
 - **Identidade dinâmica**: o assistente apresenta-se com o nome do site vindo das settings
 
-### Painel de administração — 20 separadores, com os nomes que uma direção usa
+### Painel de administração — 22 separadores, com os nomes que uma direção usa
 
 Todas as listas têm pesquisa (`/`), filtros com contagens ao vivo, ordenação e contador de resultados.
 
@@ -151,17 +166,28 @@ Início (o que está por tratar) · Página inicial · Eventos (editor visual, c
 browser, inscrições por pessoa ou por equipa, prazo, torneios) · **Inscrições** (confirmar todas
 as pendentes de uma vez, acrescentar quem ligou, abrir ou fechar inscrições, lista para a porta
 pronta a imprimir, Excel com as equipas e as perguntas do evento, copiar emails, corrigir uma
-inscrição) · **Torneios** (Sueca, futsal, chinquilho, petanca, snooker, matraquilhos ou outro:
-liga, grupos e eliminatórias ou eliminatória direta; equipas a partir das inscrições confirmadas
-num clique, pagamentos, sorteio com mesas e folgas, resultados mesa a mesa — na Sueca a outra
-dupla completa-se até 600 —, adiamentos, desistências, desempates, folhas das jornadas para
-imprimir e classificação ao vivo) · Notícias ·
+inscrição) · **Clubes** (página, calendário, contactos, ranking da época) · **Torneios** (Sueca,
+futsal, chinquilho, petanca, snooker, matraquilhos ou outro: liga, grupos e eliminatórias ou
+eliminatória direta; na petanca também jornadas com fase final, grupos com barragem, suíço e
+consolação; equipas a partir das inscrições confirmadas num clique, pagamentos, sorteio, chamada
+para as pistas com relógio, resultados em dois toques, adiamentos, desistências, desempates pela
+ordem que a direção quiser, folhas das jornadas, certificados e classificação ao vivo) ·
+**Sorteios** (números vendidos no telemóvel, quem deve, contas por vendedor, bilhetes impressos e
+o sorteio no televisor) · Notícias ·
 Membros · Parceiros · Galeria (upload múltiplo por arrastar, legendas, ordenação, capa, apagar
 em lote) · História · Mensagens recebidas (responder por email) · Sócios & Quotas · Documentos ·
-Avisos aos sócios · Categorias · Níveis de Parceria · Acessos (contas e tipos, palavras-passe
-temporárias) · **Email** (serviço, remetente, o que se envia, teste ao vivo, histórico de envios)
-· Assistente virtual (fornecedor, modelos, guardrails, custos, chat de teste) · Definições
+Avisos aos sócios · Categorias · Níveis de Parceria · Acessos (acesso por perfil, com
+limite a alguns clubes; convite por WhatsApp; registo de atividade) · **Email** (serviço, remetente, o que se envia, teste ao vivo, histórico de envios)
+· Assistente virtual (uma chave, três opções, custos, chat de teste) · Definições
 (identidade, marca, fotografia da página inicial, contactos, quotas, Sobre, redes sociais)
+
+**Dar o acesso certo num minuto.** Administrador, Direção, Eventos e torneios, Comunicação e
+Tesouraria abrem só os seus separadores; quem gere o clube de petanca pode ficar limitado a esse
+clube. A palavra-passe temporária tem de ser trocada antes de o backoffice abrir.
+
+**Divulgar**: a partir de um evento ou torneio, cartaz A4, imagens à medida do Instagram, Facebook
+e WhatsApp e textos prontos a colar, com as cores da associação e código QR. Nada se publica
+sozinho: a direção descarrega, copia ou partilha.
 
 Feito para voluntários: aviso de privacidade em `/privacidade` escrito a partir das
 definições, dados de convidados apagados 90 dias depois do evento, e contraste WCAG AA nos dois
@@ -202,10 +228,10 @@ partir das definições.
 
 Os mesmos guias alimentam **manuais para imprimir** (`npm run manual`): documentos A4 com capa,
 índice, capítulos, listas de verificação e cartão de bolso, com a marca de cada instância
-(logótipo, cores, letra) e as capturas dessa instância. A plataforma traz dois: o **manual de
+(logótipo, cores, letra) e as capturas dessa instância. A plataforma traz três: o **manual de
 torneios** para a Direção, do evento ao pódio, incluindo o que o televisor do pavilhão e os
-telemóveis mostram em cada momento, e o **guia do jogador**, curto para enviar num grupo de
-WhatsApp — ver [docs/MANUALS.md](docs/MANUALS.md).
+telemóveis mostram em cada momento; o **manual do clube de petanca**, do acesso ao ranking da
+época e ao sorteio de prémios; e o **guia do jogador**, curto para enviar num grupo de WhatsApp — ver [docs/MANUALS.md](docs/MANUALS.md).
 
 ### Media Studio
 
@@ -220,7 +246,7 @@ narração TTS — uploads vão para o Convex storage, nunca base64.
 | Build | Vite (Rolldown) | 8.3 |
 | Styling | Tailwind CSS (CSS-first, `@tailwindcss/vite`) + clsx + tailwind-merge | 4.3 |
 | Backend | Convex (serverless, tempo real) | 1.47 |
-| Auth | @convex-dev/auth (password) | 0.0.95 |
+| Auth | @convex-dev/auth (password) | 0.0.101 |
 | IA | Google Gemini (@google/genai), camada multi-provedor | 1.52 |
 | Sanitização | DOMPurify (cliente) + server-side | 3.4 |
 
@@ -234,17 +260,17 @@ Browser (React 19 + Vite)
     │
     └── Convex Backend (cloud)
          ├── Queries (públicas)        ← list, getById, getPublic
-         ├── Mutations (auth guards)   ← requireAdmin / requireAuth
+         ├── Mutations (auth guards)   ← requireArea / requireAdmin / requireAuth
          ├── Actions (IA server-side)  ← GEMINI_API_KEY nunca sai do servidor
-         │    ├── chat (RAG + guardrails + classificação)
          │    ├── tts · geoQuery · generateImage · enhanceText
+         ├── Rota HTTP                 ← /assistant/chat: respostas em contínuo, com consultas
          └── Crons                     ← cleanupRateLimits (hora a hora), cleanupOldLogs (diário)
 ```
 
 ### Padrões de segurança
 
-- **Auth guards**: `requireAdmin(ctx)` na primeira linha de todas as mutations admin, `requireAuth(ctx)` nas de user
-- **Soft auth**: `isAdmin(ctx)` em queries que devolvem `[]` para não-admins (sem throw)
+- **Auth guards**: `requireArea(ctx, area)` na primeira linha das mutations do backoffice (`requireAdmin(ctx)` para chaves, acessos e definições), `requireAuth(ctx)` nas de user; a tabela dos perfis é um só ficheiro testado, `convex/lib/permissions.ts`
+- **Soft auth**: `getAccess(ctx, area)` em queries que devolvem `[]` a quem não tem essa área (sem throw)
 - **Rate limiting**: token bucket por ação e por utilizador
 - **Sanitização**: server-side + DOMPurify no cliente; CSP restritiva gerada em build
   (`vite.config.ts`), injetada no HTML final e replicada como header de resposta em
@@ -329,25 +355,25 @@ dígito) e entras no `/admin`.
 
 ### Multi-provedor
 
-Chat, classificação de guardrails e melhoria de texto podem correr em qualquer provedor
-OpenAI-compatível, configurado em **Admin > IA & Chatbot** (chaves são write-only —
+Chat e melhoria de texto podem correr em qualquer provedor
+OpenAI-compatível, configurado em **Admin > Assistente virtual** (chaves são write-only —
 guardadas no servidor, nunca devolvidas ao browser):
 
 | Provedor | Configuração | Notas |
 |----------|--------------|-------|
 | `gemini` (padrão) | `GEMINI_API_KEY` | Único com grounding (pesquisa/mapas) |
-| `openrouter` | Chave + modelo (ex: `openai/gpt-4o-mini`) | Centenas de modelos |
-| `custom` | URL base + modelo (ex: `http://localhost:11434/v1` + `llama3.1`) | Ollama, LM Studio, vLLM |
+| `openrouter` (recomendado) | Uma chave + Rápido, Equilibrado ou Qualidade | Se um modelo falhar, responde outro |
+| `custom` | URL base + modelo (ex: `https://ia.exemplo.pt/v1` + `llama3.1`) | Ollama, LM Studio, vLLM; exige `https`, `http` só em `localhost` |
 
 **TTS, geração de imagens e geo-queries usam sempre Gemini**, independentemente do provedor de chat.
 
-A tab do admin tem um botão **"Testar ligação"** (ida e volta ao fornecedor configurado, com
-modelo e latência) e um **catálogo de modelos ao vivo** para OpenRouter e endpoints próprios —
-o operador valida o fornecedor antes de guardar, sem CLI.
+O botão **Testar** faz uma pergunta real com o que está no ecrã, antes de guardar. Uma chave
+guardada só segue para o endereço para o qual foi gravada. Em **Avançado** continua o catálogo de
+modelos ao vivo, para quem quer um modelo específico.
 
 ### Modelos default
 
-Configuráveis por instância em Admin > IA & Chatbot; defaults em
+Configuráveis por instância em Admin > Assistente virtual; defaults em
 [convex/lib/aiDefaults.ts](convex/lib/aiDefaults.ts):
 
 | Função | Modelo default | Fallback |
@@ -421,7 +447,7 @@ Referência completa em [docs/DESIGN-SYSTEM.md](docs/DESIGN-SYSTEM.md).
 ## Contribuição
 
 Ver [CONTRIBUTING.md](CONTRIBUTING.md). Destaques: function components only, TypeScript
-strict (sem `any`), Tailwind exclusivamente, `requireAdmin(ctx)` na primeira linha das
+strict (sem `any`), Tailwind exclusivamente, `requireArea(ctx, area)` na primeira linha das
 mutations admin, ficheiros < 300 linhas.
 
 Reportes de segurança: [SECURITY.md](SECURITY.md). Histórico de versões: [CHANGELOG.md](CHANGELOG.md). Trabalho planeado: [ROADMAP.md](ROADMAP.md).

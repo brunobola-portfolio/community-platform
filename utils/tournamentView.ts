@@ -1,56 +1,40 @@
-import { computeStandings, type StandingRow } from '../convex/lib/tournament/standings';
-import { playerKey } from '../convex/lib/tournament/teamNames';
+import { BARRAGE_ROUND_LABEL } from '../convex/lib/tournament/barrage';
 import { knockoutRoundTotal, roundName } from '../convex/lib/tournament/bracket';
-import type { ScoringRules, TournamentFormat } from '../convex/lib/tournament/rules';
+import { undoLastDraw } from '../convex/lib/tournament/draw';
+import { copyState, isPending as pending, type MatchState, type MatchStatus, type TeamState, type TournamentState } from '../convex/lib/tournament/model';
+import { phaseOf, type Phase } from '../convex/lib/tournament/phase';
+import type { FormatRules, MatchStage } from '../convex/lib/tournament/rules';
+import { finalPlacings } from '../convex/lib/tournament/placings';
+import { cutoffTies as tiesOf, type CutoffTie } from '../convex/lib/tournament/qualify';
+import { tournamentTables, type TournamentTable } from '../convex/lib/tournament/tables';
+import { playerKey } from '../convex/lib/tournament/teamNames';
 
 /**
  * What the backoffice, the public page and the printouts derive from a
  * tournament: rounds, who rests, progress, group tables and the podium. One
  * shape covers the admin query and the public one (which omits private fields).
+ * The words around them are in tournamentText.ts.
  */
 
-export type MatchStage = 'league' | 'group' | 'knockout';
-export type MatchStatus = 'scheduled' | 'played' | 'postponed' | 'void' | 'bye';
+export type { MatchStage, MatchStatus };
 
-export interface ViewTeam {
-    _id: string;
+export interface ViewTeam extends TeamState {
     code: string;
-    name: string;
     players: string[];
-    group?: string;
-    withdrawn?: boolean;
     paid?: boolean;
     phone?: string;
     registrationId?: string;
-    seed?: number;
     /** The registration this team came from was cancelled or deleted after the import. */
     registrationGone?: 'cancelled' | 'removed';
 }
 
-export interface ViewMatch {
-    _id: string;
-    stage: MatchStage;
-    round: number;
-    group?: string;
-    slot: number;
-    table?: number;
-    teamA?: string;
-    teamB?: string;
-    scoreA?: number;
-    scoreB?: number;
-    winner?: string;
-    status: MatchStatus;
-    thirdPlace?: boolean;
-}
+export type ViewMatch = MatchState;
 
-export interface ViewTournament {
-    format: TournamentFormat;
+export interface ViewTournament extends FormatRules {
     status: 'setup' | 'running' | 'finished';
-    legs: number;
     scoreLabel: string;
     gamesPerMatch?: number;
-    scoring: ScoringRules;
-    qualifiersPerGroup?: number;
+    preset?: string;
 }
 
 export interface RoundView {
@@ -61,6 +45,8 @@ export interface RoundView {
     matches: ViewMatch[];
     /** Teams with no match in a league or group round (odd counts). */
     resting: ViewTeam[];
+    /** Teams that win the round without an opponent (13–7), or wait for the next match of their pool. */
+    exempt: ViewTeam[];
     done: boolean;
 }
 
@@ -69,39 +55,55 @@ export function entryNoun(teamSize: number): { one: string; many: string } {
     return teamSize === 1 ? { one: 'jogador', many: 'jogadores' } : { one: 'equipa', many: 'equipas' };
 }
 
-export const isPending = (m: ViewMatch) => m.status === 'scheduled' || m.status === 'postponed';
+export const isPending = (m: ViewMatch) => pending(m);
 export const isCountable = (m: ViewMatch) => m.status !== 'bye' && m.status !== 'void';
 
 export function teamIndex(teams: ViewTeam[]): Map<string, ViewTeam> {
     return new Map(teams.map((t) => [t._id, t]));
 }
 
-/** League and group rounds ("Jornada 3"), then knockout rounds by name. */
-export function roundsOf(matches: ViewMatch[], teams: ViewTeam[]): RoundView[] {
+type RoundRules = Pick<FormatRules, 'format' | 'groupMode'>;
+
+/** One league or group round; the exempt teams come apart from the matches to play. */
+function firstStageRound(n: number, all: ViewMatch[], teams: ViewTeam[], rules?: RoundRules): RoundView {
+    const inRound = all.filter((m) => m.round === n).sort((a, b) => (a.group ?? '').localeCompare(b.group ?? '') || a.slot - b.slot);
+    const playing = new Set(inRound.flatMap((m) => [m.teamA, m.teamB]));
+    const { stage } = inRound[0];
+    const barrage = stage === 'group' && rules?.groupMode === 'barrage';
+    const exempt = new Set(inRound.filter((m) => m.status === 'bye').map((m) => m.winner));
+    // In a pool with a decider, whoever is not playing is already through, or out: nobody rests
+    const resting = barrage ? [] : teams.filter((t) => !t.withdrawn && !playing.has(t._id) && (stage === 'league' || inRound.some((m) => m.group === t.group)));
+    return {
+        key: `r${n}`,
+        label: barrage ? BARRAGE_ROUND_LABEL[n] : `${n}.ª jornada`,
+        stage,
+        round: n,
+        // Nor the exempt round of a team that left: void, with nobody on the other side
+        matches: inRound.filter((m) => m.status !== 'bye' && !(m.status === 'void' && !m.teamB)),
+        resting,
+        exempt: teams.filter((t) => exempt.has(t._id)),
+        done: inRound.every((m) => !isPending(m)),
+    };
+}
+
+function bracketRounds(stage: 'knockout' | 'consolation', matches: ViewMatch[]): RoundView[] {
+    const bracket = matches.filter((m) => m.stage === stage);
+    const total = knockoutRoundTotal(bracket);
     const rounds: RoundView[] = [];
-    const robin = matches.filter((m) => m.stage !== 'knockout');
-    const numbers = [...new Set(robin.map((m) => m.round))].sort((a, b) => a - b);
-    for (const n of numbers) {
-        const inRound = robin.filter((m) => m.round === n).sort((a, b) => (a.group ?? '').localeCompare(b.group ?? '') || a.slot - b.slot);
-        const playing = new Set(inRound.flatMap((m) => [m.teamA, m.teamB]));
-        rounds.push({
-            key: `r${n}`,
-            label: `${n}.ª jornada`,
-            stage: inRound[0].stage,
-            round: n,
-            matches: inRound,
-            resting: teams.filter((t) => !t.withdrawn && !playing.has(t._id) && (inRound[0].stage === 'league' || inRound.some((m) => m.group === t.group))),
-            done: inRound.every((m) => !isPending(m)),
-        });
-    }
-    const knockout = matches.filter((m) => m.stage === 'knockout');
-    const total = knockoutRoundTotal(knockout);
     for (let r = 1; r <= total; r++) {
-        const inRound = knockout.filter((m) => m.round === r && m.status !== 'bye').sort((a, b) => Number(Boolean(a.thirdPlace)) - Number(Boolean(b.thirdPlace)) || a.slot - b.slot);
+        const inRound = bracket.filter((m) => m.round === r && m.status !== 'bye').sort((a, b) => Number(Boolean(a.thirdPlace)) - Number(Boolean(b.thirdPlace)) || a.slot - b.slot);
         if (!inRound.length) continue;
-        rounds.push({ key: `k${r}`, label: roundName(r, total), stage: 'knockout', round: r, matches: inRound, resting: [], done: inRound.every((m) => !isPending(m)) });
+        const name = roundName(r, total);
+        rounds.push({ key: `${stage[0]}${r}`, label: stage === 'consolation' ? `Consolação · ${name}` : name, stage, round: r, matches: inRound, resting: [], exempt: [], done: inRound.every((m) => !isPending(m)) });
     }
     return rounds;
+}
+
+/** League and group rounds ("Jornada 3"), then knockout rounds by name, then the consolation. */
+export function roundsOf(matches: ViewMatch[], teams: ViewTeam[], rules?: RoundRules): RoundView[] {
+    const first = matches.filter((m) => m.stage === 'league' || m.stage === 'group');
+    const numbers = [...new Set(first.map((m) => m.round))].sort((a, b) => a - b);
+    return [...numbers.map((n) => firstStageRound(n, first, teams, rules)), ...bracketRounds('knockout', matches), ...bracketRounds('consolation', matches)];
 }
 
 /** The round to open by default: the first one with something still to play. */
@@ -109,47 +111,82 @@ export function currentRound(rounds: RoundView[]): RoundView | undefined {
     return rounds.find((r) => !r.done) ?? rounds[rounds.length - 1];
 }
 
-export function progress(matches: ViewMatch[]): { played: number; total: number; percent: number } {
+/** `undrawn`: matches certain to come but not drawn yet, so the bar never reads 100% between two rounds. */
+export function progress(matches: ViewMatch[], undrawn = 0): { played: number; total: number; percent: number } {
     const counted = matches.filter(isCountable);
     const played = counted.filter((m) => m.status === 'played').length;
-    return { played, total: counted.length, percent: counted.length ? Math.round((played / counted.length) * 100) : 0 };
+    const total = counted.length + undrawn;
+    return { played, total, percent: total ? Math.round((played / total) * 100) : 0 };
 }
 
-/** One table per group, or a single table for a league. */
-export function tables(tournament: ViewTournament, teams: ViewTeam[], matches: ViewMatch[]): { group?: string; rows: StandingRow[] }[] {
-    const toRow = (t: ViewTeam) => ({ id: t._id, name: t.name, withdrawn: t.withdrawn });
-    if (tournament.format === 'league') {
-        return [{ rows: computeStandings(teams.map(toRow), matches.filter((m) => m.stage === 'league'), tournament.scoring) }];
+export const viewState = (tournament: FormatRules, teams: ViewTeam[], matches: ViewMatch[]): TournamentState => ({ rules: tournament, teams, matches });
+
+/** What is left to play and to draw, for any format. */
+export const phaseFor = (tournament: FormatRules, teams: ViewTeam[], matches: ViewMatch[]): Phase => phaseOf(viewState(tournament, teams, matches));
+
+/** The round that can still be drawn again ("4.ª jornada", "Quartos de final"): drawn after the first and nobody played it. */
+export function undoableDraw(tournament: FormatRules, teams: ViewTeam[], matches: ViewMatch[]): string | null {
+    try {
+        const label = undoLastDraw(copyState(viewState(tournament, teams, matches)));
+        // The final comes by itself after the semi-finals: there is no draw to repeat
+        return label === 'Final' ? null : label;
+    } catch {
+        return null;
     }
-    const groups = [...new Set(teams.map((t) => t.group).filter((g): g is string => Boolean(g)))].sort();
-    return groups.map((group) => ({
-        group,
-        rows: computeStandings(teams.filter((t) => t.group === group).map(toRow), matches.filter((m) => m.group === group), tournament.scoring),
-    }));
+}
+
+/** Teams level on every criterion across the line of who goes through: the board has to choose. */
+export function cutoffTies(tournament: ViewTournament, teams: ViewTeam[], matches: ViewMatch[]): CutoffTie[] {
+    return tiesOf(tournament, tables(tournament, teams, matches));
+}
+
+/** One table per group, or a single table for a league and for rounds. */
+export function tables(tournament: ViewTournament, teams: ViewTeam[], matches: ViewMatch[]): TournamentTable[] {
+    return tournamentTables(tournament, teams, matches);
+}
+
+/** How many rows of a table go through, when a final stage follows it. */
+export function qualifiersOf(tournament: ViewTournament, group: string | undefined): number | undefined {
+    if (group) return tournament.qualifiersPerGroup ?? 2;
+    return tournament.format === 'rounds' && tournament.qualifiers ? tournament.qualifiers : undefined;
+}
+
+export interface PodiumPlace { team: ViewTeam; place: number }
+
+/** Winner, runner-up and, where there is such a match, 3rd place of a bracket whose final is decided. */
+function bracketTop(bracket: ViewMatch[], byId: Map<string, ViewTeam>): PodiumPlace[] {
+    const total = knockoutRoundTotal(bracket);
+    const final = bracket.find((m) => m.round === total && !m.thirdPlace);
+    if (!final?.winner) return [];
+    const ids = [final.winner, final.winner === final.teamA ? final.teamB : final.teamA, bracket.find((m) => m.thirdPlace)?.winner];
+    return ids.flatMap((id, i) => {
+        const team = id ? byId.get(id) : undefined;
+        return team ? [{ team, place: i + 1 }] : [];
+    });
 }
 
 /**
- * First, second and third once they are known: the knockout final and 3rd
- * place match, or the top of a finished league.
+ * The first three places once they are known, best first. A finished
+ * tournament shows its final places, shared ones included, the same as the
+ * certificates and the ranking; before that, a bracket already decided.
  */
-export function podium(tournament: ViewTournament, teams: ViewTeam[], matches: ViewMatch[]): (ViewTeam | undefined)[] {
+export function podium(tournament: ViewTournament, teams: ViewTeam[], matches: ViewMatch[]): PodiumPlace[] {
     const byId = teamIndex(teams);
     const knockout = matches.filter((m) => m.stage === 'knockout');
-    if (knockout.length) {
-        const total = knockoutRoundTotal(knockout);
-        const final = knockout.find((m) => m.round === total && !m.thirdPlace);
-        const third = knockout.find((m) => m.thirdPlace);
-        if (!final?.winner) return [];
-        const runnerUp = final.winner === final.teamA ? final.teamB : final.teamA;
-        const thirdWinner = third?.winner;
-        return [byId.get(final.winner), runnerUp ? byId.get(runnerUp) : undefined, thirdWinner ? byId.get(thirdWinner) : undefined];
-    }
-    if (tournament.format !== 'league' || tournament.status !== 'finished') return [];
-    const [table] = tables(tournament, teams, matches);
-    return table.rows.filter((r) => !r.withdrawn).slice(0, 3).map((r) => byId.get(r.teamId));
+    if (tournament.status !== 'finished') return bracketTop(knockout, byId);
+    // Closed without a single result: everyone is level, and nobody won
+    if (!matches.some((m) => m.status === 'played') && !knockout.length) return [];
+    return finalPlacings(tournament, teams, matches).filter((p) => p.place <= 3).flatMap(({ teamId, place }) => {
+        const team = byId.get(teamId);
+        return team ? [{ team, place }] : [];
+    });
 }
 
-/** "Jogo adiado", "Por jogar", "Desistência"… for a status chip. */
+/** Who won the consolation, once its final is decided. */
+export function consolationWinner(teams: ViewTeam[], matches: ViewMatch[]): ViewTeam | undefined {
+    return bracketTop(matches.filter((m) => m.stage === 'consolation'), teamIndex(teams))[0]?.team;
+}
+
 export const STATUS_LABEL: Record<MatchStatus, string> = {
     scheduled: 'Por jogar',
     played: 'Terminado',

@@ -33,6 +33,7 @@ import {
   Ticket,
 } from 'lucide-react';
 import { MyRegistrationsTab } from '../components/member/MyRegistrationsTab';
+import { TemporaryPasswordNotice } from '../components/member/TemporaryPasswordNotice';
 import { useMyRegistrations } from '../hooks/useMyRegistrations';
 import { ChangePasswordModal } from '../components/ChangePasswordModal';
 import { isEventUpcoming } from '../utils/eventTime';
@@ -94,7 +95,7 @@ const getQuotaInfo = (quotaPaidUntil: string | null | undefined): QuotaInfo => {
     badgeLabel: 'Sem registo',
     badgeClassName: 'bg-slate-500/20 text-slate-600 dark:text-slate-400 border-slate-500/30',
     cardBadgeClassName: 'bg-slate-500/20 text-slate-300 border-slate-500/30',
-    cardText: 'Contacta a direção para regularizar o teu registo de sócio.',
+    cardText: 'Contacte a direção para regularizar o seu registo de sócio.',
     nextPayment: '—',
   };
 };
@@ -420,7 +421,7 @@ const PaymentModalContent: React.FC<PaymentModalContentProps> = ({ settings: pub
       </div>
 
       <p className="text-slate-600 dark:text-slate-400 text-xs text-center">
-        Após o pagamento, a direção confirma e atualiza o estado da tua quota. Em caso de dúvida contacta {settings.contactEmail}.
+        Após o pagamento, a direção confirma e atualiza o estado da sua quota. Em caso de dúvida, contacte {settings.contactEmail}.
       </p>
     </div>
   );
@@ -454,7 +455,8 @@ export const MemberArea: React.FC<{ onLogout: () => void }> = ({ onLogout }) => 
   const activeRegistrations = mine.registrations?.filter(r => r.status !== 'cancelled' && isEventUpcoming(r.event.date)).length ?? 0;
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const [showPaymentModal, setShowPaymentModal] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
+  const [showPassword, setShowPassword] = useState<'temporary' | 'change' | null>(null);
+  const openPassword = () => setShowPassword(me?.mustChangePassword ? 'temporary' : 'change');
   const [isFlipped, setIsFlipped] = useState(false);
 
   // Navigation Tabs
@@ -487,15 +489,22 @@ export const MemberArea: React.FC<{ onLogout: () => void }> = ({ onLogout }) => 
                 <p className="text-slate-600 dark:text-slate-400">Bem-vindo à sua área reservada. <Link to="/ajuda" className="rounded-sm font-medium text-brand-700 underline-offset-4 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500 dark:text-brand-400">Precisa de ajuda?</Link></p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-                <Button variant="ghost" onClick={() => setShowPassword(true)} className="flex items-center gap-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+                {Boolean(me?.areas.length) && (
+                    <Link to="/admin" className="inline-flex h-11 items-center gap-2 rounded-2xl border border-slate-300 px-5 text-sm font-medium text-slate-700 transition-colors hover:border-brand-500/50 hover:text-slate-900 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500 dark:border-slate-700 dark:text-slate-200 dark:hover:text-white">
+                        <ShieldCheck size={18} aria-hidden="true" /> Gerir o site
+                    </Link>
+                )}
+                <Button variant="ghost" onClick={openPassword} className="flex items-center gap-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
                     <KeyRound size={18} /> Alterar palavra-passe
                 </Button>
                 <Button variant="ghost" onClick={onLogout} className="flex items-center gap-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
                     <LogOut size={18} /> Terminar Sessão
                 </Button>
             </div>
-            <ChangePasswordModal isOpen={showPassword} onClose={() => setShowPassword(false)} />
         </div>
+        <TemporaryPasswordNotice show={Boolean(me?.mustChangePassword)} onChange={openPassword} />
+        {/* Mounted per kind: once the password is saved the account changes, and the dialog still has to say so */}
+        {showPassword && <ChangePasswordModal key={showPassword} isOpen temporary={showPassword === 'temporary'} onClose={() => setShowPassword(null)} />}
 
         {/* Tab Navigation */}
         <div role="tablist" aria-label="Secções da área de sócio" className="flex gap-2 mb-8 overflow-x-auto p-1 no-scrollbar">

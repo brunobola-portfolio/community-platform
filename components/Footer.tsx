@@ -12,6 +12,7 @@ import { MapPin, Mail, Phone, ArrowUpRight, ShieldCheck } from 'lucide-react';
 import { Facebook, Instagram } from './ui/BrandIcons';
 import { PlatformCredit } from './PlatformCredit';
 import { useData } from '../context/DataContext';
+import { useClubs } from '../hooks/useClubs';
 import { mapsSearchUrl, sanitizeExternalUrl, sanitizeUrl } from '../utils/security';
 
 const FOOTER_LINK = 'text-slate-600 dark:text-slate-400 hover:text-brand-700 dark:hover:text-brand-400 transition-colors rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500';
@@ -24,6 +25,7 @@ interface FooterProps {
 
 export const Footer: React.FC<FooterProps> = ({ onContact, onAdminLogin, onNavigate }) => {
   const { settings } = useData();
+  const hasClubs = useClubs().length > 0;
 
   const addressParts = settings.address ? settings.address.split(',') : [];
   const addressLine1 = addressParts.slice(0, 2).join(',');
@@ -80,6 +82,7 @@ export const Footer: React.FC<FooterProps> = ({ onContact, onAdminLogin, onNavig
               <ul className="space-y-4 text-sm text-center md:text-left">
                 <li><button onClick={() => onNavigate?.('blog')} className="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white md:hover:translate-x-2 transition-all inline-flex items-center group rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500">Notícias <ArrowUpRight size={12} className="ml-1 opacity-0 group-hover:opacity-100"/></button></li>
                 <li><button onClick={() => onNavigate?.('events')} className="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white md:hover:translate-x-2 transition-all inline-flex items-center group rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500">Agenda Cultural <ArrowUpRight size={12} className="ml-1 opacity-0 group-hover:opacity-100"/></button></li>
+                {hasClubs && <li><button onClick={() => onNavigate?.('clubs')} className="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white md:hover:translate-x-2 transition-all inline-flex items-center group rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500">Clubes <ArrowUpRight size={12} className="ml-1 opacity-0 group-hover:opacity-100"/></button></li>}
                 <li><button onClick={() => onNavigate?.('about')} className="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white md:hover:translate-x-2 transition-all inline-flex items-center group rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500">Sobre Nós <ArrowUpRight size={12} className="ml-1 opacity-0 group-hover:opacity-100"/></button></li>
                 <li><button onClick={onContact} className="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white md:hover:translate-x-2 transition-all inline-flex items-center group rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500">Contacte-nos <ArrowUpRight size={12} className="ml-1 opacity-0 group-hover:opacity-100"/></button></li>
                 <li><Link to="/ajuda" className="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white md:hover:translate-x-2 transition-all inline-flex items-center group rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500">Ajuda <ArrowUpRight size={12} className="ml-1 opacity-0 group-hover:opacity-100"/></Link></li>

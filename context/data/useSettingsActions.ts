@@ -74,6 +74,7 @@ export function useSettingsActions({ logActivity }: ActionDeps) {
           showChatbotBubble: s.showChatbotBubble,
           ttsModel: s.ttsModel,
           aiProvider: s.aiProvider,
+          chatQuality: s.chatQuality,
           openrouterApiKey: s.openrouterApiKey || undefined,
           openrouterModel: s.openrouterModel,
           customApiUrl: s.customApiUrl,

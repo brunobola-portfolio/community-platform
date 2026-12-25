@@ -113,7 +113,7 @@ export const generateImage = action({
     const startTime = Date.now();
     let userId = "unknown";
     try {
-      userId = (await ctx.runQuery(api.lib.actionAuth.checkAdminAuth)) as string;
+      userId = (await ctx.runQuery(api.lib.actionAuth.checkStaffAuth)) as string;
     } catch {
       throw new ConvexError("Só administradores podem gerar imagens.");
     }

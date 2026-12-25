@@ -1,5 +1,5 @@
 /**
- * The page a link-preview crawler reads when an event or an article is shared.
+ * The page a link-preview crawler reads when an event, an article or a club is shared.
  *
  * The portal is a single-page app: WhatsApp, Facebook, LinkedIn and Telegram
  * fetch the HTML without running JavaScript, so every shared link used to show
@@ -15,7 +15,7 @@ export interface ShareCard {
     image?: string;
     /** The public URL of the content; the preview is attributed to it. */
     canonicalUrl: string;
-    type: 'article' | 'event';
+    type: 'article' | 'event' | 'page';
 }
 
 /** Longest description a preview card shows before truncating on its own. */

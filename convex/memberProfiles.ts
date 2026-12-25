@@ -1,6 +1,6 @@
 import { query, mutation } from "./_generated/server";
 import { v, ConvexError } from "convex/values";
-import { requireAdmin, isAdmin, getCurrentUser } from "./lib/auth";
+import { getCurrentUser, requireArea, getAccess } from "./lib/auth";
 import { validateMaxLength, validateEmail } from "./lib/validation";
 
 // Quota profile of the signed-in user, matched by account email.
@@ -29,7 +29,7 @@ export const mine = query({
 export const list = query({
     args: {},
     handler: async (ctx) => {
-        if (!(await isAdmin(ctx).catch(() => false))) return null;
+        if (!(await getAccess(ctx, "members"))) return null;
         const profiles = await ctx.db.query("memberProfiles").collect();
         return profiles.map((p) => ({
             id: p._id,
@@ -49,7 +49,7 @@ export const upsert = mutation({
         notes: v.optional(v.string()),
     },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "members");
         const email = args.email.trim().toLowerCase();
         if (!validateEmail(email)) {
             throw new ConvexError("Email inválido.");
@@ -88,7 +88,7 @@ export const upsert = mutation({
 export const remove = mutation({
     args: { id: v.id("memberProfiles") },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "members");
         const existing = await ctx.db.get(args.id);
         if (!existing) {
             throw new ConvexError("Registo de sócio não encontrado.");

@@ -1,12 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarDays, Expand, MapPin, X } from 'lucide-react';
-import { StandingsTable } from './StandingsTable';
-import { PublicRounds } from './PublicRounds';
-import { PodiumStage } from './PodiumStage';
-import { BracketView } from './BracketView';
+import { Expand, Megaphone, X } from 'lucide-react';
+import { inPlay } from '../../convex/lib/tournament/courts';
+import { courtNoun } from '../../utils/tournamentText';
 import { LiveQr } from './LiveQr';
-import { shortUrl } from '../../utils/qr';
-import { currentRound, podium, progress, publicPhase, roundsOf, tables, teamIndex, type PublicPhase, type ViewMatch, type ViewTeam, type ViewTournament } from '../../utils/tournamentView';
+import { PhoneSlide, WelcomeSlide } from './VenueWelcome';
+import { venueSlides, type Slide } from './venueSlides';
+import { phaseFor, progress, publicPhase, teamIndex, type PublicPhase, type ViewMatch, type ViewTeam, type ViewTournament } from '../../utils/tournamentView';
 
 interface VenueScreenProps {
     title: string;
@@ -26,76 +25,48 @@ const PHASE_LABEL: Record<PublicPhase, string> = { setup: 'Em breve', drawn: 'So
 /** Seconds each slide stays up: long enough to find your team from the back of the room. */
 const SLIDE_SECONDS = 20;
 
-type Slide = { key: string; title: string; body: React.ReactNode };
+/** A call stays on every slide this long, so nobody misses it while the table is up. */
+const FRESH_CALL_MS = 3 * 60_000;
 
-/** Before the draw: what, when and where, and the code to follow it on a phone. */
-const WelcomeSlide: React.FC<{ when: string; location?: string; url: string }> = ({ when, location, url }) => (
-    <div className="flex h-full flex-col items-center justify-center gap-16 text-center lg:flex-row lg:text-left">
-        <div className="max-w-3xl space-y-6">
-            <p className="flex items-center justify-center gap-4 text-4xl font-semibold text-white md:text-5xl lg:justify-start"><CalendarDays size={44} aria-hidden="true" className="shrink-0 text-brand-300" /> {when}</p>
-            {location && <p className="flex items-center justify-center gap-4 text-3xl text-slate-200 md:text-4xl lg:justify-start"><MapPin size={40} aria-hidden="true" className="shrink-0 text-brand-300" /> {location}</p>}
-            <p className="pt-4 text-2xl leading-relaxed text-slate-400 md:text-3xl">Os jogos e a classificação aparecem aqui assim que o sorteio estiver feito.</p>
-        </div>
-        <BigQr url={url} />
-    </div>
-);
-
-const BigQr: React.FC<{ url: string }> = ({ url }) => (
-    <figure className="flex flex-col items-center gap-4">
-        <LiveQr url={url} className="h-72 w-72 p-3 md:h-80 md:w-80" />
-        <figcaption className="text-center">
-            <span className="block text-2xl font-semibold text-white">Siga no telemóvel</span>
-            <span className="block text-lg text-slate-400">Aponte a câmara ao código</span>
-        </figcaption>
-    </figure>
-);
-
-/** Once a cycle: the code at full size, for whoever arrived late or sits at the back. */
-const PhoneSlide: React.FC<{ url: string }> = ({ url }) => (
-    <div className="flex h-full flex-col items-center justify-center gap-16 text-center lg:flex-row lg:text-left">
-        <div className="max-w-3xl space-y-6">
-            <p className="font-serif text-5xl font-bold text-white">A classificação no seu telemóvel</p>
-            <ol className="space-y-3 text-3xl text-slate-200">
-                <li><span className="mr-3 font-bold text-brand-300">1</span>Abra a câmara do telemóvel</li>
-                <li><span className="mr-3 font-bold text-brand-300">2</span>Aponte ao código</li>
-                <li><span className="mr-3 font-bold text-brand-300">3</span>Toque no link que aparece</li>
-            </ol>
-            <p className="pt-2 text-2xl text-slate-400">ou abra <span className="text-white">{shortUrl(url)}</span></p>
-        </div>
-        <BigQr url={url} />
+/** The latest calls, in a band across the screen: "Pista 3 · Os Ases × Bola Preta". */
+const FreshCalls: React.FC<{ calls: ViewMatch[]; court: string; byId: Map<string, ViewTeam> }> = ({ calls, court, byId }) => (
+    <div role="status" className="flex flex-wrap items-center gap-x-10 gap-y-2 bg-brand-600 px-8 py-3 text-white">
+        <Megaphone size={32} aria-hidden="true" className="shrink-0" />
+        {calls.map(m => (
+            <p key={m._id} className="text-3xl"><b className="mr-3">{court} {m.table}:</b>{byId.get(m.teamA ?? '')?.name} × {byId.get(m.teamB ?? '')?.name}</p>
+        ))}
     </div>
 );
 
 /**
  * For the TV or projector in the room: big type, no menus, and it cycles on
- * its own between the table(s), the round being played and the bracket. The
- * QR code in the corner puts the same page on everyone's phone.
+ * its own between the calls, the table(s), the round being played and the
+ * brackets. A fresh call also crosses every slide for three minutes. The QR
+ * code in the corner puts the same page on everyone's phone.
  * Dark on purpose, like a scoreboard, whatever theme the laptop is in.
  */
 export const VenueScreen: React.FC<VenueScreenProps> = ({ title, when, location, url, tournament, teams, matches, onExit }) => {
     const byId = useMemo(() => teamIndex(teams), [teams]);
     const [index, setIndex] = useState(0);
     const [clock, setClock] = useState(() => new Date());
-    const live = currentRound(roundsOf(matches, teams));
-    const top = podium(tournament, teams, matches);
-    const { played, total } = progress(matches);
+    const { played, total } = progress(matches, phaseFor(tournament, teams, matches).undrawn);
     const phase = publicPhase(tournament.status, played);
-    // Points under each name on the podium; a knockout has no running total to show
-    const byScore = tournament.scoring.rankBy === 'scored';
-    const podiumScores = tournament.format === 'league' ? new Map(tables(tournament, teams, matches)[0]?.rows.map(r => [r.teamId, byScore ? r.scored : r.points])) : undefined;
 
-    const slides: Slide[] = phase === 'setup' || !matches.length ? [{ key: 'welcome', title: 'Bem-vindos', body: <WelcomeSlide when={when} location={location} url={url} /> }] : [
-        ...(top[0] ? [{ key: 'podium', title: 'Pódio', body: <PodiumStage top={top} scores={podiumScores} scoreLabel={byScore ? tournament.scoreLabel : 'pontos'} /> }] : []),
-        ...(tournament.format !== 'knockout' ? tables(tournament, teams, matches).map(t => ({
-            key: `t${t.group ?? ''}`,
-            title: t.group ? `Classificação · Grupo ${t.group}` : 'Classificação',
-            body: <StandingsTable rows={t.rows} teams={byId} rankBy={tournament.scoring.rankBy} scoreLabel={tournament.scoreLabel} qualifiers={t.group ? tournament.qualifiersPerGroup : undefined} large />,
-        })) : []),
-        ...(live ? [{ key: 'round', title: live.label, body: <PublicRounds teams={teams} matches={matches} byId={byId} scoreLabel={tournament.scoreLabel} large fixedRoundKey={live.key} /> }] : []),
-        ...(matches.some(m => m.stage === 'knockout') ? [{ key: 'bracket', title: 'Quadro', body: <BracketView matches={matches} teams={byId} large /> }] : []),
-        { key: 'phone', title: 'Siga no telemóvel', body: <PhoneSlide url={url} /> },
-    ];
+    // The podium is the first slide: closing the tournament must show it at once,
+    // not after the rotation comes round
+    const [shownPhase, setShownPhase] = useState(phase);
+    if (shownPhase !== phase) {
+        setShownPhase(phase);
+        setIndex(0);
+    }
+
+    const slides: Slide[] = phase === 'setup' || !matches.length
+        ? [{ key: 'welcome', title: 'Bem-vindos', body: <WelcomeSlide when={when} location={location} url={url} /> }]
+        : [...venueSlides({ tournament, teams, matches, byId }), { key: 'phone', title: 'Siga no telemóvel', body: <PhoneSlide url={url} /> }];
     const slide = slides[index % slides.length];
+    const fresh = tournament.status === 'running' && slide.key !== 'calls'
+        ? inPlay(matches).filter(m => clock.getTime() - (m.startedAt ?? 0) < FRESH_CALL_MS).sort((a, b) => (b.startedAt ?? 0) - (a.startedAt ?? 0)).slice(0, 3)
+        : [];
     const bigCode = slide.key === 'welcome' || slide.key === 'phone';
 
     // Held in a ref: the parent re-renders on every result, and a new onExit must not restart
@@ -138,6 +109,7 @@ export const VenueScreen: React.FC<VenueScreenProps> = ({ title, when, location,
                     <button type="button" onClick={onExit} aria-label="Sair do modo ecrã" title="Sair do modo ecrã" className="rounded-xl border border-white/15 p-3 hover:bg-white/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500"><X size={20} /></button>
                 </div>
             </header>
+            {fresh.length > 0 && <FreshCalls calls={fresh} court={courtNoun(tournament).one} byId={byId} />}
             <main className="flex-1 overflow-hidden px-8 py-6" aria-live="polite">
                 {!bigCode && <h2 className="mb-4 text-2xl font-semibold text-slate-200">{slide.title}</h2>}
                 {slide.body}

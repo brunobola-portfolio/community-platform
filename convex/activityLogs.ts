@@ -1,12 +1,12 @@
 import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
-import { requireAdmin, isAdmin as checkIsAdmin } from "./lib/auth";
+import { requireArea, getAccess } from "./lib/auth";
 import { validateMaxLength } from "./lib/validation";
 
 export const list = query({
     args: {},
     handler: async (ctx) => {
-        if (!(await checkIsAdmin(ctx))) return [];
+        if (!(await getAccess(ctx, "logs"))) return [];
         return await ctx.db
             .query("activityLogs")
             .withIndex("by_timestamp")
@@ -23,7 +23,7 @@ export const create = mutation({
         user: v.optional(v.string()),
     },
     handler: async (ctx, args) => {
-        const { user: userDoc } = await requireAdmin(ctx);
+        const { user: userDoc } = await requireArea(ctx, "any");
         validateMaxLength(args.action, "action", 200);
         validateMaxLength(args.target, "target", 200);
         validateMaxLength(args.description, "description", 1000);

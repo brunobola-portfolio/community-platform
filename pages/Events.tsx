@@ -26,6 +26,7 @@ import { RegistrationDone } from '../components/events/RegistrationDone';
 import { RegistrationBanner } from '../components/events/RegistrationBanner';
 import { MyRegistrationCard } from '../components/events/MyRegistrationCard';
 import { LiveTableLink } from '../components/tournament/LiveTableLink';
+import { ClubChip } from '../components/clubs/ClubChip';
 import { useMyRegistrations } from '../hooks/useMyRegistrations';
 import { formatDeadline, isRegistrationOpen, isTeamEvent, placesLeft, teamSummary } from '../utils/registrationState';
 import type { Event } from '../types';
@@ -391,6 +392,7 @@ export const EventsPage: React.FC = () => {
                                             <div className="flex items-center gap-2"><MapPin size={16} className="text-brand-700 dark:text-brand-400" /><span>{event.location}</span></div>
                                             {event.isTournament && <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400"><Trophy size={16} aria-hidden="true" /><span>Torneio</span></div>}
                                             {event.isTournament && <LiveTableLink slug={event.slug} variant="chip" />}
+                                            <ClubChip clubId={event.clubId} />
                                             {isTeamEvent(event) && <div className="flex items-center gap-2"><Users size={16} aria-hidden="true" className="text-brand-700 dark:text-brand-400" /><span>Equipas de {event.teamSize}</span></div>}
                                             {!isPast && isRegistrationOpen(event, now) && event.registrationDeadline && (
                                                 <div className="rounded-full bg-brand-500/10 px-2.5 py-0.5 text-xs font-semibold text-brand-700 ring-1 ring-brand-500/20 dark:text-brand-400">Inscrições até {formatDeadline(event.registrationDeadline)}</div>
@@ -442,6 +444,7 @@ export const EventsPage: React.FC = () => {
             >
                 {selectedEvent && !showRegistrationModal && (
                     <div className="space-y-6">
+                        <ClubChip clubId={selectedEvent.clubId} />
                         <EventPoster key={selectedEvent.id} src={selectedEvent.imageUrl} title={selectedEvent.title} />
                         {selectedEvent.isTournament && <LiveTableLink slug={selectedEvent.slug} variant="banner" />}
 

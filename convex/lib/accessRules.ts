@@ -1,6 +1,16 @@
 /**
  * Pure rules for account management, shared by convex/access.ts and the tests.
  */
+import { PROFILES, accessLabel, isStaffProfile, type StaffProfile } from "./permissions";
+
+/** The password rule one line at a time, so a form can tick them off while the person types. */
+export function passwordChecks(password: string): { label: string; ok: boolean }[] {
+    return [
+        { label: "Pelo menos 10 caracteres", ok: password.length >= 10 },
+        { label: "Letras maiúsculas e minúsculas", ok: /[a-z]/.test(password) && /[A-Z]/.test(password) },
+        { label: "Pelo menos um número", ok: /[0-9]/.test(password) },
+    ];
+}
 
 /** Same rule the Password provider enforces at sign-up (convex/auth.ts). */
 export function passwordProblem(password: string): string | null {
@@ -56,11 +66,57 @@ function cryptoRandom(max: number): number {
     }
 }
 
-export type AccessRole = "admin" | "user";
+export type AccessRole = "admin" | "staff" | "user";
+
+/** What the person giving access chose, before it is checked. */
+export interface AccessChoice<Club extends string = string> {
+    role: AccessRole;
+    profile?: string;
+    clubIds?: readonly Club[];
+}
+
+/** What is stored; the fields that do not apply are undefined, which clears them in a patch. */
+export interface ResolvedAccess<Club extends string = string> {
+    role: AccessRole;
+    profile: StaffProfile | undefined;
+    clubIds: Club[] | undefined;
+}
+
+/**
+ * Checks a choice and drops what does not belong to it: only staff has a
+ * profile, and only some profiles may be limited to clubs. An empty club list
+ * is refused, because it would store an access that opens nothing.
+ */
+export function resolveAccess<Club extends string>(choice: AccessChoice<Club>): { access: ResolvedAccess<Club> } | { problem: string } {
+    if (choice.role !== "staff") return { access: { role: choice.role, profile: undefined, clubIds: undefined } };
+    const { profile } = choice;
+    if (!isStaffProfile(profile)) return { problem: "Escolha o perfil desta pessoa." };
+    if (choice.clubIds === undefined) return { access: { role: "staff", profile, clubIds: undefined } };
+    if (!PROFILES[profile].canLimitToClubs) return { problem: `O perfil «${PROFILES[profile].label}» não se limita a clubes.` };
+    const clubIds = [...new Set(choice.clubIds)];
+    if (!clubIds.length) return { problem: "Escolha pelo menos um clube, ou dê acesso a todos." };
+    return { access: { role: "staff", profile, clubIds } };
+}
+
+/** Accounts created before roles existed have none, which means member. */
+export function sameAccess(a: { role?: string; profile?: string; clubIds?: readonly string[] }, b: { role?: string; profile?: string; clubIds?: readonly string[] }): boolean {
+    const clubs = (x: readonly string[] | undefined) => (x === undefined ? null : [...x].sort().join("|"));
+    return (a.role ?? "user") === (b.role ?? "user") && a.profile === b.profile && clubs(a.clubIds) === clubs(b.clubIds);
+}
+
+/** "Eventos e torneios (só Petanca e Sueca)": the kind of access in the words of the activity log. */
+export function describeAccess(subject: { role?: string; profile?: string }, clubNames?: readonly string[]): string {
+    const label = accessLabel(subject);
+    if (clubNames === undefined) return label;
+    if (!clubNames.length) return `${label} (sem clubes)`;
+    const names = clubNames.length === 1 ? clubNames[0] : `${clubNames.slice(0, -1).join(", ")} e ${clubNames[clubNames.length - 1]}`;
+    return `${label} (só ${names})`;
+}
 
 /** Why a role change or removal must be refused, or null when it is allowed. */
 export function roleChangeProblem(args: {
-    actorId: string;
+    /** Null for the command line, which has no account of its own. */
+    actorId: string | null;
     targetId: string;
     targetRole: AccessRole | undefined;
     nextRole: AccessRole | "removed";

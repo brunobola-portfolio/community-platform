@@ -38,6 +38,7 @@ export interface ConvexEvent extends ConvexDoc {
   allowGuestRegistration?: boolean;
   teamSize?: number;
   registrationDeadline?: string;
+  clubId?: string;
   registrationFields?: Array<{
     id: string;
     label: string;
@@ -206,6 +207,8 @@ export interface EventCreateArgs {
   currentParticipants?: number;
   registrationOpen?: boolean;
   allowGuestRegistration?: boolean;
+  /** null takes the event out of its club. */
+  clubId?: string | null;
   registrationFields?: Array<{
     id: string;
     label: string;
@@ -393,6 +396,7 @@ export interface SettingsUpdateArgs {
   showChatbotBubble?: boolean;
   ttsModel?: string;
   aiProvider?: string;
+  chatQuality?: 'fast' | 'balanced' | 'quality' | 'manual';
   openrouterApiKey?: string;
   openrouterModel?: string;
   customApiUrl?: string;

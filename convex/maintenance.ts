@@ -65,14 +65,15 @@ export const cleanupOldAiUsageLogs = internalMutation({
     },
 });
 
-const UPLOAD_SWEEP_BATCH = 200;
+// Small: each batch reads every table that may hold a file (lib/fileUse.ts)
+const UPLOAD_SWEEP_BATCH = 25;
 
 // Uploads nobody saved into a record within the grace period (convex/lib/uploads.ts)
 export const sweepAbandonedUploads = internalMutation({
     args: {},
     handler: async (ctx) => {
         const removed = await sweepUploads(ctx, Date.now(), UPLOAD_SWEEP_BATCH);
-        if (removed > 0) console.log(`Removed ${removed} abandoned uploads.`);
+        if (removed > 0) console.log(`Settled ${removed} uploads without references.`);
         if (removed === UPLOAD_SWEEP_BATCH) await ctx.scheduler.runAfter(0, internal.maintenance.sweepAbandonedUploads, {});
     },
 });

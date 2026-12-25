@@ -13,7 +13,7 @@ const ZIP_NAME = 'community-platform-dist.zip';
 // here, gitignored; anything inside is copied over dist/ after the build
 const BRAND_DIR = '.brand/public';
 // Public routes worth indexing; blog posts are dynamic and stay out
-const SITEMAP_ROUTES = ['', 'about', 'history', 'team', 'events', 'blog', 'gallery'];
+const SITEMAP_ROUTES = ['', 'about', 'history', 'team', 'events', 'clubes', 'blog', 'gallery'];
 const isWindows = process.platform === 'win32';
 
 function fail(message, hint) {
