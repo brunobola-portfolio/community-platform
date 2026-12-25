@@ -1,14 +1,18 @@
 // Writes the README poster (../poster.png, 1920x1080) and GitHub's social preview
-// (../social-preview.png, 1280x640) in the film's look.
+// (../social-preview-full.png) in the film's look. `node stills.mjs petanca` writes that film's poster only.
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { openFilm } from "./film.mjs";
+import { pickFilm } from "./films.mjs";
 
 const MEDIA = join(dirname(fileURLToPath(import.meta.url)), "..");
-const { page, close } = await openFilm();
+const { film } = pickFilm(process.argv.slice(2));
+const { page, close } = await openFilm(film);
 await page.evaluate(() => window.poster());
-await page.screenshot({ path: join(MEDIA, "poster.png") });
-await page.setViewportSize({ width: 1920, height: 960 });
-await page.screenshot({ path: join(MEDIA, "social-preview-full.png"), clip: { x: 0, y: 60, width: 1920, height: 960 } });
+await page.screenshot({ path: film.poster });
+if (film.name === "torneios") {
+  await page.setViewportSize({ width: 1920, height: 960 });
+  await page.screenshot({ path: join(MEDIA, "social-preview-full.png"), clip: { x: 0, y: 60, width: 1920, height: 960 } });
+}
 await close();
-console.log("poster.png, social-preview-full.png");
+console.log(`${film.poster} written`);

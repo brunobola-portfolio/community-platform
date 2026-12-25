@@ -1,0 +1,27 @@
+/* The look every film shares: type, chips, labels. The canvas under it is drawn by draw.mjs. */
+:root { --bg:#0B1220; --ink:#E2E8F0; --mute:#94A3B8; --clay:#A3E635; --lime:#7FC528; --warn:#FBBF24;
+  --mono:"IBM Plex Mono","Cascadia Code",Consolas,monospace; }
+* { box-sizing:border-box; margin:0; }
+html,body { width:1920px; height:1080px; overflow:hidden; background:var(--bg); }
+body { font-family:"IBM Plex Sans","Segoe UI Variable Display","Segoe UI",Inter,system-ui,sans-serif; color:var(--ink); -webkit-font-smoothing:antialiased; }
+canvas { position:absolute; inset:0; }
+.layer { position:absolute; inset:0; pointer-events:none; }
+.t { position:absolute; opacity:0; will-change:transform,opacity; }
+.brand { font-weight:700; letter-spacing:-.035em; }
+.badge { display:inline-block; font-family:var(--mono); font-size:.3em; font-weight:600; letter-spacing:.16em; text-transform:uppercase;
+  color:var(--clay); background:radial-gradient(circle at .78em 50%,var(--lime) .2em,transparent .24em),rgba(127,197,40,.09);
+  border:2px solid rgba(127,197,40,.45); border-radius:999px; padding:.3em .62em .26em 1.42em; vertical-align:middle; margin-left:.35em; position:relative; top:-.12em; }
+.eyebrow { font-family:var(--mono); font-size:21px; font-weight:600; letter-spacing:.2em; text-transform:uppercase; color:var(--clay); }
+.step { font-family:var(--mono); font-size:19px; color:var(--mute); letter-spacing:.12em; margin-bottom:10px; }
+.h { font-size:60px; font-weight:700; letter-spacing:-.03em; line-height:1.06; }
+.p { font-size:27px; color:var(--mute); line-height:1.42; }
+.p b { color:var(--ink); font-weight:600; }
+.chip { display:inline-flex; align-items:center; gap:10px; font-size:21px; font-weight:600; padding:9px 17px; border-radius:999px;
+  background:rgba(255,255,255,.05); border:1.5px solid rgba(255,255,255,.1); margin:0 10px 10px 0; }
+.chip i { width:12px; height:12px; border-radius:50%; display:inline-block; background:var(--lime); }
+.label { font-size:20px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; padding:9px 15px; border-radius:10px;
+  background:rgba(11,18,32,.85); border:1.5px solid rgba(255,255,255,.12); }
+.code { font-family:"Cascadia Code","Consolas",monospace; font-size:30px; padding:20px 30px; border-radius:16px;
+  background:#0D1526; border:1.5px solid rgba(148,163,184,.16); color:#E2E8F0; }
+.code b { color:var(--clay); font-weight:500; }
+.small { font-size:22px; color:var(--mute); }

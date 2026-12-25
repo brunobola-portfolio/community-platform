@@ -2,6 +2,7 @@
 //
 //   node film.mjs                 -> ../community-platform-film.mp4 (1080p30, H.264 + AAC)
 //   node film.mjs --stills 2,9,17 -> out/preview-<t>.png only (quick check of single moments)
+//   node film.mjs petanca [...]   -> the same for another film of films.mjs
 import { chromium } from "playwright-core";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -10,11 +11,10 @@ import { spawn } from "node:child_process";
 import { join, dirname, extname, normalize, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import os from "node:os";
-import { FPS, DURATION } from "./timeline.mjs";
+import { pickFilm } from "./films.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const MEDIA = join(HERE, "..");
-const TYPES = { ".html": "text/html", ".mjs": "text/javascript", ".png": "image/png", ".js": "text/javascript" };
+const TYPES = { ".html": "text/html", ".css": "text/css", ".mjs": "text/javascript", ".png": "image/png", ".js": "text/javascript" };
 
 export function chromePath() {
   if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
@@ -27,7 +27,7 @@ export function chromePath() {
   return undefined;
 }
 
-export async function openFilm() {
+export async function openFilm(film = pickFilm([]).film) {
   const server = createServer(async (req, res) => {
     const path = resolve(HERE, "." + decodeURIComponent(new URL(req.url, "http://x").pathname));
     if (!path.startsWith(resolve(HERE) + sep) || !(extname(path) in TYPES)) { res.writeHead(403).end(); return; }
@@ -39,27 +39,29 @@ export async function openFilm() {
   const browser = await chromium.launch({ executablePath: chromePath() });
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
   page.on("pageerror", (e) => console.error("page error:", e.message));
-  await page.goto(`http://127.0.0.1:${server.address().port}/film.html`);
+  await page.goto(`http://127.0.0.1:${server.address().port}/${film.page}`);
   await page.waitForFunction(() => window.ready);
   await page.evaluate(() => window.ready);
   return { page, close: async () => { await browser.close(); server.close(); } };
 }
 
 async function main() {
-  const stillsArg = process.argv.indexOf("--stills");
-  const { page, close } = await openFilm();
-  if (stillsArg > 0) {
-    for (const t of process.argv[stillsArg + 1].split(",").map(Number)) {
+  const { film, args } = pickFilm(process.argv.slice(2));
+  const { FPS, DURATION } = await film.timeline();
+  const stillsArg = args.indexOf("--stills");
+  const { page, close } = await openFilm(film);
+  if (stillsArg >= 0) {
+    for (const t of args[stillsArg + 1].split(",").map(Number)) {
       await page.evaluate((t) => window.render(t), t);
-      await page.screenshot({ path: join(HERE, "out", `preview-${t}.png`) });
+      await page.screenshot({ path: join(film.out, `preview-${t}.png`) });
     }
     await close();
     return;
   }
-  const out = join(MEDIA, "community-platform-film.mp4");
+  const out = film.video;
   const ff = spawn("ffmpeg", ["-y", "-loglevel", "error",
-    "-f", "image2pipe", "-framerate", String(FPS), "-c:v", "png", "-i", "-",
-    "-i", join(HERE, "out", "soundtrack.wav"),
+    "-f", "image2pipe", "-framerate", String(FPS), "-c:v", "mjpeg", "-i", "-",
+    "-i", join(film.out, "soundtrack.wav"),
     "-c:v", "libx264", "-preset", "slow", "-crf", "22", "-tune", "animation", "-pix_fmt", "yuv420p",
     "-maxrate", "2200k", "-bufsize", "4400k", "-g", "60",
     "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart", out], { stdio: ["pipe", "inherit", "inherit"] });
@@ -67,7 +69,7 @@ async function main() {
   const t0 = Date.now();
   for (let f = 0; f < frames; f++) {
     await page.evaluate((t) => window.render(t), f / FPS);
-    const buf = await page.screenshot({ type: "png" });
+    const buf = await page.screenshot({ type: "jpeg", quality: 95 });
     if (!ff.stdin.write(buf)) await new Promise((r) => ff.stdin.once("drain", r));
     if (f % 150 === 0) console.log(`frame ${f}/${frames} (${((Date.now() - t0) / 1000).toFixed(0)}s)`);
   }

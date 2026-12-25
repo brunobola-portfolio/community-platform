@@ -3,18 +3,19 @@
 //
 //   node capture.mjs            -> every stage, in order (resets the film's event first)
 //   node capture.mjs draw tv    -> only these stages (they expect the earlier ones to have run)
+//   node capture.mjs petanca …  -> the same for another film of films.mjs (saved in out/petanca/)
 //
 // Env: CP_BASE (demo site), CP_PASSWORD (demo admin), CP_CONVEX_DIR (checkout whose .env.local points
 // at the demo deployment, used for the reset and the bulk data), CP_FORBIDDEN (comma-separated words
 // that must never appear on screen: a real client's name, for example).
 import { mkdirSync, rmSync } from "node:fs";
-import { join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { launch, login, BASE, pause } from "./lib.mjs";
-import { STAGES } from "./stages.mjs";
+import { pickFilm } from "./films.mjs";
 
-const HERE = dirname(fileURLToPath(import.meta.url));
-const OUT = join(HERE, "out");
+const { film, args: wanted } = pickFilm(process.argv.slice(2));
+const { STAGES } = await film.stages();
+const OUT = film.out;
 const FORBIDDEN = (process.env.CP_FORBIDDEN ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
 
 async function guard(page) {
@@ -63,7 +64,6 @@ function kit(page) {
   };
 }
 
-const wanted = process.argv.slice(2);
 const order = Object.keys(STAGES).filter((s) => !wanted.length || wanted.includes(s));
 const browser = await launch();
 try {
