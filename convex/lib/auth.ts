@@ -123,6 +123,17 @@ export function assertClubScope(access: Access, clubId: Id<"clubs"> | undefined)
   }
 }
 
+/**
+ * Events of the clubs someone is limited to, newest first. Read by club: a
+ * window over every event would hide a small club behind the busy ones.
+ */
+export async function eventsOfClubs(ctx: QueryCtx, clubIds: Id<"clubs">[]): Promise<Doc<"events">[]> {
+  const perClub = await Promise.all(
+    clubIds.map((id) => ctx.db.query("events").withIndex("by_club", (q) => q.eq("clubId", id)).order("desc").take(200)),
+  );
+  return perClub.flat().sort((a, b) => b.date.localeCompare(a.date));
+}
+
 /** Area "events" plus the club limit, for anything that hangs from an event. */
 export async function requireEventAccess(ctx: QueryCtx | MutationCtx, eventId: Id<"events">): Promise<Access> {
   const access = await requireArea(ctx, "events");

@@ -143,13 +143,13 @@ export const usage = query({
 
 /**
  * This month's spend for the dashboard tile and the budget warning in the
- * studio and the MediaStudio. Null for non-admins, so it can be subscribed to
- * unconditionally.
+ * studio and the MediaStudio. Null for whoever does not manage the assistant,
+ * so it can be subscribed to unconditionally.
  */
 export const monthSummary = query({
   args: { since: v.number() },
   handler: async (ctx, args) => {
-    if (!(await getAccess(ctx, "any"))) return null;
+    if (!(await getAccess(ctx, "ai"))) return null;
     const rows = await rowsSince(ctx, args.since);
     const costUsd = rows.reduce((s, r) => s + (r.costUsd ?? 0), 0);
     const settings = await ctx.db.query("settings").first();

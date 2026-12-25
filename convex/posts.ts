@@ -4,7 +4,7 @@ import { requireArea, getAccess } from "./lib/auth";
 import { internal } from "./_generated/api";
 import { cleanupStorageOnDelete, reconcileImageUpdate } from "./lib/cascade";
 import { assertCategoryExists, assertUniqueSlug, uniqueSlug, validateMaxLength, validateRequired, sanitizeContentServer } from "./lib/validation";
-import { retainUrl } from "./lib/uploads";
+import { assertFreshUpload, retainUrl } from "./lib/uploads";
 import { toExcerpt } from "./lib/text";
 
 export const list = query({
@@ -179,6 +179,7 @@ export const create = mutation({
         // A slug derived from the title collides when a post is duplicated; suffix it
         const slug = await uniqueSlug(ctx, "posts", args.slug);
 
+        await assertFreshUpload(ctx, args.coverImage);
         await retainUrl(ctx, args.externalImage);
         return await ctx.db.insert("posts", { ...args, slug, content: sanitizedContent });
     },

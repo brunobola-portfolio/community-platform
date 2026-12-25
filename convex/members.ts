@@ -4,7 +4,7 @@ import { requireArea } from "./lib/auth";
 import { internal } from "./_generated/api";
 import { cleanupStorageOnDelete, reconcileImageUpdate } from "./lib/cascade";
 import { validateRequired, validateMaxLength, sanitizeContentServer } from "./lib/validation";
-import { retainUrl } from "./lib/uploads";
+import { assertFreshUpload, retainUrl } from "./lib/uploads";
 
 export const list = query({
     args: {},
@@ -61,6 +61,7 @@ export const create = mutation({
         if (!VALID_GROUPS.includes(args.group)) {
             throw new ConvexError(`Grupo inválido: "${args.group}". Grupos permitidos: ${VALID_GROUPS.join(", ")}`);
         }
+        await assertFreshUpload(ctx, args.photo);
         await retainUrl(ctx, args.externalPhoto);
         return await ctx.db.insert("members", args);
     },

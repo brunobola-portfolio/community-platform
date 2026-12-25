@@ -1,3 +1,4 @@
+import { ConvexError } from "convex/values";
 import type { MutationCtx } from "../_generated/server";
 import type { Id } from "../_generated/dataModel";
 
@@ -14,6 +15,23 @@ import type { Id } from "../_generated/dataModel";
 
 /** How long an upload may wait for a save before the sweep treats it as abandoned. */
 export const ABANDONED_UPLOAD_MS = 48 * 3600 * 1000;
+
+/** A file counts as the caller's own upload only for this long. */
+const FRESH_UPLOAD_MS = 15 * 60 * 1000;
+
+/**
+ * Refuses a storage id that is not a recent upload. Public queries show the ids
+ * of every record's file, and replacing or deleting a record deletes the file it
+ * holds: without this, someone who only runs events could adopt the photo of a
+ * news item or of another club and take it down.
+ */
+export async function assertFreshUpload(ctx: MutationCtx, storageId: unknown) {
+  if (!storageId) return;
+  const meta = await ctx.db.system.get(storageId as Id<"_storage">);
+  if (!meta || Date.now() - meta._creationTime > FRESH_UPLOAD_MS) {
+    throw new ConvexError("Este ficheiro já não é um carregamento recente. Carregue-o de novo.");
+  }
+}
 
 async function findByUrl(ctx: MutationCtx, url: string) {
   return await ctx.db.query("uploads").withIndex("by_url", (q) => q.eq("url", url)).first();

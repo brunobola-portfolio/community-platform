@@ -1,6 +1,6 @@
 import { MutationCtx } from "../_generated/server";
 import { Id } from "../_generated/dataModel";
-import { releaseUrl, swapUrl } from "./uploads";
+import { assertFreshUpload, releaseUrl, swapUrl } from "./uploads";
 
 /**
  * Delete an event and all related registrations + storage.
@@ -127,6 +127,7 @@ export async function reconcileImageUpdate(
   const stored = existingDoc[storageField];
   const nextStored = updates[storageField];
   const storageChanged = nextStored !== undefined && nextStored !== stored;
+  if (storageChanged) await assertFreshUpload(ctx, nextStored);
   if (storageChanged) await cleanupStorageOnUpdate(ctx, existingDoc, nextStored, storageField);
   const nextExternal = updates[externalField];
   if (nextExternal === undefined || nextExternal === existingDoc[externalField]) return;

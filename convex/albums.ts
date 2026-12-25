@@ -4,7 +4,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { requireArea } from "./lib/auth";
 import { cascadeDeleteAlbum, reconcileImageUpdate } from "./lib/cascade";
 import { validateRequired, validateMaxLength } from "./lib/validation";
-import { retainUrl } from "./lib/uploads";
+import { assertFreshUpload, retainUrl } from "./lib/uploads";
 
 type Ctx = QueryCtx | MutationCtx;
 
@@ -102,6 +102,7 @@ export const create = mutation({
         validateRequired(args, ["title", "date"]);
         validateMaxLength(args.title, "title", 200);
         if (args.description) validateMaxLength(args.description, "description", 2000);
+        await assertFreshUpload(ctx, args.coverId);
         await retainUrl(ctx, args.externalCover);
         return await ctx.db.insert("albums", { ...args, photoCount: 0 });
     },
@@ -120,6 +121,7 @@ export const addImage = mutation({
         if (args.externalUrl) validateMaxLength(args.externalUrl, "foto", 2000);
         if (!args.storageId && !args.externalUrl) throw new ConvexError("Foto sem ficheiro nem URL.");
         if (!(await ctx.db.get(args.albumId))) throw new ConvexError("Álbum não encontrado.");
+        await assertFreshUpload(ctx, args.storageId);
         const existing = await albumImages(ctx, args.albumId);
         const last = existing[existing.length - 1];
         const order = last ? (last.order ?? last.uploadedAt) + 1 : 0;

@@ -2,11 +2,14 @@ import { describe, expect, it, vi } from 'vitest';
 import type { MutationCtx } from '../convex/_generated/server';
 import { reconcileImageUpdate } from '../convex/lib/cascade';
 
-function fakeCtx() {
+function fakeCtx(uploadedAt = Date.now()) {
   const deleted: string[] = [];
   // An empty uploads ledger: these records hold legacy files or typed links
   const ctx = {
-    db: { query: () => ({ withIndex: () => ({ first: async () => null }) }) },
+    db: {
+      query: () => ({ withIndex: () => ({ first: async () => null }) }),
+      system: { get: async () => ({ _creationTime: uploadedAt }) },
+    },
     storage: { delete: vi.fn(async (id: string) => { deleted.push(id); }) },
   } as unknown as MutationCtx;
   return { ctx, deleted };
@@ -50,6 +53,12 @@ describe('reconcileImageUpdate', () => {
     await reconcileImageUpdate(ctx, { logo: 'st_old' }, updates, 'logo', 'externalLogo');
     expect(deleted).toEqual(['st_old']);
     expect(updates.logo).toBe('st_new');
+  });
+
+  it('a file that is not a recent upload belongs to another record and is refused', async () => {
+    const { ctx, deleted } = fakeCtx(Date.now() - 60 * 60 * 1000);
+    await expect(reconcileImageUpdate(ctx, { logo: 'st_old' }, { logo: 'st_of_someone_else' }, 'logo', 'externalLogo')).rejects.toThrow(/recente/);
+    expect(deleted).toEqual([]);
   });
 
   it('records that only ever had a URL need nothing', async () => {

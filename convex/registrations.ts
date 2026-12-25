@@ -2,8 +2,7 @@ import { query, mutation, internalMutation } from "./_generated/server";
 import { ConvexError, v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import type { Id } from "./_generated/dataModel";
-import { inClubScope } from "./lib/permissions";
-import { getAccess, getEventAccess, requireArea, requireAuth, requireEventAccess } from "./lib/auth";
+import { eventsOfClubs, getAccess, getEventAccess, requireArea, requireAuth, requireEventAccess } from "./lib/auth";
 import { internal } from "./_generated/api";
 import { DuplicateRegistration, assertPlaceForReactivation, insertRegistration, normalizeEmail, syncParticipantCount } from "./lib/registrationRules";
 import { parseEventDate } from "./lib/time";
@@ -23,13 +22,11 @@ export const list = query({
                 .withIndex("by_event", (q) => q.eq("eventId", eventId))
                 .collect();
         }
-        const recent = await ctx.db.query("registrations").order("desc").take(500);
-        if (access.clubIds === undefined) return recent;
-        const allowed = new Map<Id<"events">, boolean>();
-        for (const { eventId: id } of recent) {
-            if (!allowed.has(id)) allowed.set(id, inClubScope(access.clubIds, (await ctx.db.get(id))?.clubId));
-        }
-        return recent.filter((r) => allowed.get(r.eventId));
+        if (access.clubIds === undefined) return await ctx.db.query("registrations").order("desc").take(500);
+        // The latest of the whole site could leave out a club with few registrations
+        const events = (await eventsOfClubs(ctx, access.clubIds)).slice(0, 60);
+        const perEvent = await Promise.all(events.map((e) => ctx.db.query("registrations").withIndex("by_event", (q) => q.eq("eventId", e._id)).order("desc").take(200)));
+        return perEvent.flat().sort((a, b) => b._creationTime - a._creationTime).slice(0, 500);
     },
 });
 

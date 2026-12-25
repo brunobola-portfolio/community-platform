@@ -3,7 +3,7 @@ import { v } from "convex/values";
 import { requireArea } from "./lib/auth";
 import { cleanupStorageOnDelete, reconcileImageUpdate } from "./lib/cascade";
 import { validateMaxLength, validateRequired } from "./lib/validation";
-import { retainUrl } from "./lib/uploads";
+import { assertFreshUpload, retainUrl } from "./lib/uploads";
 
 export const list = query({
     args: {},
@@ -37,6 +37,7 @@ export const create = mutation({
         validateRequired(args, ["title", "description"]);
         validateMaxLength(args.title, "título", 200);
         validateMaxLength(args.description, "descrição", 2000);
+        await assertFreshUpload(ctx, args.image);
         await retainUrl(ctx, args.externalImage);
         return await ctx.db.insert("milestones", args);
     },
