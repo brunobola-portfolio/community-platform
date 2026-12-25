@@ -13,6 +13,7 @@ import { cn } from './ui/UIComponents';
 import { LogoMark } from './ui/LogoMark';
 import { useData } from '../context/DataContext';
 import { useTheme } from '../hooks/useTheme';
+import { useClubs } from '../hooks/useClubs';
 
 // Built-in logo paths where the theme-aware inline mark should be used instead
 // of a plain <img>, so the mark stays legible in both themes.
@@ -125,12 +126,15 @@ export const Navbar: React.FC<NavbarProps> = ({ onNavigate, currentPage, onMembe
     return () => window.removeEventListener('keydown', closeOnEscape);
   }, [mobileOpen]);
 
-  const navLinks = [
-    { name: 'Início', id: 'home' },
+  const hasClubs = useClubs().length > 0;
+  const navLinks: { name: string; id: string; className?: string }[] = [
+    // An eighth link does not fit between lg and xl; the logo beside it already goes home
+    { name: 'Início', id: 'home', className: hasClubs ? 'lg:max-xl:hidden' : undefined },
     { name: 'História', id: 'history' },
     { name: 'Sobre', id: 'about' },
     { name: 'Equipa', id: 'team' },
     { name: 'Eventos', id: 'events' },
+    ...(hasClubs ? [{ name: 'Clubes', id: 'clubs' }] : []),
     { name: 'Notícias', id: 'blog' },
     { name: 'Galeria', id: 'gallery' },
   ];
@@ -192,7 +196,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onNavigate, currentPage, onMembe
                   "px-3 xl:px-4 py-1.5 rounded-full text-[11px] xl:text-xs font-medium whitespace-nowrap transition-all duration-300 uppercase tracking-wider focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500",
                   currentPage === link.id
                     ? "bg-slate-900 text-white dark:bg-white dark:text-black shadow-lg"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-900/10 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/10"
+                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-900/10 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/10",
+                  link.className
                 )}
               >
                 {link.name}

@@ -1,6 +1,9 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
+import { useQuery } from 'convex/react';
 import { CalendarOff } from 'lucide-react';
 import { Badge } from '../../../components/ui/UIComponents';
+import { api } from '../../../convex/_generated/api';
+import { AdminSelect } from '../components/AdminSelect';
 import { EntityList } from '../components/EntityList';
 import type { ListFilter, ListSort } from '../../../hooks/useAdminList';
 import type { AdminRecord, EntityHandlers } from '../types';
@@ -67,6 +70,19 @@ const RegistrationsCell: React.FC<{ event: AdminEvent; tally?: RegistrationTally
     );
 };
 
+const NO_CLUB = 'none';
+
+/** Narrows the list to one club; only rendered once the association has clubs. */
+const ClubFilter: React.FC<{ clubs: { _id: string; name: string }[]; value: string; onChange: (value: string) => void; showNoClub: boolean }> = ({ clubs, value, onChange, showNoClub }) => (
+    <div className="sm:max-w-xs">
+        <AdminSelect aria-label="Filtrar por clube" value={value} onChange={e => onChange(e.target.value)}>
+            <option value="">Todos os clubes</option>
+            {clubs.map(c => <option key={c._id} value={c._id}>{c.name}</option>)}
+            {showNoClub && <option value={NO_CLUB}>Sem clube</option>}
+        </AdminSelect>
+    </div>
+);
+
 interface EventsTabProps extends EntityHandlers {
     events: AdminEvent[];
     registrations?: Registration[];
@@ -86,16 +102,24 @@ export const EventsTab: React.FC<EventsTabProps> = ({ events, registrations = []
         }
         return map;
     }, [registrations]);
+    const clubs = useQuery(api.clubs.listAll);
+    const clubNames = useMemo(() => new Map((clubs ?? []).map(c => [c._id as string, c.name])), [clubs]);
+    const [clubId, setClubId] = useState('');
+    // A club deleted while it was the filter must not leave the list looking empty
+    const filter = clubId === NO_CLUB || clubNames.has(clubId) ? clubId : '';
+    const items = useMemo(() => (filter ? events.filter(e => (e.clubId ?? NO_CLUB) === filter) : events), [events, filter]);
     return (
+    <div className="space-y-4">
+    {clubs && clubs.length > 0 && events.length > 0 && <ClubFilter clubs={clubs} value={filter} onChange={setClubId} showNoClub={events.some(e => !e.clubId)} />}
     <EntityList<AdminEvent>
-        items={events}
+        items={items}
         isLoading={h.isLoading}
         getKey={e => e.id}
         getTitle={e => e.title}
         getSubtitle={e => `${new Date(e.date).toLocaleDateString('pt-PT')} · ${e.location}`}
         getImage={e => e.imageUrl}
         getStatus={e => <StatusCell event={e} />}
-        search={e => `${e.title} ${e.category} ${e.location ?? ''} ${e.tournamentType ?? ''}`}
+        search={e => `${e.title} ${e.category} ${e.location ?? ''} ${e.tournamentType ?? ''} ${clubNames.get(e.clubId ?? '') ?? ''}`}
         filters={FILTERS}
         sorts={SORTS}
         searchPlaceholder="Pesquisar eventos por título, local ou categoria"
@@ -106,7 +130,10 @@ export const EventsTab: React.FC<EventsTabProps> = ({ events, registrations = []
                 cell: e => (
                     <div className="flex items-center gap-3">
                         {e.imageUrl && <img src={e.imageUrl} alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover" />}
-                        <span className="line-clamp-2 max-w-xs font-medium text-white">{e.title}</span>
+                        <span className="max-w-xs">
+                            <span className="line-clamp-2 font-medium text-white">{e.title}</span>
+                            {clubNames.has(e.clubId ?? '') && <span className="block text-xs text-brand-300">{clubNames.get(e.clubId ?? '')}</span>}
+                        </span>
                     </div>
                 ),
             },
@@ -129,10 +156,11 @@ export const EventsTab: React.FC<EventsTabProps> = ({ events, registrations = []
         onDelete={e => h.handleDeleteRequest('event', e.id, e.title)}
         onDuplicate={h.handleDuplicate ? e => h.handleDuplicate?.('event', e as unknown as AdminRecord) : undefined}
         emptyIcon={CalendarOff}
-        emptyTitle="Ainda não há eventos"
-        emptyDescription="Crie o primeiro evento para o mostrar na agenda do portal e abrir inscrições."
+        emptyTitle={filter ? 'Nenhum evento neste filtro' : 'Ainda não há eventos'}
+        emptyDescription={filter ? 'Escolha outro clube, ou crie um evento e indique o clube no formulário.' : 'Crie o primeiro evento para o mostrar na agenda do portal e abrir inscrições.'}
         onCreate={h.onCreate}
         createLabel="Criar evento"
     />
+    </div>
     );
 };

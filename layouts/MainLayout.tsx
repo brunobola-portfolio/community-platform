@@ -240,6 +240,7 @@ function deriveCurrentPage(pathname: string): string {
   if (pathname === '/history') return 'history';
   if (pathname === '/team') return 'team';
   if (pathname === '/events' || pathname.startsWith('/events/')) return PAGES.EVENTS;
+  if (pathname === '/clubes' || pathname.startsWith('/clubes/')) return 'clubs';
   if (pathname === '/blog') return PAGES.BLOG;
   if (pathname.startsWith('/blog/')) return PAGES.BLOG;
   if (pathname === '/gallery') return PAGES.GALLERY;
@@ -258,6 +259,7 @@ function pageToPath(page: string): string {
     case 'history': return '/history';
     case 'team': return '/team';
     case PAGES.EVENTS: return '/events';
+    case 'clubs': return '/clubes';
     case PAGES.BLOG: return '/blog';
     case PAGES.GALLERY: return '/gallery';
     case PAGES.MEMBER: return '/member';

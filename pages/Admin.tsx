@@ -275,6 +275,8 @@ export const AdminPage: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
                 const limit = Number(event.maxParticipants);
                 // 0 clears the limit: undefined would be dropped by the client and keep the old one
                 return { ...event, categoryId: event.categoryId || categories[0]?.id || '', entryPrice: Number(event.entryPrice) || 0, maxParticipants: limit > 0 ? limit : (editingId ? 0 : undefined), registrationFields: event.registrationFields || [],
+                    // null takes the event out of its club; undefined would be dropped and keep the old one
+                    clubId: event.clubId || (editingId ? null : undefined),
                     // 1 and "" clear them on the server; undefined would be dropped and keep the old value
                     teamSize: Number(event.teamSize) >= 2 ? Number(event.teamSize) : (editingId ? 1 : undefined),
                     registrationDeadline: event.registrationDeadline ? String(event.registrationDeadline) : (editingId ? '' : undefined) };
@@ -381,10 +383,12 @@ export const AdminPage: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
     };
 
     // ── New Record ────────────────────────────────────────────────────────────
-    const openModalFor = (type: string) => {
+    // Whoever runs a single club never has to pick it
+    const ownClubId = me?.clubIds?.length === 1 ? me.clubIds[0] : undefined;
+    const openModalFor = (type: string, preset: AdminFormData = {}) => {
         setEditingId(null); setTempPhotoUrl('');
         if (type === 'actionArea') setFormData({ iconName: 'Users', order: 0, features: [] });
-        else if (type === 'event') setFormData({ categoryId: categories[0]?.id ?? '', status: 'published', registrationOpen: false, allowGuestRegistration: true, currentParticipants: 0, isTournament: false });
+        else if (type === 'event') setFormData({ categoryId: categories[0]?.id ?? '', status: 'published', registrationOpen: false, allowGuestRegistration: true, currentParticipants: 0, isTournament: false, clubId: ownClubId, ...preset });
         // A news item is written about now; an empty required date only surfaced on save
         else if (type === 'post') setFormData({ categoryId: categories[0]?.id ?? '', published: true, date: formatDateForInput(new Date().toISOString()) });
         else setFormData({});
@@ -394,7 +398,7 @@ export const AdminPage: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
     /** Opens a create form already filled in (the AI studio); nothing is saved until Guardar. */
     const openPrefilled = (type: string, data: AdminFormData) => {
         setEditingId(null); setEditingTierId(null); setTempPhotoUrl('');
-        setFormData(data);
+        setFormData(type === 'event' ? { clubId: ownClubId, ...data } : data);
         setShowModal(type);
     };
 
@@ -465,7 +469,7 @@ export const AdminPage: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
                     {activeTab === 'homepage' && <HomepageTab actionAreas={actionAreas} stats={stats} {...handlers} onNewStat={() => openModalFor('stat')} />}
                     {activeTab === 'events' && <EventsTab events={events} registrations={registrations} onOpenRegistrations={id => { setRegistrationsEventId(id); setActiveTab('registrations'); }} onOpenTournament={id => { setTournamentEventId(id); setActiveTab('tournaments'); }} {...handlers} />}
                     {activeTab === 'tournaments' && <TournamentsTab key={tournamentEventId} initialEventId={tournamentEventId} events={events} notify={notify} onOpenRegistrations={id => { setRegistrationsEventId(id); setActiveTab('registrations'); }} onNewEvent={() => { setActiveTab('events'); openModalFor('event'); }} />}
-                    {activeTab === 'clubs' && <ClubsTab notify={notify} onOpenTournament={id => { setTournamentEventId(id); setActiveTab('tournaments'); }} />}
+                    {activeTab === 'clubs' && <ClubsTab notify={notify} onOpenTournament={id => { setTournamentEventId(id); setActiveTab('tournaments'); }} onNewEvent={preset => openModalFor('event', preset)} onEditEvent={event => openEditModal('event', event as unknown as AdminRecord)} />}
                     {activeTab === 'raffles' && <RafflesTab notify={notify} />}
                     {activeTab === 'registrations' && <RegistrationsTab key={registrationsEventId} initialEventId={registrationsEventId} events={events} registrations={registrations} onView={setViewRegistration} onSetStatus={(id, status) => updateRegistrationStatus(id, status)} onBulkStatus={bulkUpdateRegistrationStatus} onRemove={removeRegistration} notify={notify} />}
                     {activeTab === 'news' && <NewsTab posts={posts} {...handlers} />}

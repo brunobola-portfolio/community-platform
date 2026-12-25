@@ -17,7 +17,7 @@ export const EVENT_TUTORIALS: HelpTutorial[] = [
         media: [image('eventos-lista', 'Lista de eventos do backoffice com pesquisa, filtros e ações')],
         steps: [
             { text: 'Abra **Eventos** e carregue em **Novo evento**.', tip: 'Tem pouco tempo? **Criar com IA** preenche o formulário a partir de uma frase.' },
-            { text: 'Preencha **Título**, **Categoria**, **Data** e **Local**.' },
+            { text: 'Preencha **Título**, **Categoria**, **Data** e **Local**.', tip: 'Se a associação tiver clubes, escolha em **Clube** qual organiza.' },
             { text: 'Escreva a **Descrição do evento**.', tip: 'O botão **Melhorar** corrige e arruma o texto com IA.' },
             { text: 'Em **Cartaz ou imagem**, escolha **Carregar**, **Colar link** ou **Gerar com IA**.' },
             { text: 'Para o pôr na página inicial, marque **Mostrar em destaque na página inicial**.', tip: 'Para torneios, marque **É um torneio** e indique a modalidade.' },
