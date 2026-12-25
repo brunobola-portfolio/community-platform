@@ -7,6 +7,8 @@ import { formatScore, type ViewMatch, type ViewTeam } from '../../utils/tourname
 interface BracketViewProps {
     matches: ViewMatch[];
     teams: Map<string, ViewTeam>;
+    /** The main bracket, or the one of the consolation. */
+    stage?: 'knockout' | 'consolation';
     /** Backoffice: clicking a match opens it for the result. */
     onSelect?: (match: ViewMatch) => void;
     large?: boolean;
@@ -37,10 +39,11 @@ const Side: React.FC<SideProps> = ({ teamId, score, won, teams, waiting, large }
 
 /**
  * The knockout bracket, one column per round and the 3rd place match under
- * the final. Byes are left out: their team already waits in round two.
+ * the final. Byes are left out: their team already waits in round two. A
+ * round still to be drawn keeps its column, so the way to the final shows.
  */
-export const BracketView: React.FC<BracketViewProps> = ({ matches, teams, onSelect, large = false }) => {
-    const knockout = matches.filter((m) => m.stage === 'knockout');
+export const BracketView: React.FC<BracketViewProps> = ({ matches, teams, stage = 'knockout', onSelect, large = false }) => {
+    const knockout = matches.filter((m) => m.stage === stage);
     const total = knockoutRoundTotal(knockout);
     if (!total) return null;
     const columns = Array.from({ length: total }, (_, i) => i + 1);
@@ -52,6 +55,7 @@ export const BracketView: React.FC<BracketViewProps> = ({ matches, teams, onSele
                     return (
                         <section key={round} aria-label={roundName(round, total)} className={cn('flex flex-col justify-around gap-3', large ? 'w-80' : 'w-60')}>
                             <h4 className="text-center text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">{roundName(round, total)}</h4>
+                            {!inRound.length && <p className="rounded-xl border border-dashed border-slate-300 px-3 py-4 text-center text-sm italic text-slate-500 dark:border-white/15 dark:text-slate-400">Por sortear</p>}
                             {inRound.map((m) => {
                                 const card = (
                                     <>

@@ -5,7 +5,7 @@ import { TeamsView } from './TeamsView';
 import { MatchesView } from './MatchesView';
 import { StandingsView } from './StandingsView';
 import { RulesView } from './RulesView';
-import { BracketView } from '../../../components/tournament/BracketView';
+import { BracketsView } from './BracketsView';
 import { cn } from '../../../utils/cn';
 import { entryNoun, teamIndex, type ViewMatch, type ViewTeam } from '../../../utils/tournamentView';
 import type { Doc } from '../../../convex/_generated/dataModel';
@@ -68,11 +68,7 @@ export const TournamentWorkspace: React.FC<TournamentWorkspaceProps> = ({ event,
                 {view === 'teams' && <TeamsView event={event} tournament={tournament} teams={teams} notify={notify} onOpenRegistrations={onOpenRegistrations} onGoToDraw={() => setView('matches')} />}
                 {view === 'matches' && <MatchesView tournament={tournament} teams={teams} matches={matches} byId={byId} notify={notify} onGoToTeams={() => setView('teams')} />}
                 {view === 'standings' && <StandingsView tournament={tournament} teams={teams} matches={matches} byId={byId} notify={notify} onGoToBracket={() => setView('bracket')} />}
-                {view === 'bracket' && (
-                    matches.some(m => m.stage === 'knockout')
-                        ? <BracketView matches={matches} teams={byId} />
-                        : <p className="rounded-2xl border border-dashed border-white/15 p-8 text-center text-sm text-slate-400">O quadro aparece depois do sorteio{tournament.format === 'groups' ? ' e da fase de grupos' : ''}.</p>
-                )}
+                {view === 'bracket' && <BracketsView tournament={tournament} matches={matches} byId={byId} />}
                 {view === 'rules' && <RulesView event={event} tournament={tournament} notify={notify} />}
             </div>
         </div>

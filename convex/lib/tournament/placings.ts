@@ -1,62 +1,67 @@
+/**
+ * The final places of a finished tournament, for the season ranking and the
+ * certificates. The knockout decides the top: teams knocked out in the same
+ * round share a place (without a 3rd place match, both semi-finalists are
+ * 3rd). Below it come the teams that never reached it, by the table; from
+ * groups, all the 3rds share a place, then all the 4ths. A team that withdrew
+ * before the final stage has no place. The consolation bracket never changes
+ * these places: it has its own winner.
+ */
+
 import { knockoutRoundTotal } from './bracket';
-import type { ScoringRules, TournamentFormat } from './rules';
-import { computeStandings } from './standings';
+import type { MatchState, TeamState } from './model';
+import type { FormatRules } from './rules';
+import type { StandingRow } from './standings';
+import { tournamentTables } from './tables';
 
-export interface Placing {
-    teamId: string;
-    /** 1-based; teams that cannot be told apart share it. */
-    place: number;
-}
+export interface Placing { teamId: string; place: number }
 
-interface PlacingTournament {
-    format: TournamentFormat;
-    scoring: ScoringRules;
-}
+export type PlacingTournament = Pick<FormatRules, 'format' | 'scoring' | 'groupMode'> & { status: string };
 
-interface PlacingTeam {
-    _id: string;
-    name: string;
-    withdrawn?: boolean;
-}
+const loserOf = (m: MatchState) => (m.winner === m.teamA ? m.teamB : m.teamA);
 
-interface PlacingMatch {
-    stage: string;
-    round: number;
-    teamA?: string;
-    teamB?: string;
-    scoreA?: number;
-    scoreB?: number;
-    winner?: string;
-    status: string;
-    thirdPlace?: boolean;
-}
-
-const loserOf = (m: PlacingMatch) => (m.winner === m.teamA ? m.teamB : m.teamA);
-
-/** Final places of a tournament: the knockout first, everybody else by the table. */
-export function finalPlacings(tournament: PlacingTournament, teams: PlacingTeam[], matches: PlacingMatch[]): Placing[] {
-    const out: Placing[] = [];
-    const placed = new Set<string>();
-    const put = (ids: (string | undefined)[]) => {
-        const fresh = ids.filter((id): id is string => id !== undefined && !placed.has(id));
-        const place = placed.size + 1;
-        for (const teamId of fresh) { placed.add(teamId); out.push({ teamId, place }); }
-    };
-    const knockout = matches.filter((m) => m.stage === 'knockout');
+/** Teams of the knockout, best first, in groups that share a place. */
+function knockoutTiers(knockout: MatchState[]): string[][] {
+    const total = knockoutRoundTotal(knockout);
+    const main = knockout.filter((m) => !m.thirdPlace && m.winner);
+    const final = main.find((m) => m.round === total);
+    if (!final?.winner) return [];
+    const tiers: (string | undefined)[][] = [[final.winner], [loserOf(final)]];
     const third = knockout.find((m) => m.thirdPlace && m.winner);
-    for (let round = knockoutRoundTotal(knockout); round >= 1; round--) {
-        const decided = knockout.filter((m) => m.round === round && !m.thirdPlace && m.winner);
-        if (!placed.size) {
-            put(decided.map((m) => m.winner));
-            put(decided.map(loserOf));
-            if (third) { put([third.winner]); put([loserOf(third)]); }
-        } else {
-            put(decided.map(loserOf));
-        }
+    if (third) tiers.push([third.winner], [loserOf(third)]);
+    const placed = new Set(tiers.flat());
+    for (let round = total - 1; round >= 1; round--) {
+        tiers.push(main.filter((m) => m.round === round && m.teamA && m.teamB).map(loserOf).filter((id) => !placed.has(id)));
     }
-    const rest = teams.filter((t) => !placed.has(t._id) && !t.withdrawn).map((t) => ({ id: t._id, name: t.name }));
-    const table = computeStandings(rest, matches.filter((m) => m.stage !== 'knockout'), tournament.scoring);
-    const before = placed.size;
-    for (const row of table) out.push({ teamId: row.teamId, place: before + row.rank });
+    return tiers.map((tier) => tier.filter((id): id is string => Boolean(id))).filter((tier) => tier.length);
+}
+
+/** Rows level on `rank`, best first, without anyone already placed or gone. */
+function tableTiers(tables: { rows: StandingRow[] }[], placed: Set<string>, byPosition: boolean): string[][] {
+    const tiers = new Map<number, string[]>();
+    for (const { rows } of tables) {
+        rows.filter((r) => !r.withdrawn).forEach((row, i) => {
+            if (placed.has(row.teamId)) return;
+            const tier = byPosition ? i + 1 : row.rank;
+            tiers.set(tier, [...(tiers.get(tier) ?? []), row.teamId]);
+        });
+    }
+    return [...tiers].sort(([a], [b]) => a - b).map(([, ids]) => ids);
+}
+
+/** Places of a finished tournament, shared where nothing separates the teams; empty before it ends. */
+export function finalPlacings(tournament: PlacingTournament, teams: TeamState[], matches: MatchState[]): Placing[] {
+    if (tournament.status !== 'finished') return [];
+    const knockout = matches.filter((m) => m.stage === 'knockout');
+    const tiers = knockoutTiers(knockout);
+    if (tournament.format !== 'knockout') {
+        const placed = new Set(tiers.flat());
+        tiers.push(...tableTiers(tournamentTables(tournament, teams, matches), placed, tournament.format === 'groups'));
+    }
+    const out: Placing[] = [];
+    for (const tier of tiers) {
+        const place = out.length + 1;
+        for (const teamId of tier) out.push({ teamId, place });
+    }
     return out;
 }

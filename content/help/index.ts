@@ -7,6 +7,7 @@
 import { HELP_CATEGORIES } from './categories';
 import { EVENT_TUTORIALS } from './events';
 import { PROMO_TUTORIALS } from './promo';
+import { PETANCA_TUTORIALS } from './petanca';
 import { TOURNAMENT_TUTORIALS } from './tournaments';
 import { CLUB_TUTORIALS } from './clubs';
 import { RAFFLE_TUTORIALS } from './raffles';
@@ -32,6 +33,7 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
     ...TOURNAMENT_TUTORIALS,
     ...CLUB_TUTORIALS,
     ...RAFFLE_TUTORIALS,
+    ...PETANCA_TUTORIALS,
     ...NEWS_TUTORIALS,
     ...AI_TUTORIALS,
     ...PEOPLE_TUTORIALS,

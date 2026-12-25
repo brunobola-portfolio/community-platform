@@ -2,11 +2,12 @@ import { ConvexError } from "convex/values";
 import type { MutationCtx, QueryCtx } from "../../_generated/server";
 import type { Doc, Id } from "../../_generated/dataModel";
 import { requireArea, requireEventAccess } from "../auth";
-import { knockoutRoundTotal, nextPosition } from "./bracket";
+import { NEW_PREFIX, RuleError, copyState, type MatchState, type TeamState, type TournamentState } from "./model";
 
 /**
- * Database helpers shared by the tournament modules: loading a tournament
- * with its teams and matches, and moving a knockout winner forward.
+ * Between the database and the pure tournament code: loads a tournament as
+ * plain data, lets that code change it, and writes only what is different.
+ * Every rule lives in the pure modules, so the tests run the same thing.
  */
 
 export type Tournament = Doc<"tournaments">;
@@ -69,68 +70,72 @@ export async function touch(ctx: MutationCtx, tournament: Tournament) {
     await ctx.db.patch(tournament._id, { updatedAt: Date.now() });
 }
 
-function findAt(knockout: Match[], round: number, slot: number, thirdPlace = false): Match | undefined {
-    return knockout.find((m) => m.round === round && m.slot === slot && Boolean(m.thirdPlace) === thirdPlace);
-}
-
-/** The matches a knockout result feeds: the next round and, from a semi-final, the 3rd place match. */
-export function dependents(knockout: Match[], match: Match): { next?: Match; side?: "A" | "B"; third?: Match } {
-    if (match.thirdPlace) return {};
-    const rounds = knockoutRoundTotal(knockout);
-    const pos = nextPosition(match.round, match.slot, rounds);
-    const next = pos ? findAt(knockout, pos.round, pos.slot) : undefined;
-    const third = match.round === rounds - 1 ? findAt(knockout, rounds, 1, true) : undefined;
-    return { next, side: pos?.side, third };
-}
-
-/**
- * Writes (or clears, with undefined) the teams a knockout result sends on: the
- * winner to the next round, the loser of a semi-final to the 3rd place match.
- * Refuses when a later match is already decided, so a correction never leaves
- * a bracket where someone who lost is still playing. A later match that now
- * faces a withdrawn team is settled at once in favour of the other side.
- */
-export async function propagate(ctx: MutationCtx, knockout: Match[], match: Match, winner?: Id<"tournamentTeams">, loser?: Id<"tournamentTeams">) {
-    const positions = dependents(knockout, match);
-    // Read again: a walkover earlier in this same mutation may have changed them
-    const next = positions.next ? await ctx.db.get(positions.next._id) : null;
-    const third = positions.third ? await ctx.db.get(positions.third._id) : null;
-    for (const later of [next, third]) {
-        if (later?.status === "played") {
-            throw new ConvexError("Já há resultado no jogo seguinte do quadro. Anule primeiro esse resultado e depois corrija este.");
-        }
-        // A walkover was decided by who came through here: undo it (and what it fed), then settle again below
-        if (later?.status === "void") {
-            await propagate(ctx, knockout, later, undefined, undefined);
-            await ctx.db.patch(later._id, { status: "scheduled", winner: undefined, updatedAt: Date.now() });
-        }
+/** Runs pure tournament code and turns its refusals into the message people see. */
+export function refusing<T>(work: () => T): T {
+    try {
+        return work();
+    } catch (error) {
+        if (error instanceof RuleError) throw new ConvexError(error.message);
+        throw error;
     }
+}
+
+export async function loadState(ctx: QueryCtx, tournament: Tournament): Promise<TournamentState> {
+    const [teams, matches] = await Promise.all([teamsOf(ctx, tournament._id), matchesOf(ctx, tournament._id)]);
+    return { rules: tournament, teams, matches };
+}
+
+const MATCH_FIELDS = ["round", "slot", "group", "table", "teamA", "teamB", "scoreA", "scoreB", "winner", "status", "thirdPlace", "startedAt"] as const;
+const TEAM_FIELDS = ["group", "withdrawn"] as const;
+
+function changed<T extends object>(before: T, after: T, fields: readonly (keyof T)[]): Partial<T> | null {
+    const patch: Partial<T> = {};
+    for (const key of fields) if (before[key] !== after[key]) patch[key] = after[key];
+    return Object.keys(patch).length ? patch : null;
+}
+
+function toDocument({ _id, ...match }: MatchState): Omit<Match, "_id" | "_creationTime" | "tournamentId" | "updatedAt"> {
+    return {
+        ...match,
+        teamA: match.teamA as Id<"tournamentTeams"> | undefined,
+        teamB: match.teamB as Id<"tournamentTeams"> | undefined,
+        winner: match.winner as Id<"tournamentTeams"> | undefined,
+    };
+}
+
+async function saveTeams(ctx: MutationCtx, before: TeamState[], after: TeamState[]) {
+    const old = new Map(before.map((t) => [t._id, t]));
+    for (const team of after) {
+        const patch = changed(old.get(team._id) as TeamState, team, TEAM_FIELDS);
+        if (patch) await ctx.db.patch(team._id as Id<"tournamentTeams">, { ...(patch as Partial<Team>) });
+    }
+}
+
+async function saveMatches(ctx: MutationCtx, tournament: Tournament, before: MatchState[], after: MatchState[]) {
     const now = Date.now();
-    if (next && positions.side) await ctx.db.patch(next._id, positions.side === "A" ? { teamA: winner, updatedAt: now } : { teamB: winner, updatedAt: now });
-    if (third) {
-        const thirdSide = match.slot % 2 === 0 ? "teamA" : "teamB";
-        await ctx.db.patch(third._id, { [thirdSide]: loser, updatedAt: now });
+    const old = new Map(before.map((m) => [m._id, m]));
+    for (const match of after) {
+        if (match._id.startsWith(NEW_PREFIX)) {
+            await ctx.db.insert("tournamentMatches", { ...toDocument(match), tournamentId: tournament._id, updatedAt: now });
+            continue;
+        }
+        const patch = changed(old.get(match._id) as MatchState, match, MATCH_FIELDS);
+        if (patch) await ctx.db.patch(match._id as Id<"tournamentMatches">, { ...(patch as Partial<Match>), updatedAt: now });
+        old.delete(match._id);
     }
-    for (const later of [next, third]) if (later) await settleWalkover(ctx, knockout, later._id);
+    for (const gone of old.keys()) await ctx.db.delete(gone as Id<"tournamentMatches">);
 }
 
 /**
- * A knockout match still to play where one side has withdrawn: the other side
- * goes through without playing, and so on up the bracket. Nothing happens
- * while the opponent is unknown; the result that brings one in settles it.
+ * The one way a tournament changes after the draw: load it, run the pure code
+ * on a copy, write the difference. A refusal leaves everything as it was.
  */
-export async function settleWalkover(ctx: MutationCtx, knockout: Match[], matchId: Id<"tournamentMatches">) {
-    const match = await ctx.db.get(matchId);
-    if (!match || (match.status !== "scheduled" && match.status !== "postponed") || !match.teamA || !match.teamB) return;
-    const [a, b] = await Promise.all([ctx.db.get(match.teamA), ctx.db.get(match.teamB)]);
-    if (Boolean(a?.withdrawn) === Boolean(b?.withdrawn)) return;
-    const winner = a?.withdrawn ? match.teamB : match.teamA;
-    const loser = a?.withdrawn ? match.teamA : match.teamB;
-    await ctx.db.patch(match._id, { status: "void", winner, updatedAt: Date.now() });
-    await propagate(ctx, knockout, match, winner, loser);
-}
-
-/** True once the final stage exists: group and league results then stay as they were seeded. */
-export function hasKnockout(matches: Match[]): boolean {
-    return matches.some((m) => m.stage === "knockout");
+export async function change<T>(ctx: MutationCtx, tournament: Tournament, work: (state: TournamentState) => T): Promise<T> {
+    const before = await loadState(ctx, tournament);
+    const after = copyState(before);
+    const result = refusing(() => work(after));
+    await saveMatches(ctx, tournament, before.matches, after.matches);
+    await saveTeams(ctx, before.teams, after.teams);
+    await touch(ctx, tournament);
+    return result;
 }

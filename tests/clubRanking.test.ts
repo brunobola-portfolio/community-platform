@@ -111,7 +111,7 @@ describe('computeRanking', () => {
     it('takes the places straight from a finished tournament', () => {
         const teams = ['Ana', 'Rui', 'Eva'].map((name) => ({ _id: name, name, players: [name] }));
         const match = (teamA: string, teamB: string, scoreA: number, scoreB: number) => ({ stage: 'league', round: 1, teamA, teamB, scoreA, scoreB, status: 'played' });
-        const placings = finalPlacings({ format: 'league', scoring: findPreset('outro').scoring }, teams, [match('Ana', 'Rui', 13, 5), match('Eva', 'Ana', 2, 13), match('Rui', 'Eva', 13, 4)]);
+        const placings = finalPlacings({ status: 'finished', format: 'league', scoring: findPreset('outro').scoring }, teams, [match('Ana', 'Rui', 13, 5), match('Eva', 'Ana', 2, 13), match('Rui', 'Eva', 13, 4)]);
         expect(line(computeRanking([{ date: '2026-03-01', teams, placings }], RULES))).toEqual(['1 Ana 10', '2 Rui 8', '3 Eva 6']);
     });
 

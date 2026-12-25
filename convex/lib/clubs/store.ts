@@ -3,7 +3,7 @@ import type { Doc, Id } from "../../_generated/dataModel";
 import { cleanupStorageOnDelete } from "../cascade";
 import { finalPlacings } from "../tournament/placings";
 import { matchesOf, teamsOf, type Team, type Tournament } from "../tournament/store";
-import { isAutoName } from "../tournament/teamNames";
+import { publicTeamName } from "../tournament/teamNames";
 import { computeRanking, rankingRules, type RankingRow, type RankingTournament } from "./ranking";
 import { selectSeason, type HiddenReason, type RankingAudience } from "./season";
 
@@ -39,10 +39,8 @@ export async function publicTournamentOf(ctx: QueryCtx, eventId: Id<"events">): 
     return tournament && tournament.publicResults && tournament.status !== "setup" ? tournament : null;
 }
 
-/** A name made from first names would show the players the board chose to hide. */
 function publicTeam(tournament: Tournament, team: Team) {
-    const hidden = !tournament.showPlayers && isAutoName(team.name, team.players, team.code);
-    return { name: hidden ? `Equipa ${team.code}` : team.name, players: tournament.showPlayers ? team.players : [] };
+    return { name: publicTeamName(team, tournament.showPlayers), players: tournament.showPlayers ? team.players : [] };
 }
 
 export interface PodiumEntry {

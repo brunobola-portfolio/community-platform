@@ -1,7 +1,7 @@
 import { query } from "./_generated/server";
 import { v } from "convex/values";
 import { matchesOf, teamsOf } from "./lib/tournament/store";
-import { isAutoName } from "./lib/tournament/teamNames";
+import { publicTeamName } from "./lib/tournament/teamNames";
 
 /**
  * The live table people open on their phones at the venue, and the big screen.
@@ -28,6 +28,8 @@ export const byEventSlug = query({
         return {
             event: eventInfo,
             tournament: {
+                preset: tournament.preset,
+                teamSize: tournament.teamSize,
                 format: tournament.format,
                 status: tournament.status,
                 legs: tournament.legs,
@@ -35,14 +37,24 @@ export const byEventSlug = query({
                 gamesPerMatch: tournament.gamesPerMatch,
                 scoring: tournament.scoring,
                 qualifiersPerGroup: tournament.qualifiersPerGroup,
+                groupMode: tournament.groupMode,
+                roundCount: tournament.roundCount,
+                pairing: tournament.pairing,
+                qualifiers: tournament.qualifiers,
+                thirdPlace: tournament.thirdPlace,
+                redraw: tournament.redraw,
+                consolation: tournament.consolation,
+                timeLimitMinutes: tournament.timeLimitMinutes,
+                freeTables: tournament.freeTables,
+                tables: tournament.tables,
                 updatedAt: tournament.updatedAt,
             },
             teams: teams.map((t) => ({
                 _id: t._id,
                 code: t.code,
-                // A name made from first names would show the players the board chose to hide
-                name: !tournament.showPlayers && isAutoName(t.name, t.players, t.code) ? `Equipa ${t.code}` : t.name,
+                name: publicTeamName(t, tournament.showPlayers),
                 players: tournament.showPlayers ? t.players : [],
+                club: t.club,
                 group: t.group,
                 withdrawn: t.withdrawn,
             })),
@@ -60,6 +72,7 @@ export const byEventSlug = query({
                 winner: m.winner,
                 status: m.status,
                 thirdPlace: m.thirdPlace,
+                startedAt: m.startedAt,
             })),
         };
     },
