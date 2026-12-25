@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { tournamentSummary } from '../convex/lib/aiChat/tournament';
 import { drawSideBracket, startKnockout, undoLastDraw } from '../convex/lib/tournament/draw';
 import { recordResult } from '../convex/lib/tournament/engine';
 import { planOf, totalMatches } from '../convex/lib/tournament/estimate';
@@ -184,5 +185,19 @@ describe('rounds ranked by points scored', () => {
     // The two winners have 13 points each; the 12 of the loser of the first match beat nobody's 13
     expect(startKnockout(state, seeded(1)).count).toBe(2);
     expect(teamsIn(state, 'knockout')).toEqual(new Set([first.teamA, second.teamA]));
+  });
+});
+
+describe('what the assistant reads about it', () => {
+  it('has the rules in plain words, the pools by name and who won each bracket', () => {
+    const random = seeded(4), state = playAll(pools(16, { complementary: true }), random);
+    const text = JSON.stringify(tournamentSummary({
+      event: { title: 'Torneio de Petanca', slug: 'petanca', date: '2026-12-27T09:00' },
+      tournament: { ...state.rules, _id: 't', status: 'finished', scoreLabel: 'Pontos' } as never, teams: viewTeams(state), matches: state.matches,
+    }));
+    expect(text).toMatch(/"como_se_joga":\["Séries de 4 equipas/);
+    expect(text).toContain('"grupo":"Série A"');
+    expect(text).toMatch(/"quadro":"Consolação","lugares":\["1\.º/);
+    expect(text).toMatch(/"quadro":"Complementar","lugares":\["1\.º/);
   });
 });
