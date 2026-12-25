@@ -52,6 +52,7 @@ export const RAFFLE_TUTORIALS: HelpTutorial[] = [
             { text: 'Ligue ao vencedor: o nome e o telemóvel aparecem por baixo do número.', why: 'Só a Direção os vê. O site mostra apenas números.' },
             { text: 'O vencedor prescindiu do prémio? Carregue em **Voltar a sortear** e escreva o motivo.', why: 'O número anterior e o motivo ficam registados, para poder explicar a quem perguntar.' },
             { text: 'Partilhe os resultados no **WhatsApp**. Na página, cada pessoa consulta **O meu número**.' },
+            { text: 'Corrigir um número que já ganhou? Abra-o em **Números**, escreva o motivo e carregue em **Guardar dados**.', why: 'O que lá estava antes fica guardado no número. Só quem gere sorteios o vê.' },
         ],
     },
 ];

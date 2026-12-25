@@ -10,6 +10,8 @@ import { plural } from '../../../utils/raffleView';
 import { cn } from '../../../utils/cn';
 import { ConfirmAction } from '../tournaments/ConfirmAction';
 import { useRun, type Notify } from '../tournaments/useRun';
+import { wonNumbers } from '../../../convex/lib/raffles/amend';
+import { hasReason, ReasonField } from './ReasonField';
 import type { AdminRaffle } from './types';
 
 interface BulkModalProps {
@@ -37,19 +39,25 @@ export const BulkModal: React.FC<BulkModalProps> = ({ raffle, notify, onClose })
     const [action, setAction] = useState<Action | undefined>(actions[0]?.id);
     const [text, setText] = useState('');
     const [error, setError] = useState<string | null>(null);
+    const [reason, setReason] = useState('');
+    const [missing, setMissing] = useState(false);
     const [confirming, setConfirming] = useState<number[] | null>(null);
+
+    const won = wonNumbers(raffle.prizes);
+    const winners = (parseNumbers(text, raffle).numbers ?? []).filter(n => won.has(n));
 
     const submit = async (e: React.FormEvent) => {
         e.preventDefault();
         const parsed = parseNumbers(text, raffle);
         if (parsed.error !== undefined) { setError(parsed.error); return; }
         if (action === 'void') { setConfirming(parsed.numbers); return; }
+        if (winners.length && !hasReason(reason)) { setMissing(true); return; }
         const paid = action === 'paid';
         const result = await run(
-            () => setPaid({ raffleId: raffle._id, numbers: parsed.numbers, paid }),
+            () => setPaid({ raffleId: raffle._id, numbers: parsed.numbers, paid, ...(winners.length ? { reason } : {}) }),
             r => `${plural(r.changed, 'número marcado', 'números marcados')} ${paid ? (r.changed === 1 ? 'pago' : 'pagos') : 'por pagar'}.${r.notSold ? ` ${plural(r.notSold, 'não estava vendido', 'não estavam vendidos')}.` : ''}`,
         );
-        if (result.ok) { setText(''); setError(null); }
+        if (result.ok) { setText(''); setError(null); setReason(''); setMissing(false); }
     };
 
     if (confirming) {
@@ -89,6 +97,12 @@ export const BulkModal: React.FC<BulkModalProps> = ({ raffle, notify, onClose })
                     ))}
                     {!actions.length && <p className="text-sm text-slate-400">Este sorteio já começou e é grátis: não há nada a acertar.</p>}
                 </fieldset>
+                {winners.length > 0 && (
+                    <div className="space-y-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4">
+                        <p className="text-sm text-amber-100">{winners.length === 1 ? `O número ${winners[0]} já saiu num prémio.` : `Os números ${formatNumbers(winners)} já saíram em prémios.`} Para mudar o pagamento, escreva o motivo.</p>
+                        <ReasonField value={reason} onChange={setReason} missing={missing} placeholder="Ex.: o vendedor só entregou o dinheiro hoje" />
+                    </div>
+                )}
                 {error && <p role="alert" className="rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-300">{error}</p>}
             </form>
         </Modal>

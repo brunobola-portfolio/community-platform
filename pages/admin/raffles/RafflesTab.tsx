@@ -13,6 +13,7 @@ import { formatEventDate } from '../../../utils/share';
 import { formatMoney, phaseLabel, plural } from '../../../utils/raffleView';
 import { amount } from '../../../convex/lib/raffles/totals';
 import { RaffleFormModal } from './RaffleFormModal';
+import { hasReason, ReasonField } from './ReasonField';
 import { RaffleWorkspace } from './RaffleWorkspace';
 import type { RaffleSummary } from './types';
 
@@ -47,13 +48,17 @@ export const RafflesTab: React.FC<RafflesTabProps> = ({ notify }) => {
     const [openId, setOpenId] = useState<Id<'raffles'> | null>(null);
     const [creating, setCreating] = useState(false);
     const [removing, setRemoving] = useState<RaffleSummary | null>(null);
+    const [reason, setReason] = useState('');
+    const [missing, setMissing] = useState(false);
 
     if (raffles === undefined) return <div className="flex justify-center py-20 text-slate-400"><Loader2 className="animate-spin" aria-label="A carregar" /></div>;
     if (openId) return <RaffleWorkspace key={openId} id={openId} notify={notify} onBack={() => setOpenId(null)} />;
 
+    const closeRemove = () => { setRemoving(null); setReason(''); setMissing(false); };
     const confirmRemove = async (raffle: RaffleSummary) => {
-        const result = await run(() => remove({ id: raffle._id, discardTickets: true }), `«${raffle.title}» foi apagado.`);
-        if (result.ok) setRemoving(null);
+        if (raffle.drawnCount > 0 && !hasReason(reason)) { setMissing(true); return; }
+        const result = await run(() => remove({ id: raffle._id, discardTickets: true, ...(raffle.drawnCount > 0 ? { reason } : {}) }), `«${raffle.title}» foi apagado.`);
+        if (result.ok) closeRemove();
     };
 
     return (
@@ -97,10 +102,11 @@ export const RafflesTab: React.FC<RafflesTabProps> = ({ notify }) => {
                     confirmLabel="Apagar"
                     tone="danger"
                     busy={busy}
-                    onCancel={() => setRemoving(null)}
+                    onCancel={closeRemove}
                     onConfirm={() => void confirmRemove(removing)}
                 >
                     {removing.soldCount > 0 && <p className="text-sm text-slate-400">Se precisar das contas, abra o sorteio e use primeiro <b className="text-slate-200">Exportar (Excel)</b> em <b className="text-slate-200">Contas</b>.</p>}
+                    {removing.drawnCount > 0 && <div className="mt-4"><ReasonField value={reason} onChange={setReason} missing={missing} placeholder="Ex.: era um sorteio de teste" /></div>}
                 </ConfirmAction>
             )}
         </div>
