@@ -28,7 +28,7 @@ they work on the tournaments film. Captures go to `out/` and `out/<film>/`.
 | `film.html` | The tournaments film's compositor: draws the captures, titles, phone and TV frames and transitions for any time `t`, plus the poster. |
 | `film.mjs` | Renders `film.html` frame by frame into `../community-platform-film.mp4` (1080p30, H.264 + AAC). `JOBS` browsers work at the same time (3 by default) on short pieces that ffmpeg joins at the end. `--stills 8,30,80` previews single moments. |
 | `stills.mjs` | Writes `../poster.png` and `../social-preview-full.png`. |
-| `square.mjs` | Cuts `../community-platform-square.mp4` (1080x1080, ~36 s) from the finished film for social feeds: seven moments with short fades, framed by the bands in `square.html`. |
+| `square.mjs` | Cuts `../community-platform-square.mp4` (1080x1080, ~36 s) from the finished film for social feeds: seven moments with short fades, framed by the bands in `square.html`. `node square.mjs petanca` cuts `../community-platform-petanca-square.mp4` (~37 s) from the two petanca films. |
 
 ## Requirements
 
