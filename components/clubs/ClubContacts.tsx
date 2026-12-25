@@ -25,6 +25,8 @@ const Row: React.FC<{ icon: React.ElementType; label: string; children: React.Re
 /** When, where and who to call; the board wrote these contacts to be public. */
 export const ClubContacts: React.FC<ClubContactsProps> = ({ club }) => {
     const hasDetails = club.schedule || club.venue || club.contactName || club.contactPhone || club.contactEmail;
+    // A draft without details would draw an empty card
+    if (!hasDetails && !club.published) return null;
     return (
         <aside className={cn(CARD, 'space-y-6 p-6 lg:sticky lg:top-28')} aria-label="Horário e contactos">
             {hasDetails && (
