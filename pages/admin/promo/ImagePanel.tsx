@@ -71,7 +71,7 @@ export const ImagePanel: React.FC<ImagePanelProps> = ({ format, onFormat, style,
 
     return (
         <section aria-label="Imagem" className="space-y-4">
-            <ChoiceGroup name="promo-format" legend="Imagem" options={FORMAT_IDS.map(id => ({ id, label: FORMATS[id].label, hint: FORMATS[id].hint }))} value={format} onChange={onFormat} />
+            <ChoiceGroup grid name="promo-format" legend="Imagem" options={FORMAT_IDS.map(id => ({ id, label: FORMATS[id].label, hint: FORMATS[id].hint }))} value={format} onChange={onFormat} />
             <div className="flex justify-center rounded-2xl border border-white/10 bg-black/30 p-4">
                 <div className={cn('flex w-full items-center justify-center overflow-hidden rounded-lg bg-white/5', PREVIEW_SHAPE[format])} aria-busy={!preview}>
                     {failed && <p role="alert" className="p-4 text-center text-sm text-red-300">Não foi possível desenhar a imagem. Escolha outro estilo.</p>}
