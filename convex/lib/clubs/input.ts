@@ -50,13 +50,15 @@ function cleanTexts(input: ClubInput): Partial<Doc<"clubs">> {
     for (const key of Object.keys(TEXT_LIMITS) as (keyof typeof TEXT_LIMITS)[]) {
         const value = input[key]?.trim();
         if (value === undefined) continue;
-        validateMaxLength(value, ...TEXT_LIMITS[key]);
+        const [label, max] = TEXT_LIMITS[key];
+        validateMaxLength(value, label, max);
         out[key] = value || undefined;
     }
     for (const key of Object.keys(HTML_LIMITS) as (keyof typeof HTML_LIMITS)[]) {
         const value = input[key];
         if (value === undefined) continue;
-        validateMaxLength(value, ...HTML_LIMITS[key]);
+        const [label, max] = HTML_LIMITS[key];
+        validateMaxLength(value, label, max);
         out[key] = isBlankHtml(value) ? undefined : sanitizeContentServer(value);
     }
     return out;

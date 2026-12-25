@@ -56,6 +56,23 @@ const inDays = (days: number, time: string) => {
     return `${d.toISOString().slice(0, 10)}T${time}:00`;
 };
 
+// Fictitious sections; `eventSlugs` links them to the demo events below
+export const INITIAL_CLUBS = [
+    {
+        name: "Clube de Petanca", slug: "petanca", modality: "Petanca",
+        tagline: "Treinos ao sábado, torneios todo o ano e lugar para quem nunca jogou.",
+        description: "<p>O clube junta quem joga há anos e quem pegou numa bola ontem. Emprestamos as bolas e explicamos as regras em cinco minutos.</p><p>Organizamos torneios amigáveis em duplas, abertos a sócios e a visitantes.</p>",
+        rules: "<h3>Como se joga</h3><ul><li>As partidas são de duplas e acabam aos 13 pontos.</li><li>Cada pessoa joga com três bolas.</li><li>A equipa que ganha o ponto lança o bolim na jogada seguinte.</li></ul><h3>No campo</h3><ul><li>Chegue 15 minutos antes da hora marcada.</li><li>Em caso de dúvida na medição, decide a mesa.</li></ul>",
+        schedule: "Sábados, das 15:00 às 18:00",
+        venue: "Campo de Petanca",
+        contactName: "Secção de Petanca",
+        contactEmail: "petanca@exemplo.pt",
+        imageUrl: IMG.outdoor,
+        showRanking: true,
+        eventSlugs: ["torneio-petanca", "torneio-petanca-duplas"],
+    },
+];
+
 export const INITIAL_EVENTS = [
     { id: 1, title: "Caminhada Solidária", slug: "caminhada-natal", description: "Caminhada solidária para recolha de bens alimentares. Percurso de cerca de 8 km com grau de dificuldade baixo, aberto a toda a família.", date: inDays(13, "09:00"), location: "Ponto de encontro: sede da associação", imageUrl: IMG.walk, categoryId: 3, category: "Desporto", isHighlight: true, createdAt: NOW, updatedAt: NOW, isTournament: false, registrationOpen: true, registrationFields: [{ id: "acompanhantes", label: "Número de acompanhantes", type: "number", required: false, placeholder: "0" }], status: 'published' },
     { id: 2, title: "Torneio de Sueca", slug: "torneio-sueca-ano-novo", description: "O tradicional torneio de Sueca abre o ano. Reúna a sua dupla e venha disputar os prémios para os três primeiros classificados.", date: inDays(20, "15:00"), location: "Bar da Associação", imageUrl: IMG.cards, categoryId: 6, category: "Lazer", isHighlight: true, createdAt: NOW, updatedAt: NOW, isTournament: true, tournamentType: 'Sueca', registrationOpen: true, maxParticipants: 40, registrationFields: [{ id: "parceiro", label: "Nome do parceiro de jogo", type: "text", required: true }], status: 'published' },
@@ -69,6 +86,7 @@ export const INITIAL_EVENTS = [
     { id: 10, title: "Noite de Fados e Petiscos", slug: "noite-fados", description: "Uma noite dedicada à alma portuguesa, com fadistas convidados e o melhor da gastronomia regional.", date: inDays(34, "20:30"), location: "Salão Principal", imageUrl: IMG.fado, categoryId: 5, category: "Cultura", isHighlight: true, createdAt: NOW, updatedAt: NOW, isTournament: false, registrationOpen: true, status: 'published' },
     { id: 11, title: "Torneio Amigável de Petanca", slug: "torneio-petanca", description: "Torneio amigável no campo de jogos da associação, aberto a federados e curiosos, com convívio ao longo do dia.", date: inDays(-12, "09:00"), location: "Campo de Petanca", imageUrl: IMG.outdoor, categoryId: 3, category: "Desporto", isHighlight: true, createdAt: NOW, updatedAt: NOW, isTournament: true, tournamentType: 'Petanca', registrationOpen: true, maxParticipants: 32, status: 'published' },
     { id: 12, title: "Caminhada Mensal", slug: "caminhada-mensal", description: "No primeiro domingo de cada mês, uma caminhada pela natureza da região, antecedida de aquecimento. Aberta a sócios e à população.", date: inDays(6, "08:30"), location: "Partida da sede", imageUrl: IMG.walk, categoryId: 3, category: "Desporto", isHighlight: true, createdAt: NOW, updatedAt: NOW, isTournament: false, registrationOpen: false, status: 'published' },
+    { id: 13, title: "Torneio de Petanca em Duplas", slug: "torneio-petanca-duplas", description: "Torneio do Clube de Petanca, aberto a sócios e visitantes. Cada dupla joga pelo menos três partidas. Emprestamos bolas a quem precisar.", date: inDays(16, "14:30"), location: "Campo de Petanca", imageUrl: IMG.outdoor, categoryId: 3, category: "Desporto", isHighlight: false, createdAt: NOW, updatedAt: NOW, isTournament: true, tournamentType: 'Petanca', entryPrice: 5, registrationOpen: true, teamSize: 2, maxParticipants: 16, status: 'published' },
 ];
 
 export const INITIAL_REGISTRATIONS = [

@@ -162,7 +162,7 @@ export function sharePreviewRule(siteOrigin: string, mode: SharePreviewMode = 'p
     : `          <action type="Rewrite" url="${target}" />`;
   return [
     '        <rule name="Link previews for crawlers" stopProcessing="true">',
-    '          <match url="^(events|blog)/([^/]+)/?$" />',
+    '          <match url="^(events|blog|clubes)/([^/]+)/?$" />',
     '          <conditions>',
     `            <add input="{HTTP_USER_AGENT}" pattern="${PREVIEW_CRAWLERS}" />`,
     '          </conditions>',

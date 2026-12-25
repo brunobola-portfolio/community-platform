@@ -11,6 +11,9 @@ export const postPath = (slug: string) => `/blog/${encodeURIComponent(slug)}`;
 /** Live table and results of a tournament event. */
 export const tournamentPath = (slug: string) => `${eventPath(slug)}/torneio`;
 
+/** A club's own page. */
+export const clubPath = (slug: string) => `/clubes/${encodeURIComponent(slug)}`;
+
 /** Absolute URL on the current origin, so a share never carries localhost. */
 export function absoluteUrl(path: string, origin: string = window.location.origin): string {
     return new URL(path, origin).toString();
