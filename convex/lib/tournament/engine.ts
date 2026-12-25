@@ -50,7 +50,7 @@ export function propagate(state: TournamentState, match: MatchState, winner?: st
     const feeds = feedsOf(state, match);
     for (const { match: later } of feeds) {
         if (later.status === 'played') {
-            throw new RuleError(`Já há resultado no jogo seguinte do ${match.stage === 'group' ? 'grupo' : 'quadro'}. Anule primeiro esse resultado e depois corrija este.`);
+            throw new RuleError(`Já há resultado no jogo seguinte ${match.stage === 'group' ? 'da série' : 'do quadro'}. Anule primeiro esse resultado e depois corrija este.`);
         }
         if (later.status === 'void') {
             propagate(state, later, undefined, undefined);
@@ -155,7 +155,7 @@ export function clearResult(state: TournamentState, id: string): { undone: boole
 export function setVoid(state: TournamentState, id: string, voided: boolean) {
     const match = matchById(state, id);
     if (isBracketStage(match.stage)) throw new RuleError('Um jogo da fase final precisa de um vencedor: lance o resultado ou registe a desistência.');
-    if (needsWinner(state.rules, match.stage)) throw new RuleError('Num grupo com barragem cada jogo decide quem joga a seguir: lance o resultado ou registe a desistência.');
+    if (needsWinner(state.rules, match.stage)) throw new RuleError('Numa série cada jogo decide quem joga a seguir: lance o resultado ou registe a desistência.');
     assertGroupsOpen(state);
     if (voided) {
         if (match.status !== 'scheduled' && match.status !== 'postponed') throw new RuleError('Só um jogo por disputar pode ficar como «Não se joga».');

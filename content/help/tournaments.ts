@@ -49,7 +49,7 @@ export const TOURNAMENT_TUTORIALS: HelpTutorial[] = [
             { text: 'Antes do sorteio, leia os avisos a amarelo por cima da lista.', why: 'Avisam se uma inscrição foi cancelada depois de importada ou se o mesmo jogador está em duas equipas.' },
             { text: 'Ao receber o dinheiro, carregue em **Pagou** na linha da equipa.', why: 'Os quadros de cima dizem quanto devia estar na caixa e quanto falta.' },
             { text: 'Há pessoas sozinhas? Carregue em **Formar equipas à sorte** para lhes sortear parceiro.' },
-            { text: 'Um nome errado ou um parceiro em falta? Carregue em **Editar** e corrija.', tip: 'A etiqueta **Falta jogador** avisa as equipas incompletas.' },
+            { text: 'Um nome errado ou um parceiro em falta? Carregue no lápis (**Editar**) e corrija.', tip: 'A etiqueta **Falta jogador** avisa as equipas incompletas.' },
             { text: 'Quando estiverem todas, carregue em **Equipas fechadas: fazer o sorteio**.' },
         ],
     },
@@ -66,7 +66,7 @@ export const TOURNAMENT_TUTORIALS: HelpTutorial[] = [
         keywords: ['sorteio', 'jornadas', 'calendário', 'mesas', 'folga', 'imprimir', 'folhas', 'cabeça de série', 'refazer sorteio'],
         steps: [
             { text: 'Abra **Jogos e resultados** e leia o resumo: jornadas, jogos e mesas por jornada.', why: 'Com número ímpar de equipas, uma fica de folga em cada jornada, e todas folgam uma vez.', tip: 'Em jogos com limite de pontos ou de tempo, o resumo diz também quanto deve demorar.' },
-            { text: 'Escolha **Sorteio aleatório**.', tip: 'Para respeitar cabeças de série, defina-as em **Editar** em cada equipa e escolha a outra opção.' },
+            { text: 'Escolha **Sorteio aleatório**.', tip: 'Para respeitar cabeças de série, defina-as no lápis (**Editar**) de cada equipa e escolha a outra opção.' },
             { text: 'Há equipas do mesmo clube? Deixe ligado **Separar equipas do mesmo clube**.' },
             { text: 'Carregue em **Fazer o sorteio**.', why: 'A partir daqui, o site deixa de aceitar inscrições neste evento.' },
             { text: 'Carregue em **Imprimir** › **Folhas das jornadas** e afixe-as.', why: 'Cada folha mostra a mesa, as duas equipas, os quadrados para os pontos e um código QR para seguir a classificação no telemóvel.' },
@@ -111,7 +111,7 @@ export const TOURNAMENT_TUTORIALS: HelpTutorial[] = [
         steps: [
             { text: 'Uma mesa não pode jogar agora? Carregue em **Adiar** nesse jogo.', tip: 'Quando puder, carregue em **Retomar jogo** e lance o resultado.' },
             { text: 'Um jogo de liga ou de grupos já não se joga? Carregue em **Não se joga** e confirme.', why: 'As duas duplas continuam no torneio. O jogo não conta para ninguém e deixa de impedir o fim do torneio. **Repor jogo** desfaz.' },
-            { text: 'Uma equipa foi-se embora? Em **Equipas**, carregue em **Desistiu** e confirme.', why: 'Os jogos que lhe faltavam ficam anulados e não contam para ninguém. Os já jogados mantêm-se. Nas jornadas da petanca, os adversários ganham esses jogos, como se estivessem isentos.' },
+            { text: 'Uma equipa foi-se embora? Em **Equipas**, carregue em **Desistiu** e confirme.', why: 'Os jogos que lhe faltavam ficam anulados e não contam para ninguém. Os já jogados mantêm-se. Nas jornadas da petanca, os adversários ganham esses jogos, como se estivessem isentos. Nas séries e a eliminar, o adversário segue em frente.' },
             { text: 'Foi engano? Carregue em **Voltou**: os jogos anulados voltam a estar por jogar.', why: 'Também serve nas eliminatórias, enquanto ninguém tiver jogado a ronda seguinte. Os jogos marcados com «Não se joga» ficam como estavam.' },
             { text: 'Empate numa eliminatória? Escolha quem ganhou o jogo de desempate antes de guardar.' },
             { text: 'Para corrigir um jogo do quadro, anule primeiro o resultado da ronda seguinte.', why: 'Assim nunca fica no quadro uma equipa que afinal perdeu. Uma passagem por desistência acerta-se sozinha.' },

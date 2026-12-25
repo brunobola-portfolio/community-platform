@@ -5,11 +5,11 @@
  */
 
 import { knockoutRoundTotal, roundName } from './bracket';
-import { FILLED_FROM, firstMatchLosers, sideDrawDue } from './consolation';
-import { planOf } from './estimate';
+import { FILLED_FROM, drawnFromLosers, firstMatchLosers, firstMatchRounds, sideDrawDue } from './consolation';
+import { bracketRounds, firstLosers, planOf } from './estimate';
 import { knockoutRoundToDraw, roundsToDraw } from './draw';
 import { activeTeams, isPending, stageOf, type TournamentState } from './model';
-import { SIDE_LABEL, SIDE_STAGES, type SideStage } from './rules';
+import { SIDE_LABEL, SIDE_STAGES, type BracketStage, type SideStage } from './rules';
 
 export type NextDraw =
     | { kind: 'round'; round: number; label: string }
@@ -41,21 +41,46 @@ function finalStageMatches(state: TournamentState): number {
     const barrage = state.rules.format === 'groups' && state.rules.groupMode === 'barrage';
     if (!awaitsKnockout(state) || (!barrage && state.rules.format !== 'rounds')) return 0;
     const plan = planOf(state.rules, barrage ? state.teams.length : activeTeams(state).length);
-    return [...plan.final, ...plan.consolation].reduce((sum, n) => sum + n, 0);
+    return total([...plan.final, ...plan.consolation, ...plan.complementary]);
 }
 
-/** Matches of draws still to come: Swiss rounds, the final stage and knockout rounds drawn again. */
+/** Matches of the losers' brackets that are still to be drawn: exact once their teams are known, an estimate before. */
+function sideMatchesAhead(state: TournamentState): number {
+    if (!stageOf(state, 'knockout').length) return 0;
+    let ahead = 0;
+    // Teams in the bracket before, as far as it can be known
+    let entering = teamsIn(state, 'knockout');
+    for (const side of SIDE_STAGES) {
+        if (stageOf(state, side).length) { entering = teamsIn(state, side); continue; }
+        if (!drawnFromLosers(state, side)) return ahead;
+        entering = settled(state, FILLED_FROM[side]) ? firstMatchLosers(state, FILLED_FROM[side]).length : firstLosers(entering);
+        ahead += total(bracketRounds(entering, Boolean(state.rules.sideThirdPlace)));
+    }
+    return ahead;
+}
+
+const total = (matches: number[]) => matches.reduce((sum, n) => sum + n, 0);
+const teamsIn = (state: TournamentState, stage: BracketStage) => new Set(stageOf(state, stage).flatMap((m) => [m.teamA, m.teamB]).filter(Boolean)).size;
+
+/** Is it known who lost the first match they played there? A bracket too small to send anyone on counts as settled. */
+function settled(state: TournamentState, stage: BracketStage): boolean {
+    const bracket = stageOf(state, stage).filter((m) => !m.thirdPlace);
+    const rounds = firstMatchRounds(state, stage);
+    return bracket.length > 0 && bracket.some((m) => m.round >= rounds) && !bracket.some((m) => m.round <= rounds && isPending(m));
+}
+
+/** Matches of draws still to come: Swiss rounds, the final stage, knockout rounds drawn again and the brackets of the losers. */
 export function undrawnMatches(state: TournamentState): number {
-    const ahead = roundsToDraw(state) * Math.floor(activeTeams(state).length / 2) + finalStageMatches(state);
+    const ahead = roundsToDraw(state) * Math.floor(activeTeams(state).length / 2) + finalStageMatches(state) + sideMatchesAhead(state);
     if (!state.rules.redraw) return ahead;
     const knockout = stageOf(state, 'knockout');
     if (!knockout.length) return ahead;
     const last = Math.max(...knockout.map((m) => m.round));
-    const total = knockoutRoundTotal(knockout);
-    if (last >= total) return ahead;
+    const rounds = knockoutRoundTotal(knockout);
+    if (last >= rounds) return ahead;
     // One round of k matches leaves k/2 + k/4 + … + 1 = k - 1 to come, and perhaps the one for 3rd place
     const current = knockout.filter((m) => m.round === last);
-    const semis = last === total - 1 ? current : undefined;
+    const semis = last === rounds - 1 ? current : undefined;
     const third = state.rules.thirdPlace && (!semis || semis.every((m) => m.teamA && m.teamB)) ? 1 : 0;
     return ahead + current.length - 1 + third;
 }

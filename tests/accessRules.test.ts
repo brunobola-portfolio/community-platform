@@ -108,5 +108,5 @@ describe('role changes', () => {
 });
 
 it('emails compare without case or spaces', () => {
-  expect(normalizeEmail('  ArcvaLealto@Gmail.com ')).toBe('arcvalealto@gmail.com');
+  expect(normalizeEmail('  Nome.Apelido@Example.com ')).toBe('nome.apelido@example.com');
 });

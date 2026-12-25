@@ -101,14 +101,14 @@ Nomes usados pelo manual `clube-petanca` (computador a 1200×760, telemóvel a 3
 | Momento | Capturas |
 |---|---|
 | Clube e acesso | `acesso-perfil`, `clube-pagina`, `ranking` |
-| Quadros e parceiros à sorte | `quadros`, `melee` |
+| Quadros de quem perde | `quadros` |
 | Evento e divulgação | `evento-formulario`, `petanca-formatos`, `divulgar`, `inscricoes`, `equipas`, `sorteio-resumo` |
 | Nas pistas (telemóvel) | `pistas-chamar`, `pistas-jogo`, `pistas-pontos` |
 | Televisor | `televisor`, `podio`, `sorteio-ecra` |
 | Fecho | `certificado` |
 | Sorteio de prémios (telemóvel) | `sorteio-numeros`, `sorteio-venda`, `sorteio-contas` |
 
-As fichas `petanca-tarefas` usam as mesmas capturas. Alguns nomes coincidem com os do manual de torneios: use uma pasta de capturas por manual.
+As fichas `petanca-tarefas` não levam capturas. Alguns nomes coincidem com os do manual de torneios: use uma pasta de capturas por manual.
 As durações da tabela de formas de jogar vêm de `convex/lib/tournament/estimate.ts`, a mesma conta
 que o backoffice mostra antes do sorteio (`content/manuals/petancaFormats.ts`).
 

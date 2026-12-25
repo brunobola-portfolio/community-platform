@@ -201,3 +201,45 @@ describe('what the assistant reads about it', () => {
     expect(text).toMatch(/"quadro":"Complementar","lugares":\["1\.º/);
   });
 });
+
+describe('nothing promised that will not happen', () => {
+  it('names no 3rd place in a side bracket while that match is still to be played', () => {
+    const state = pools(16, { sideThirdPlace: true });
+    for (const round of [1, 2]) playStage(state, 'consolation', round);
+    const [final, third] = [false, true].map((t) => ofStage(state, 'consolation').find((m) => m.round === 3 && Boolean(m.thirdPlace) === t)!);
+    win(state, final);
+    expect(sidePlacings('consolation', state.matches).map((p) => p.place)).toEqual([1, 2]);
+    win(state, third);
+    expect(sidePlacings('consolation', state.matches).map((p) => p.place)).toEqual([1, 2, 3, 4]);
+  });
+
+  it('counts the matches of brackets still to be drawn, from the first draw to the last', () => {
+    for (const n of [16, 32]) {
+      const rules = rulesOf('petanca-grupos', { complementary: true });
+      const state = drawn(rules, n, seeded(n));
+      const all = () => state.matches.filter((m) => m.status !== 'bye' && m.status !== 'void').length + phaseOf(state).undrawn;
+      const announced = totalMatches(planOf(rules, n));
+      expect(all(), `${n} teams, drawn`).toBe(announced);
+      playAll(state, seeded(n), { onStep: () => expect(all(), `${n} teams`).toBe(announced) });
+    }
+  });
+
+  it('a straight knockout has one target, and the rules of the day say it', () => {
+    const rounds = rulesOf('petanca');
+    const changes = settingsChanges({ ...rounds, preset: 'petanca', teamSize: 2, scoreLabel: 'Pontos' } as never, { format: 'knockout' });
+    expect(changes.scoring?.targetScoreKnockout).toBeUndefined();
+    expect(howToPlay({ ...rounds, format: 'knockout' })[0].text).toContain('a 11 pontos');
+    expect(howToPlay({ ...rounds, qualifiers: 2 }).map((s) => s.text).join(' ')).not.toContain('3.º lugar');
+  });
+
+  it('pools do not replay in the consolation, not even with 13 teams', () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const random = seeded(seed), state = drawn(rulesOf('petanca-grupos'), 13, random);
+      for (let m = state.matches.find((x) => isPending(x) && x.teamA && x.teamB); m; m = state.matches.find((x) => isPending(x) && x.teamA && x.teamB)) play(state, m, random);
+      startKnockout(state, random);
+      const group = (id?: string) => state.teams.find((t) => t._id === id)?.group;
+      const replayed = state.matches.filter((m) => m.round === 1 && (m.stage === 'consolation' || m.stage === 'knockout') && m.teamA && m.teamB && group(m.teamA) === group(m.teamB));
+      expect(replayed, `seed ${seed}`).toEqual([]);
+    }
+  });
+});

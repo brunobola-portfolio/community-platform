@@ -282,7 +282,7 @@ export const PETANCA_CLUB_MANUAL: Manual = {
             { label: '3. Chamar', text: '«Chamar os próximos». As equipas vão para a pista indicada.' },
             { label: '4. Resultado', text: '«Ganhou» na equipa vencedora › pontos de quem perdeu.' },
             { label: '5. Engano', text: '«Corrigir» no jogo. Faltou uma equipa: «Voltar à fila».' },
-            { label: '6. Fase final', text: 'Classificação › Gerar fase final. Quem não passa joga a consolação.' },
+            { label: '6. Fase final', text: 'Classificação › Gerar fase final. Se houver consolação, quem não passa joga-a.' },
             { label: '7. Fecho', text: 'Terminar torneio › Imprimir › Certificados.' },
             { label: 'Ajuda', text: '«Como funciona», em cima, em qualquer separador.' },
         ],

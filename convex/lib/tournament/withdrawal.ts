@@ -83,7 +83,7 @@ function reopenBracket(state: TournamentState, match: MatchState, teamId: string
         return reopen(state, match, teamId);
     } catch (error) {
         if (!(error instanceof RuleError)) throw error;
-        throw new RuleError('Já se jogou depois desta desistência, na ronda seguinte ou na consolação. Anule primeiro esse resultado e volte a carregar em «Voltou».');
+        throw new RuleError('Já se jogou depois desta desistência, na ronda seguinte, na consolação ou na complementar. Anule primeiro esse resultado e volte a carregar em «Voltou».');
     }
 }
 

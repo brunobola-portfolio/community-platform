@@ -616,6 +616,7 @@ export default defineSchema({
       phone: v.optional(v.string()),
       club: v.optional(v.string()),
       paid: v.boolean(),
+      since: v.optional(v.number()),
     }))),
     seed: v.optional(v.number()),
     group: v.optional(v.string()),

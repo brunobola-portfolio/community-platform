@@ -30,12 +30,20 @@ against published Portuguese and French regulations.
   helps. New guides on the consolation and on drawn partners, with a video
 - A third film, `media/community-platform-consolacao.mp4`, with petanca in 3D
 - The assistant explains how a tournament is played and who won the consolation and the complementary
+- The venue screen can be held on one slide, for the photograph at the podium
 
 ### Changed
 
 - Pools with a decider are called **Séries**, the word petanca players use
+- The money box of an event where people sign up one by one counts each person who paid
 - On the venue TV the brackets come first in the final stage, the type is bigger, and long lists fit
   720p and 768-line screens
+
+### Fixed
+
+- A petanca tournament changed to a straight knockout kept the 11 points of the final stage, with no field
+  to see it
+- With some numbers of teams, the first match of the consolation repeated one of the pools
 
 ## [2.26.1] - 2026-12-25
 

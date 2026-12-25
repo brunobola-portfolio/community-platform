@@ -25,7 +25,7 @@ export interface Plan {
     qualified: number;
 }
 
-function bracketRounds(teams: number, third: boolean): number[] {
+export function bracketRounds(teams: number, third: boolean): number[] {
     if (teams < 2) return [];
     const size = bracketSize(teams);
     const rounds = Array.from({ length: roundCount(size) }, (_, r) => (r === 0 ? teams - size / 2 : size / 2 ** (r + 1)));
@@ -46,7 +46,7 @@ function losingRounds(teams: number): number {
 }
 
 /** Roughly how many teams lose the first match they play in a bracket this big. */
-function firstLosers(teams: number): number {
+export function firstLosers(teams: number): number {
     const early = losingRounds(teams);
     if (!early) return 0;
     const size = bracketSize(teams);

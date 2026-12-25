@@ -97,7 +97,7 @@ export const lastOfClub = query({
         for (const t of await ctx.db.query("tournaments").order("desc").take(100)) {
             const other = await ctx.db.get(t.eventId);
             if (!other || other._id === event._id || other.clubId !== event.clubId) continue;
-            return { _id: t._id, title: other.title, date: other.date, preset: t.preset, teamSize: t.teamSize, tables: t.tables };
+            return { _id: t._id, title: other.title, date: other.date, preset: t.preset, format: t.format, consolation: t.consolation, teamSize: t.teamSize, tables: t.tables };
         }
         return null;
     },

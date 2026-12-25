@@ -15,7 +15,7 @@ const TITLE = 'text-sm font-bold uppercase tracking-wider text-slate-300';
 /** The main bracket and, under it, those of the losers already drawn. */
 export const BracketsView: React.FC<BracketsViewProps> = ({ tournament, matches, byId }) => {
     if (!matches.some(m => m.stage === 'knockout')) {
-        const first = tournament.groupMode === 'barrage' ? ' e das séries' : tournament.format === 'groups' ? ' e da fase de grupos' : tournament.format === 'rounds' ? ' e das jornadas' : '';
+        const first = tournament.format === 'groups' ? (tournament.groupMode === 'barrage' ? ' e das séries' : ' e da fase de grupos') : tournament.format === 'rounds' ? ' e das jornadas' : '';
         return <p className="rounded-2xl border border-dashed border-white/15 p-8 text-center text-sm text-slate-400">O quadro aparece depois do sorteio{first}.</p>;
     }
     const sides = sideStagesOf(matches);

@@ -11,7 +11,7 @@ import { TeamWarnings } from './TeamWarnings';
 import { api } from '../../../convex/_generated/api';
 import type { Doc, Id } from '../../../convex/_generated/dataModel';
 import { withdrawalText } from '../../../utils/tournamentText';
-import { eventFeePerPlayer, type ViewTeam } from '../../../utils/tournamentView';
+import { eventFeePerPlayer, partlyPaid, teamMoney, type ViewTeam } from '../../../utils/tournamentView';
 import type { ListFilter, ListSort } from '../../../hooks/useAdminList';
 import type { Event } from '../../../types';
 import { useRun, type Notify } from './useRun';
@@ -62,16 +62,15 @@ export const TeamsView: React.FC<TeamsViewProps> = ({ event, tournament, teams, 
 
     const money = useMemo(() => {
         const active = teams.filter(t => !t.withdrawn);
-        // A team still missing a name owes the full team fee all the same
-        const perTeam = (t: ViewTeam) => fee * Math.max(tournament.teamSize, t.players.length, 1);
+        const of = (t: ViewTeam) => teamMoney(t, { feePerPlayer: fee, teamSize: tournament.teamSize }, (event.teamSize ?? 1) < 2);
         return {
             active: active.length,
             paid: active.filter(t => t.paid).length,
             // A team that paid and then withdrew still counts: the money is in the box
-            expected: teams.filter(t => !t.withdrawn || t.paid).reduce((sum, t) => sum + perTeam(t), 0),
-            received: teams.filter(t => t.paid).reduce((sum, t) => sum + perTeam(t), 0),
+            expected: teams.reduce((sum, t) => sum + (t.withdrawn ? of(t).paid : of(t).owed), 0),
+            received: teams.reduce((sum, t) => sum + of(t).paid, 0),
         };
-    }, [teams, fee, tournament.teamSize]);
+    }, [teams, fee, tournament.teamSize, event.teamSize]);
 
     const clubs = useMemo(() => [...new Set(teams.map(t => t.club).filter((c): c is string => Boolean(c)))].sort((a, b) => a.localeCompare(b, 'pt')), [teams]);
 
@@ -200,7 +199,7 @@ const TeamStatus: React.FC<{ team: ViewTeam; size: number }> = ({ team, size }) 
             ? <Badge className="border-red-500/20 bg-red-500/10 text-red-300">Desistiu</Badge>
             : team.paid
                 ? <Badge className="border-emerald-500/20 bg-emerald-500/10 text-emerald-400">Paga</Badge>
-                : <Badge className="border-amber-500/20 bg-amber-500/10 text-amber-300">Por pagar</Badge>}
+                : <Badge className="border-amber-500/20 bg-amber-500/10 text-amber-300">{partlyPaid(team).length ? `Falta pagar: ${partlyPaid(team).join(', ')}` : 'Por pagar'}</Badge>}
         {team.players.length < size && !team.withdrawn && <Badge className="border-amber-500/20 bg-amber-500/10 text-amber-300" title="Edite a equipa para acrescentar o nome">Falta jogador</Badge>}
         {team.melee && <Badge className="border-brand-500/20 bg-brand-500/10 text-brand-300" title="Parceiros sorteados">À sorte</Badge>}
         {team.registrationId && <Badge className="border-white/10 bg-white/5 text-slate-300" title="Importada do separador Inscrições">Inscrição</Badge>}

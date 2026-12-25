@@ -230,6 +230,25 @@ export function eventFeePerPlayer(entryPrice: number | undefined, eventTeamSize:
 }
 
 /** "B · Os Ases", or just "Equipa B" when the name is only the letter again. */
+/**
+ * What a team owes and what it has already paid, in euros. In an event where
+ * people sign up one by one, somebody without a partner owes one share, and a
+ * team whose partners were drawn counts whoever has paid; everywhere else a
+ * team missing a name owes the whole price all the same.
+ */
+export function teamMoney(team: Pick<ViewTeam, 'players' | 'paid' | 'melee'>, rules: { feePerPlayer?: number; teamSize: number }, onePerson: boolean): { owed: number; paid: number } {
+    const fee = rules.feePerPlayer ?? 0;
+    const shares = team.melee || (onePerson && team.players.length === 1) ? team.players.length : Math.max(rules.teamSize, team.players.length, 1);
+    const paidShares = team.paid ? shares : (team.melee ?? []).filter((m) => m.paid).length;
+    return { owed: fee * shares, paid: fee * paidShares };
+}
+
+/** Who still owes in a team whose partners were drawn, when somebody there has paid. */
+export function partlyPaid(team: Pick<ViewTeam, 'paid' | 'melee'>): string[] {
+    const members = team.melee ?? [];
+    return !team.paid && members.some((m) => m.paid) ? members.filter((m) => !m.paid).map((m) => m.player) : [];
+}
+
 export function teamLabel(team: Pick<ViewTeam, 'code' | 'name'>): string {
     return team.name === `Equipa ${team.code}` ? team.name : `${team.code} · ${team.name}`;
 }

@@ -5,7 +5,7 @@ import { bracketBody } from './tournamentPrintBracket';
 import { escapeHtml as escape, header, page, type PrintContext } from './tournamentPrintPage';
 import { qrSvg, shortUrl } from './qr';
 import { howToPlay } from './tournamentHowTo';
-import { finalTable, formatScore, roundsOf, sideResults, sideStagesOf, tables, teamIndex, type PodiumPlace, type RoundView, type ViewMatch, type ViewTeam } from './tournamentView';
+import { finalTable, formatScore, partlyPaid, roundsOf, sideResults, sideStagesOf, tables, teamIndex, teamMoney, type PodiumPlace, type RoundView, type ViewMatch, type ViewTeam } from './tournamentView';
 
 /**
  * Printable sheets for the day: one page per round to stick on the wall and
@@ -115,7 +115,7 @@ export function teamsHtml(ctx: PrintContext): string {
     const fee = ctx.tournament.feePerPlayer ?? 0;
     const money = (v: number) => v.toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' });
     const clubs = ctx.teams.some((t) => t.club);
-    const rows = ctx.teams.map((t) => `<tr><td><b>${escape(t.code)}</b></td><td>${escape(t.name)}</td><td>${escape(t.players.join(', '))}</td>${clubs ? `<td>${escape(t.club ?? '')}</td>` : ''}<td>${escape(t.phone ?? '')}</td><td class="n">${fee ? money(fee * Math.max(ctx.tournament.teamSize, t.players.length, 1)) : ''}</td><td>${t.withdrawn ? 'Desistiu' : t.paid ? '✔ Paga' : '☐'}</td></tr>`).join('');
-    const paid = ctx.teams.filter((t) => t.paid).reduce((s, t) => s + fee * Math.max(ctx.tournament.teamSize, t.players.length, 1), 0);
+    const rows = ctx.teams.map((t) => `<tr><td><b>${escape(t.code)}</b></td><td>${escape(t.name)}</td><td>${escape(t.players.join(', '))}</td>${clubs ? `<td>${escape(t.club ?? '')}</td>` : ''}<td>${escape(t.phone ?? '')}</td><td class="n">${fee ? money(teamMoney(t, ctx.tournament, Boolean(ctx.onePerson)).owed) : ''}</td><td>${t.withdrawn ? 'Desistiu' : t.paid ? '✔ Paga' : partlyPaid(t).length ? `☐ Falta ${escape(partlyPaid(t).join(', '))}` : '☐'}</td></tr>`).join('');
+    const paid = ctx.teams.reduce((sum, t) => sum + teamMoney(t, ctx.tournament, Boolean(ctx.onePerson)).paid, 0);
     return page(ctx, 'equipas', `<section class="sheet">${header(ctx)}<h2>Equipas e pagamentos</h2><table><thead><tr><th></th><th>Equipa</th><th>Jogadores</th>${clubs ? '<th>Clube</th>' : ''}<th>Telemóvel</th><th>Valor</th><th>Pago</th></tr></thead><tbody>${rows}</tbody></table>${fee ? `<p class="rest">Recebido: <b>${money(paid)}</b> · ${ctx.teams.filter((t) => t.paid && !t.withdrawn).length} de ${ctx.teams.filter((t) => !t.withdrawn).length} equipas pagas</p>` : ''}</section>`);
 }

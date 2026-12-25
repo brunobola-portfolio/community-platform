@@ -43,7 +43,7 @@ describe('pools with a decider', () => {
     const state = ordered('petanca-grupos', 4);
     const m1 = find(state, 'group', 1, 0);
     win(state, m1, 'A'); win(state, find(state, 'group', 1, 1), 'B'); win(state, find(state, 'group', 2, 0), 'A');
-    expect(() => win(state, m1, 'D')).toThrow(/jogo seguinte do grupo/);
+    expect(() => win(state, m1, 'D')).toThrow(/jogo seguinte da série/);
     // Same winner, other score: nothing after it changes
     expect(() => win(state, m1, 'A', 11)).not.toThrow();
     clearResult(state, find(state, 'group', 2, 0)._id);
@@ -64,7 +64,7 @@ describe('pools with a decider', () => {
     expect(find(state, 'group', 1, 0)).toMatchObject({ status: 'scheduled', winner: undefined });
     expect(find(state, 'group', 2, 0)).toMatchObject({ teamA: undefined, teamB: 'B' });
     expect(find(state, 'group', 3, 0).teamB).toBeUndefined();
-    expect(() => setVoid(state, find(state, 'group', 1, 0)._id, true)).toThrow(/barragem/);
+    expect(() => setVoid(state, find(state, 'group', 1, 0)._id, true)).toThrow(/Numa série/);
   });
 
   it('five teams cannot be split', () => {

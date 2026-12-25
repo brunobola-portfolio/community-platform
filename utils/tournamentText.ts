@@ -2,7 +2,7 @@ import { barrageGroupCount } from '../convex/lib/tournament/barrage';
 import { bracketSize } from '../convex/lib/tournament/bracket';
 import { durationMinutes, durationText, planOf, totalMatches } from '../convex/lib/tournament/estimate';
 import { maxRounds } from '../convex/lib/tournament/pairing';
-import { DEFAULT_QUALIFIERS, DEFAULT_ROUNDS, byeScore, findPreset, type FormatRules, type ScoringRules } from '../convex/lib/tournament/rules';
+import { DEFAULT_QUALIFIERS, DEFAULT_ROUNDS, FORMAT_LABELS, byeScore, findPreset, type FormatRules, type ScoringRules } from '../convex/lib/tournament/rules';
 import { cleanTieBreaks, TIE_BREAK_TEXT } from '../convex/lib/tournament/tieBreaks';
 import type { RoundView } from './tournamentView';
 import type { StandingRow } from '../convex/lib/tournament/standings';
@@ -49,7 +49,14 @@ export const teamSubtitle = (team: { players: string[]; club?: string }) => [tea
  */
 export function tableTitle(tournament: Pick<FormatRules, 'format' | 'groupMode'>, matches: { stage: string }[]): string {
     if (!matches.some((m) => m.stage === 'knockout')) return 'Classificação';
-    return tournament.groupMode === 'barrage' ? 'Classificação das séries' : tournament.format === 'groups' ? 'Classificação dos grupos' : 'Classificação das jornadas';
+    return tournament.format !== 'groups' ? 'Classificação das jornadas' : tournament.groupMode === 'barrage' ? 'Classificação das séries' : 'Classificação dos grupos';
+}
+
+/** The way of playing as it is named to people; a name that promises a consolation needs one. */
+export function formatName(tournament: Pick<FormatRules, 'format' | 'consolation'> & { preset?: string }): string {
+    const preset = findPreset(tournament.preset);
+    if (preset.format !== tournament.format || !preset.variant) return FORMAT_LABELS[tournament.format];
+    return tournament.consolation ? preset.variant : preset.variant.replace(' com consolação', '');
 }
 
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -111,7 +118,7 @@ function finalStageText(rules: Rules, teams: number): string[] {
     if (!plan.qualified) return ['No fim, decide a classificação: não há fase final.'];
     const lines = [`Fase final com ${plan.qualified} equipas${to}${rules.redraw ? ', com novo sorteio em cada ronda' : ''}${rules.thirdPlace && plan.qualified >= 4 ? ' e jogo do 3.º lugar' : ''}.`];
     const byes = bracketSize(plan.qualified) - plan.qualified;
-    if (byes) lines.push(`${plural(byes, 'equipa passa', 'equipas passam')} a primeira ronda da fase final sem jogar (as mais bem classificadas).`);
+    if (byes) lines.push(`${plural(byes, 'equipa passa', 'equipas passam')} a primeira ronda da fase final sem jogar (${rules.format === 'groups' ? 'primeiro as que ganharam a sua série ou grupo' : 'as mais bem classificadas'}).`);
     return lines;
 }
 

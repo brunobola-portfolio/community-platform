@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Expand, Megaphone, X } from 'lucide-react';
+import { Expand, Megaphone, Pause, Play, X } from 'lucide-react';
 import { inPlay } from '../../convex/lib/tournament/courts';
 import { cn } from '../../utils/cn';
-import { courtNoun } from '../../utils/tournamentText';
+import { courtNoun, plural } from '../../utils/tournamentText';
 import { LiveQr } from './LiveQr';
 import { HowToPlaySlide } from './HowToPlay';
 import { PhoneSlide, WelcomeSlide } from './VenueWelcome';
@@ -30,13 +30,19 @@ const SLIDE_SECONDS = 20;
 /** A call stays on every slide this long, so nobody misses it while the table is up. */
 const FRESH_CALL_MS = 3 * 60_000;
 
+/** Calls named in the band; with more, the rest are counted and listed on the slide of the calls. */
+const NAMED_CALLS = 3;
+
+const HEADER_BUTTON = 'rounded-xl border border-white/15 p-3 hover:bg-white/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500';
+
 /** The latest calls, in a band across the screen: "Pista 3 · Os Ases × Bola Preta". */
 const FreshCalls: React.FC<{ calls: ViewMatch[]; court: string; byId: Map<string, ViewTeam> }> = ({ calls, court, byId }) => (
     <div role="status" className="flex flex-wrap items-center gap-x-10 gap-y-1 bg-brand-600 px-4 py-2 lg:gap-y-2 lg:px-8 lg:py-3 text-white">
         <Megaphone size={32} aria-hidden="true" className="hidden shrink-0 lg:block" />
-        {calls.map(m => (
+        {calls.slice(0, NAMED_CALLS).map(m => (
             <p key={m._id} className="text-base lg:text-3xl"><b className="mr-3">{court} {m.table}:</b>{byId.get(m.teamA ?? '')?.name} × {byId.get(m.teamB ?? '')?.name}</p>
         ))}
+        {calls.length > NAMED_CALLS && <p className="text-base lg:text-3xl">e mais {plural(calls.length - NAMED_CALLS, 'jogo', 'jogos')}</p>}
     </div>
 );
 
@@ -44,12 +50,14 @@ const FreshCalls: React.FC<{ calls: ViewMatch[]; court: string; byId: Map<string
  * For the TV or projector in the room: big type, no menus, and it cycles on
  * its own between the calls, the table(s), the round being played and the
  * brackets. A fresh call also crosses every slide for three minutes. The QR
- * code in the corner puts the same page on everyone's phone.
+ * code in the corner puts the same page on everyone's phone. It can be held on
+ * one slide: the podium, while the photograph is taken.
  * Dark on purpose, like a scoreboard, whatever theme the laptop is in.
  */
 export const VenueScreen: React.FC<VenueScreenProps> = ({ title, when, location, url, tournament, teams, matches, onExit }) => {
     const byId = useMemo(() => teamIndex(teams), [teams]);
     const [index, setIndex] = useState(0);
+    const [paused, setPaused] = useState(false);
     const [clock, setClock] = useState(() => new Date());
     const { played, total } = progress(matches, phaseFor(tournament, teams, matches).undrawn);
     const phase = publicPhase(tournament.status, played);
@@ -68,7 +76,7 @@ export const VenueScreen: React.FC<VenueScreenProps> = ({ title, when, location,
         : [...(phase === 'drawn' ? [howTo] : []), ...venueSlides({ tournament, teams, matches, byId }), { key: 'phone', title: 'Siga no telemóvel', body: <PhoneSlide url={url} /> }];
     const slide = slides[index % slides.length];
     const fresh = tournament.status === 'running' && slide.key !== 'calls'
-        ? inPlay(matches).filter(m => clock.getTime() - (m.startedAt ?? 0) < FRESH_CALL_MS).sort((a, b) => (b.startedAt ?? 0) - (a.startedAt ?? 0)).slice(0, 3)
+        ? inPlay(matches).filter(m => clock.getTime() - (m.startedAt ?? 0) < FRESH_CALL_MS).sort((a, b) => (b.startedAt ?? 0) - (a.startedAt ?? 0))
         : [];
     const bigCode = slide.key === 'welcome' || slide.key === 'phone';
 
@@ -79,11 +87,16 @@ export const VenueScreen: React.FC<VenueScreenProps> = ({ title, when, location,
 
     useEffect(() => {
         const tick = window.setInterval(() => setClock(new Date()), 1000);
-        const rotate = window.setInterval(() => setIndex(i => i + 1), SLIDE_SECONDS * 1000);
         const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.fullscreenElement) exit.current(); if (e.key === 'ArrowRight') setIndex(i => i + 1); };
         window.addEventListener('keydown', onKey);
-        return () => { window.clearInterval(tick); window.clearInterval(rotate); window.removeEventListener('keydown', onKey); };
+        return () => { window.clearInterval(tick); window.removeEventListener('keydown', onKey); };
     }, []);
+
+    useEffect(() => {
+        if (paused) return;
+        const rotate = window.setInterval(() => setIndex(i => i + 1), SLIDE_SECONDS * 1000);
+        return () => window.clearInterval(rotate);
+    }, [paused]);
 
     const fullscreen = () => { void document.documentElement.requestFullscreen?.().catch(() => undefined); };
 
@@ -108,8 +121,9 @@ export const VenueScreen: React.FC<VenueScreenProps> = ({ title, when, location,
                     <div className="text-sm text-slate-400">{slide.title}</div>
                 </div>
                 <div className="flex gap-2">
-                    <button type="button" onClick={fullscreen} aria-label="Ecrã inteiro" title="Ecrã inteiro" className="rounded-xl border border-white/15 p-3 hover:bg-white/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500"><Expand size={20} /></button>
-                    <button type="button" onClick={onExit} aria-label="Sair do modo ecrã" title="Sair do modo ecrã" className="rounded-xl border border-white/15 p-3 hover:bg-white/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500"><X size={20} /></button>
+                    <button type="button" onClick={() => setPaused(p => !p)} aria-pressed={paused} aria-label="Parar neste ecrã" title={paused ? 'Continuar a rodar' : 'Parar neste ecrã'} className={cn(HEADER_BUTTON, paused && 'border-brand-400 bg-brand-600')}>{paused ? <Play size={20} /> : <Pause size={20} />}</button>
+                    <button type="button" onClick={fullscreen} aria-label="Ecrã inteiro" title="Ecrã inteiro" className={HEADER_BUTTON}><Expand size={20} /></button>
+                    <button type="button" onClick={onExit} aria-label="Sair do modo ecrã" title="Sair do modo ecrã" className={HEADER_BUTTON}><X size={20} /></button>
                 </div>
             </header>
             {fresh.length > 0 && <FreshCalls calls={fresh} court={courtNoun(tournament).one} byId={byId} />}

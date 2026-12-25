@@ -33,6 +33,7 @@ export const MatchHeader: React.FC<MatchHeaderProps> = ({ match, tournament, tab
         <header className="mb-3 flex items-center justify-between gap-2 text-xs">
             <div className="flex flex-wrap items-center gap-2">
                 {match.group && <span className={TAG}>{poolName(tournament, match.group)}</span>}
+                {match.stage === 'knockout' && tournament.consolation && <span className={TAG}>Principal</span>}
                 {isSideStage(match.stage) && <span className={TAG}>{SIDE_LABEL[match.stage]}</span>}
                 {match.thirdPlace && <span className={TAG}>3.º e 4.º lugar</span>}
                 {choosable && (

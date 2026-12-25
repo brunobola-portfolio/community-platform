@@ -6,6 +6,7 @@ import { api } from '../../../convex/_generated/api';
 import type { Id } from '../../../convex/_generated/dataModel';
 import { findPreset } from '../../../convex/lib/tournament/rules';
 import { formatEventDate } from '../../../utils/share';
+import { formatName } from '../../../utils/tournamentText';
 
 interface LastRulesProps {
     eventId: string;
@@ -24,7 +25,7 @@ export const LastRules: React.FC<LastRulesProps> = ({ eventId, disabled, onUse }
             <History size={20} aria-hidden="true" className="hidden shrink-0 text-brand-300 sm:block" />
             <div className="flex-1">
                 <h3 className="font-semibold text-white">Jogar como da última vez?</h3>
-                <p className="mt-1 text-sm text-slate-200">{last.title}, {formatEventDate(last.date)}: {[preset.variant ?? preset.label, size].join(' · ')}.</p>
+                <p className="mt-1 text-sm text-slate-200">{last.title}, {formatEventDate(last.date)}: {[preset.label, formatName(last), size].join(' · ')}.</p>
                 <p className="mt-0.5 text-xs text-slate-400">Copia só as regras. O preço vem do evento, e as equipas começam do zero.</p>
             </div>
             <Button variant="outline" disabled={disabled} onClick={() => onUse(last._id, last.title)}>Usar as mesmas regras</Button>

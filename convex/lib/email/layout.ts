@@ -6,7 +6,7 @@
 
 export interface EmailSite {
     siteName: string;
-    /** Absolute origin of the public site, e.g. https://arcva.pt; links are dropped without it. */
+    /** Absolute origin of the public site, e.g. https://exemplo.pt; links are dropped without it. */
     siteUrl?: string;
     brandColor: string;
     logoUrl?: string;

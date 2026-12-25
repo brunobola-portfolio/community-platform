@@ -9,7 +9,7 @@
  */
 
 import { knockoutRoundTotal } from './bracket';
-import type { MatchState, TeamState } from './model';
+import { isPending, type MatchState, type TeamState } from './model';
 import type { FormatRules, SideStage } from './rules';
 import type { StandingRow } from './standings';
 import { tournamentTables } from './tables';
@@ -50,7 +50,10 @@ const withPlaces = (tiers: string[][]): Placing[] => {
 
 /** Places of the consolation or the complementary once its final is decided; empty before. */
 export function sidePlacings(side: SideStage, matches: MatchState[]): Placing[] {
-    return withPlaces(knockoutTiers(matches.filter((m) => m.stage === side))).filter((p) => p.place <= SIDE_PLACES);
+    const bracket = matches.filter((m) => m.stage === side);
+    // The final may end first: nobody is 3rd while that match is still to be played
+    const last = bracket.some((m) => m.thirdPlace && isPending(m)) ? 2 : SIDE_PLACES;
+    return withPlaces(knockoutTiers(bracket)).filter((p) => p.place <= last);
 }
 
 /** Rows level on `rank`, best first, without anyone already placed or gone. */

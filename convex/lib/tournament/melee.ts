@@ -1,10 +1,14 @@
+import { looksLikeSamePerson } from '../clubs/similarNames';
 import { shuffle } from './schedule';
+import { playerKey } from './teamNames';
 
 /**
  * "À mêlée": people sign up alone and the partners are drawn on the day. The
  * drawn team remembers what each person brought (registration, phone,
- * payment), so the draw can be taken back with nothing lost and a corrected
- * registration changes one name, not the whole team.
+ * payment, place in the line), so the draw can be taken back with nothing lost
+ * and a corrected registration changes one name, not the whole team. When the
+ * team is edited by hand that memory follows (`editedMembers`): it always lists
+ * exactly the people who play.
  */
 
 export interface MeleeMember {
@@ -13,6 +17,8 @@ export interface MeleeMember {
     phone?: string;
     club?: string;
     paid: boolean;
+    /** When they were written down: the letters follow it again if the draw is taken back. */
+    since?: number;
 }
 
 export interface MeleeRow {
@@ -22,6 +28,7 @@ export interface MeleeRow {
     club?: string;
     paid?: boolean;
     withdrawn?: boolean;
+    createdAt?: number;
     melee?: MeleeMember[];
 }
 
@@ -49,7 +56,7 @@ const phonesOf = (members: MeleeMember[]): string | undefined => {
 
 /** One team out of these people. It is paid only when everyone has paid; a club only when they share it. */
 export function joinedTeam(people: MeleeRow[]) {
-    const melee = people.map((p): MeleeMember => ({ player: p.players[0], registrationId: p.registrationId, phone: p.phone, club: p.club, paid: Boolean(p.paid) }));
+    const melee = people.map((p): MeleeMember => ({ player: p.players[0], registrationId: p.registrationId, phone: p.phone, club: p.club, paid: Boolean(p.paid), since: p.createdAt }));
     const clubs = new Set(melee.map((m) => m.club ?? ''));
     return {
         players: melee.map((m) => m.player),
@@ -61,11 +68,35 @@ export function joinedTeam(people: MeleeRow[]) {
     };
 }
 
-/** The people of a drawn team, each on their own again, with the names and payments as they are now. */
-export function partedTeam(team: MeleeRow): MeleeMember[] {
-    const members = team.melee ?? [];
-    const renamed = team.players.length === members.length;
-    return members.map((m, i) => ({ ...m, player: renamed ? team.players[i] : m.player, paid: m.paid || Boolean(team.paid) }));
+/** The people of a drawn team, each on their own again, with the payments as they are now. */
+export const partedTeam = (team: MeleeRow): MeleeMember[] => (team.melee ?? []).map((m) => ({ ...m, paid: m.paid || Boolean(team.paid) }));
+
+/**
+ * The names of a drawn team were changed by hand. A name that is still there,
+ * or spelled better, keeps what that person brought; somebody new brings
+ * nothing, and whoever left takes their registration, phone and payment along.
+ */
+export function editedMembers(members: MeleeMember[], players: string[]): MeleeMember[] {
+    const left = [...members];
+    const take = (match: (m: MeleeMember) => boolean) => {
+        const at = left.findIndex(match);
+        return at < 0 ? undefined : left.splice(at, 1)[0];
+    };
+    const same = players.map((player) => take((m) => playerKey(m.player) === playerKey(player)));
+    return players.map((player, i) => ({ ...(same[i] ?? take((m) => looksLikeSamePerson(m.player, player)) ?? { paid: false }), player }));
+}
+
+/** What an edit of a drawn team changes besides the fields themselves. A phone nobody touched follows the people. */
+export function editedTeam(team: MeleeRow, edit: { players: string[]; phone?: string; paid?: boolean }) {
+    const paidChanged = edit.paid !== undefined && edit.paid !== Boolean(team.paid);
+    const melee = editedMembers(team.melee ?? [], edit.players).map((m) => (paidChanged ? { ...m, paid: Boolean(edit.paid) } : m));
+    const keepsPhone = edit.phone === undefined || edit.phone.trim() === (team.phone ?? '');
+    const regrouped = melee.map((m) => m.phone).join() !== (team.melee ?? []).map((m) => m.phone).join();
+    return {
+        melee,
+        registrationId: melee.find((m) => m.registrationId)?.registrationId,
+        ...(keepsPhone && regrouped ? { phone: phonesOf(melee) } : {}),
+    };
 }
 
 /** Every registration that is already playing in this team. */
@@ -77,8 +108,5 @@ export function withCorrectedMember(team: MeleeRow, registrationId: string, pers
     const at = members.findIndex((m) => m.registrationId === registrationId);
     if (at < 0) return null;
     const melee = members.map((m, i) => (i === at ? { ...m, player: person.name, phone: person.phone } : m));
-    const position = team.players.length === members.length ? at : team.players.indexOf(members[at].player);
-    // Taken out of the team by hand: the registration no longer says who plays
-    const players = team.players.map((p, i) => (i === position ? person.name : p));
-    return { players, phone: phonesOf(melee), melee };
+    return { players: melee.map((m) => m.player), phone: phonesOf(melee), melee };
 }

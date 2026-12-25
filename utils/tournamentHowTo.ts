@@ -18,7 +18,7 @@ function firstStage(rules: Rules): HowToStep {
     const { scoring } = rules;
     const to = upTo(scoring.targetScore);
     if (rules.format === 'league') return { title: 'Todos contra todos', text: `Cada equipa joga com todas as outras${rules.legs === 2 ? ', duas vezes' : ''}${to}. No fim, ganha quem está em primeiro na classificação.` };
-    if (rules.format === 'knockout') return { title: 'Quadro principal', text: `Jogos a eliminar${to}: quem ganha segue em frente, quem perde sai do quadro principal.` };
+    if (rules.format === 'knockout') return { title: 'Quadro principal', text: `Jogos a eliminar${upTo(scoring.targetScoreKnockout ?? scoring.targetScore)}: quem ganha segue em frente, quem perde sai do quadro principal.` };
     if (rules.format === 'groups' && rules.groupMode === 'barrage') {
         const decider = scoring.targetScoreBarrage !== undefined && scoring.targetScoreBarrage !== scoring.targetScore ? `, um jogo${upTo(scoring.targetScoreBarrage)}` : '';
         return { title: 'Séries de 4 equipas', text: `Jogos${to}. Quem ganha 2 jogos passa. Quem ganha 1 e perde 1 decide na barragem${decider}. Passam 2 equipas por série.` };
@@ -36,7 +36,7 @@ function finalStage(rules: Rules): HowToStep[] {
     if (rules.format === 'rounds' && !qualifiers) return [{ title: 'Sem fase final', text: 'Depois da última jornada, a classificação decide o torneio.' }];
     const who = rules.format === 'rounds' ? `As ${qualifiers} melhores equipas jogam` : 'As equipas apuradas jogam';
     const { targetScore, targetScoreKnockout } = rules.scoring;
-    return [{ title: 'Fase final', text: `${who} a eliminar${upTo(targetScoreKnockout ?? targetScore)}${rules.redraw ? ', com novo sorteio em cada ronda' : ''}.${rules.thirdPlace ? ' Quem perde as meias-finais joga pelo 3.º lugar.' : ''}` }];
+    return [{ title: 'Fase final', text: `${who} a eliminar${upTo(targetScoreKnockout ?? targetScore)}${rules.redraw ? ', com novo sorteio em cada ronda' : ''}.${rules.thirdPlace && !(rules.format === 'rounds' && qualifiers < 4) ? ' Quem perde as meias-finais joga pelo 3.º lugar.' : ''}` }];
 }
 
 function sideStages(rules: Rules): HowToStep[] {

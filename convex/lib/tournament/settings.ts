@@ -101,9 +101,12 @@ export function settingsChanges(current: TournamentSettings, args: Partial<Tourn
         changes.scoring = scoring.tieBreaks ? { ...scoring, tieBreaks: tieBreaksFor(scoring.tieBreaks, swiss) } : scoring;
     }
     const scoring = changes.scoring ?? current.scoring;
-    if (scoring.targetScoreBarrage !== undefined && !(next.format === 'groups' && next.groupMode === 'barrage')) {
-        // Left behind by another format, it would shorten the 3rd round of a plain group
-        changes.scoring = { ...scoring, targetScoreBarrage: undefined };
+    // Left behind by another format, they would shorten the 3rd round of a plain group, or every
+    // match of a straight knockout, which has one target and no field for a second one
+    const strayBarrage = scoring.targetScoreBarrage !== undefined && !(next.format === 'groups' && next.groupMode === 'barrage');
+    const strayKnockout = scoring.targetScoreKnockout !== undefined && next.format === 'knockout';
+    if (strayBarrage || strayKnockout) {
+        changes.scoring = { ...scoring, ...(strayBarrage && { targetScoreBarrage: undefined }), ...(strayKnockout && { targetScoreKnockout: undefined }) };
     }
     return changes;
 }

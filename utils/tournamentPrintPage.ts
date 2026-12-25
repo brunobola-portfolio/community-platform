@@ -17,6 +17,8 @@ export interface PrintContext {
     date?: string;
     location?: string;
     tournament: ViewTournament & { feePerPlayer?: number; teamSize: number };
+    /** The event takes people one by one, so somebody alone pays for one. */
+    onePerson?: boolean;
     teams: ViewTeam[];
     matches: ViewMatch[];
     /** Absolute link to the live page; printed as a QR code when the page is public. */

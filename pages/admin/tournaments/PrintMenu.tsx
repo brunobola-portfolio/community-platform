@@ -55,6 +55,7 @@ export const PrintMenu: React.FC<PrintMenuProps> = ({ event, tournament, teams, 
         tournament,
         teams,
         matches,
+        onePerson: (event.teamSize ?? 1) < 2,
         liveUrl: tournament.publicResults && event.status !== 'draft' ? absoluteUrl(tournamentPath(event.slug)) : undefined,
     });
 

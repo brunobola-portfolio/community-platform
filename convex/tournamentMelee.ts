@@ -69,10 +69,11 @@ export const undoTeams = mutation({
                     phone: member.phone,
                     club: member.club,
                     paid: member.paid,
+                    createdAt: member.since ?? Date.now(),
                     melee: undefined,
                 };
                 if (i === 0) await ctx.db.patch(team._id, row);
-                else await ctx.db.insert("tournamentTeams", { ...row, tournamentId: tournament._id, createdAt: Date.now() });
+                else await ctx.db.insert("tournamentTeams", { ...row, tournamentId: tournament._id });
                 people++;
             }
         }
