@@ -34,9 +34,7 @@ export const AI_TUTORIALS: HelpTutorial[] = [
         recap: '**Criar com IA**, descreva o essencial, carregue em **Criar rascunho**, reveja e **Guardar**.',
         minutes: 3,
         audience: 'direcao',
-        tab: 'events',
-        relatedTabs: ['news'],
-        featured: true,
+        relatedTabs: ['events', 'news'],
         related: ['ia-dicas-descricao', 'ia-cartaz-referencia', 'ia-custos-orcamento'],
         keywords: ['ia', 'inteligência artificial', 'criar com ia', 'estúdio', 'rascunho', 'cartaz', 'automático'],
         media: [
@@ -61,8 +59,7 @@ export const AI_TUTORIALS: HelpTutorial[] = [
         recap: 'Diga o quê, quando, onde e quanto custa, com o dia exato; junte o que torna o evento especial.',
         minutes: 2,
         audience: 'direcao',
-        tab: 'events',
-        relatedTabs: ['news'],
+        relatedTabs: ['events', 'news'],
         related: ['criar-com-ia', 'ia-cartaz-referencia'],
         keywords: ['dicas', 'descrição', 'brief', 'prompt', 'texto', 'escrever'],
         steps: [

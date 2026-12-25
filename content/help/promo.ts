@@ -24,7 +24,7 @@ export const PROMO_TUTORIALS: HelpTutorial[] = [
             { text: 'Carregue em **Descarregar**. No telemóvel, use **Partilhar** para a enviar logo.', tip: 'Para afixar, escolha **Cartaz A4** e carregue em **Imprimir cartaz A4**. O código QR abre a página do evento.' },
             { text: 'Escolha **WhatsApp**, **Facebook** ou **Instagram**, reveja o texto e carregue em **Copiar texto**.', tip: '**Melhorar com IA** propõe outra versão. Compare as duas e confirme datas e preços antes de a usar.' },
             { text: 'Publique na rede com a imagem e o texto.', warning: 'O site prepara tudo, mas não publica nas redes por si.' },
-            { text: 'Quer tudo de uma vez? **Descarregar tudo** junta as quatro imagens e os textos.', tip: '**Criar notícia com isto** abre uma notícia já preenchida, para rever e guardar.' },
+            { text: 'Quer tudo de uma vez? **Descarregar tudo** junta as quatro imagens e os textos.', tip: '**Criar notícia** abre uma notícia já preenchida, para rever e guardar.' },
         ],
     },
 ];

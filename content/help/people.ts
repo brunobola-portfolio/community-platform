@@ -38,7 +38,7 @@ export const PEOPLE_TUTORIALS: HelpTutorial[] = [
             { text: 'Preencha **Nome** e **Website** e junte o logótipo.', tip: 'Prefira logótipos com fundo transparente (PNG ou SVG).' },
             { text: 'Escolha o **Nível** e deixe marcado **Ativo (visível no portal)**.', tip: 'Desmarque para esconder o parceiro sem o apagar.' },
             { text: 'Para criar níveis, abra **Níveis de Parceria** e carregue em **Novo nível**.' },
-            { text: 'Indique nome, preço e benefícios, um por linha, e carregue em **Guardar**.', why: 'Os níveis aparecem no formulário de parcerias do site; os pedidos chegam a **Mensagens recebidas**.' },
+            { text: 'Preencha **Nome do Nível**, **Preço a mostrar** e os benefícios, um por linha, e carregue em **Guardar**.', tip: 'O preço aparece no site tal como o escrever, por exemplo «250 € por ano».', why: 'Os níveis aparecem no formulário de parcerias do site; os pedidos chegam a **Mensagens recebidas**.' },
         ],
     },
     {
@@ -65,7 +65,7 @@ export const PEOPLE_TUTORIALS: HelpTutorial[] = [
         category: 'equipa',
         title: 'Contar a história da associação',
         summary: 'Os marcos da linha do tempo da página História.',
-        recap: '**História** › **Novo marco**, com ano, título e descrição; a ordem acerta-se em **Ordem na Timeline**.',
+        recap: '**História** › **Novo marco**, com ano, título e descrição; a ordem acerta-se em **Ordem na linha do tempo**.',
         minutes: 2,
         audience: 'direcao',
         tab: 'historia',
@@ -74,7 +74,7 @@ export const PEOPLE_TUTORIALS: HelpTutorial[] = [
         steps: [
             { text: 'Abra **História** e carregue em **Novo marco**.' },
             { text: 'Indique o **Ano**, o **Título** e uma **Descrição** curta.', tip: 'Junte uma fotografia antiga, se tiver: dá vida à página.' },
-            { text: 'Acerte a sequência em **Ordem na Timeline** e carregue em **Guardar**.', tip: 'A introdução e a citação da página editam-se em **Definições** › **Identidade & Textos**.' },
+            { text: 'Acerte a sequência em **Ordem na linha do tempo** e carregue em **Guardar**.', tip: 'A introdução e a citação da página editam-se em **Definições** › **Identidade & Textos**.' },
         ],
     },
 ];
@@ -113,9 +113,9 @@ export const GALLERY_TUTORIALS: HelpTutorial[] = [
         keywords: ['legenda', 'ordem', 'capa', 'estrela', 'apagar fotos', 'organizar', 'selecionar'],
         steps: [
             { text: 'Escreva a legenda por baixo de cada foto, em **Legenda (opcional)**.', tip: 'A legenda fica guardada quando sai do campo.' },
-            { text: 'Passe o rato sobre uma foto e use as setas para a mudar de lugar.' },
-            { text: 'Carregue na estrela da foto que deve representar o álbum.', why: 'A capa é a foto que aparece na lista de álbuns da galeria.' },
-            { text: 'Para apagar várias, marque a caixa no canto de cada uma.', tip: '**Selecionar todas** marca o álbum inteiro de uma vez.' },
+            { text: 'Use as setas por baixo de cada foto para a mudar de lugar.' },
+            { text: 'Carregue na estrela por baixo da foto que deve representar o álbum.', why: 'A capa é a foto que aparece na lista de álbuns da galeria.' },
+            { text: 'Para apagar várias, marque a caixa no canto de cada uma.', tip: 'Para apagar só uma, use o caixote por baixo dela. **Selecionar todas** marca o álbum inteiro de uma vez.' },
             { text: 'Carregue em **Apagar** e confirme. O botão mostra quantas fotos vão sair.', warning: 'As fotos apagadas não se recuperam.' },
         ],
     },

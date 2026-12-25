@@ -13,7 +13,12 @@ import type { HelpCategory, HelpTutorial } from '../../content/help';
 import { cn } from '../../utils/cn';
 
 interface HelpCenterProps {
+    /** Everything a search or a link can open. */
     tutorials: HelpTutorial[];
+    /** The part shown without searching; defaults to every guide. */
+    listed?: HelpTutorial[];
+    /** One line under "Todos os temas", when some guides are not listed. */
+    listNote?: string;
     categories: HelpCategory[];
     siteName: string;
     /** Raw `?ajuda=` value; an id outside `tutorials` shows the not-found notice. */
@@ -63,7 +68,7 @@ const TopicNav: React.FC<TopicNavProps> = ({ title, siblings, selectedId, siteNa
 );
 
 /** Search, landing and reader of the help center; the host page owns the selected guide (URL). */
-export const HelpCenter: React.FC<HelpCenterProps> = ({ tutorials, categories, siteName, selectedId, onSelect, goToFor, hero, linkPath, contact, featured, footer }) => {
+export const HelpCenter: React.FC<HelpCenterProps> = ({ tutorials, listed = tutorials, listNote, categories, siteName, selectedId, onSelect, goToFor, hero, linkPath, contact, featured, footer }) => {
     const [query, setQuery] = useState('');
     const debounced = useDebouncedValue(query.trim(), 500);
     const topRef = useRef<HTMLDivElement>(null);
@@ -82,7 +87,9 @@ export const HelpCenter: React.FC<HelpCenterProps> = ({ tutorials, categories, s
     const open = (id: string) => { setQuery(''); onSelect(id); };
 
     if (selected) {
-        const index = tutorials.indexOf(selected);
+        // A guide found by searching outside the list keeps its own neighbours
+        const shelf = listed.includes(selected) ? listed : tutorials;
+        const index = shelf.indexOf(selected);
         const category = getCategory(selected.category);
         return (
             <div ref={topRef} className="scroll-mt-28 space-y-6">
@@ -94,16 +101,16 @@ export const HelpCenter: React.FC<HelpCenterProps> = ({ tutorials, categories, s
                             siteName={siteName}
                             categoryTitle={category?.title}
                             goTo={goToFor?.(selected)}
-                            prev={tutorials[index - 1]}
-                            next={tutorials[index + 1]}
-                            related={relatedTutorials(tutorials, selected)}
+                            prev={shelf[index - 1]}
+                            next={shelf[index + 1]}
+                            related={relatedTutorials(shelf, selected)}
                             onSelect={open}
                             headingLevel={1}
                             shareUrl={helpLink(window.location.origin, linkPath, HELP_PARAM, selected.id)}
                             contact={contact}
                         />
                     </div>
-                    <TopicNav title={category?.title} siblings={tutorials.filter(t => t.category === selected.category)} selectedId={selected.id} siteName={siteName} onOpen={open} />
+                    <TopicNav title={category?.title} siblings={shelf.filter(t => t.category === selected.category)} selectedId={selected.id} siteName={siteName} onOpen={open} />
                 </div>
             </div>
         );
@@ -126,7 +133,7 @@ export const HelpCenter: React.FC<HelpCenterProps> = ({ tutorials, categories, s
             {notFound && !debounced && <HelpNotFound onClear={() => onSelect(null)} />}
             {debounced
                 ? <HelpResults query={debounced} results={results} siteName={siteName} suggestions={hero.suggestions} contact={contact} onSelect={open} onSuggest={setQuery} />
-                : <HelpHome tutorials={tutorials} featured={featured ?? tutorials.filter(t => t.featured)} categories={categories} siteName={siteName} onSelect={open} />}
+                : <HelpHome tutorials={listed} note={listNote} featured={featured ?? tutorials.filter(t => t.featured)} categories={categories} siteName={siteName} onSelect={open} />}
             {!debounced && footer}
         </div>
     );

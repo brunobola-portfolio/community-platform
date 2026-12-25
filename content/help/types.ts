@@ -83,6 +83,6 @@ export interface HelpTutorial {
     keywords: string[];
     /** Guides offered at the end; defaults to the rest of the category. */
     related?: string[];
-    /** Shown in the "Comece por aqui" row. */
+    /** Shown in the "Comece por aqui" row of /ajuda; the backoffice picks by profile (profileGuides.ts). */
     featured?: boolean;
 }

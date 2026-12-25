@@ -11,7 +11,6 @@ export const START_TUTORIALS: HelpTutorial[] = [
         minutes: 2,
         audience: 'direcao',
         tab: 'dashboard',
-        featured: true,
         related: ['mudar-palavra-passe', 'percorrer-painel', 'resolver-problemas'],
         keywords: ['entrar', 'login', 'reservado', 'acesso reservado', 'palavra-passe temporária', 'primeira vez', 'backoffice'],
         steps: [

@@ -3,6 +3,26 @@ import type { HelpTutorial } from './types';
 
 export const SETTINGS_TUTORIALS: HelpTutorial[] = [
     {
+        id: 'pagina-inicial',
+        category: 'noticias',
+        title: 'Áreas e números da página inicial',
+        summary: 'O que a associação faz e os números que a resumem, à vista de quem chega ao site.',
+        recap: 'Em **Página inicial**, use **Nova área** e **Novo número** e carregue em **Guardar**.',
+        minutes: 2,
+        audience: 'direcao',
+        tab: 'homepage',
+        related: ['imagens-leves', 'publicar-noticia', 'identidade-textos'],
+        keywords: ['página inicial', 'homepage', 'áreas de atuação', 'números em destaque', 'estatísticas', 'sócios', 'anos', 'ordem'],
+        steps: [
+            { text: 'Abra **Página inicial**. Em cima estão as **Áreas de Atuação**; em baixo, os **Números em destaque**.' },
+            { text: 'Carregue em **Nova área** e preencha **Título**, **Subtítulo** e **Descrição curta**.', tip: 'Uma área é algo que a associação faz: desporto, teatro, apoio social.' },
+            { text: 'Escolha o **Ícone**, junte uma imagem e carregue em **Guardar**.', tip: 'Em **Ordem de Exibição**, os números mais baixos aparecem primeiro.' },
+            { text: 'Para um número, carregue em **Novo número** e escreva o rótulo e o valor.', tip: 'Por exemplo «Sócios» e «320». Três ou quatro números chegam.' },
+            { text: 'Para corrigir, use o lápis do quadro. Para retirar, use o caixote.' },
+            { text: 'Carregue em **Ver site** para confirmar o resultado.', why: 'A fotografia de fundo e o texto de abertura não estão aqui: são da pessoa que administra o site, em **Definições**.' },
+        ],
+    },
+    {
         id: 'identidade-textos',
         category: 'marca',
         title: 'Nome, textos e fotografia da página inicial',
