@@ -43,6 +43,7 @@ const Stat: React.FC<{ label: string; value: React.ReactNode; tone?: string }> =
 function windowText(event: Event, full: boolean): { text: string; open: boolean } {
     if (!isEventUpcoming(event.date)) return { text: 'O evento já decorreu.', open: false };
     if (!event.registrationOpen) return { text: 'Inscrições fechadas no site. Pode acrescentar inscrições à mão.', open: false };
+    if (event.drawDone) return { text: 'O sorteio do torneio já está feito: o site deixou de aceitar inscrições.', open: false };
     if (isDeadlinePassed(event.registrationDeadline)) return { text: `O prazo terminou (${formatDeadline(event.registrationDeadline ?? '')}). Só a Direção acrescenta inscrições.`, open: false };
     if (full) return { text: 'Esgotado: o site já não aceita inscrições. Para abrir vagas, cancele inscrições ou aumente os lugares no evento.', open: false };
     const parts = [
@@ -70,8 +71,8 @@ const OpenToggle: React.FC<{ event: Event; full: boolean; notify: RegistrationsH
         }
     };
     return (
-        <div className={cn('flex flex-col gap-3 rounded-xl p-3 text-sm sm:flex-row sm:items-center', state.open ? 'bg-emerald-500/10 text-emerald-200' : 'bg-white/5 text-slate-300')}>
-            <span className="flex-1">{state.text}</span>
+        <div className={cn('flex flex-col gap-3 rounded-xl p-3 text-sm sm:flex-row sm:flex-wrap sm:items-center', state.open ? 'bg-emerald-500/10 text-emerald-200' : 'bg-white/5 text-slate-300')}>
+            <span className="flex-1 sm:basis-72">{state.text}</span>
             <div className="flex shrink-0 gap-2">
                 <a href={eventPath(event.slug)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-white/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500">
                     <ExternalLink size={14} aria-hidden="true" /> Ver no site

@@ -194,6 +194,8 @@ export interface Event {
   teamSize?: number;
   /** Last moment to register, wall-clock time at the venue like `date`. */
   registrationDeadline?: string;
+  /** The tournament on top of this event was drawn, so nobody else can sign up. Read-only, worked out by the server. */
+  drawDone?: boolean;
 
   // Dynamic Form Configuration
   registrationFields?: RegistrationFieldDefinition[];

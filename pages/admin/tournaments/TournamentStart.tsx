@@ -92,7 +92,7 @@ export const TournamentStart: React.FC<TournamentStartProps> = ({ event, notify 
                 <Button disabled={busy} onClick={prepare}>
                     {busy ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />} Preparar o torneio
                 </Button>
-                <p className="text-xs text-slate-500">Não mexe nas inscrições nem no evento publicado.</p>
+                <p className="text-xs text-slate-400">Não mexe nas inscrições nem no evento publicado.</p>
             </div>
         </section>
     );

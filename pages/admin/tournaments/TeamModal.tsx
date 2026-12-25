@@ -35,7 +35,7 @@ export const TeamModal: React.FC<TeamModalProps> = ({ tournament, team, clubs, n
     const [saving, setSaving] = useState(false);
     const [count, setCount] = useState(0);
 
-    const reset = () => { setName(''); setPlayers(Array.from({ length: size }, () => '')); setPhone(''); setPaid(false); setSeed(''); };
+    const reset = () => { setName(''); setPlayers(Array.from({ length: size }, () => '')); setClub(''); setPhone(''); setPaid(false); setSeed(''); };
 
     const submit = async (another: boolean) => {
         if (!players.some(p => p.trim())) { setError('Escreva o nome de pelo menos um jogador.'); return; }

@@ -17,8 +17,8 @@ export function useEventActions({ logActivity, describeAction }: ActionDeps) {
   const addEvent = useCallback(
     async (data: EventCreateArgs): Promise<ActionResult> => {
       try {
-        // category is joined client-side for display; the validator rejects it
-        const { imageUrl, category: _category, ...rest } = data as EventCreateArgs & { category?: string };
+        // category is joined client-side and drawDone worked out by the server; the validator rejects both
+        const { imageUrl, category: _category, drawDone: _drawDone, ...rest } = data as EventCreateArgs & { category?: string; drawDone?: boolean };
         // Fill schema-required fields so a minimal form saves without errors.
         await createEventMut({
           ...rest,
@@ -44,9 +44,9 @@ export function useEventActions({ logActivity, describeAction }: ActionDeps) {
   const updateEvent = useCallback(
     async (id: string, data: Partial<EventCreateArgs>): Promise<ActionResult> => {
       try {
-        // category is joined client-side for display; the validator rejects it
-        const { imageUrl, status, clubId, category: _category, ...rest } =
-          data as Partial<EventCreateArgs> & { category?: string };
+        // category is joined client-side and drawDone worked out by the server; the validator rejects both
+        const { imageUrl, status, clubId, category: _category, drawDone: _drawDone, ...rest } =
+          data as Partial<EventCreateArgs> & { category?: string; drawDone?: boolean };
         if (rest.categoryId) rest.categoryId = String(rest.categoryId);
         // '' means the admin removed the image; undefined means untouched
         if (imageUrl !== undefined) rest.externalImage = imageUrl;

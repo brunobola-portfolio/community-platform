@@ -27,11 +27,22 @@ function settleRound(state: TournamentState, match: MatchState) {
     return Object.assign(match, { ...NO_RESULT, status: 'void', winner: outA ? match.teamB : match.teamA, scoreA: outA ? lost : won, scoreB: outA ? won : lost });
 }
 
-/** The exempt round of a team: won if it was there for it, nobody's if the team left before that round began. */
+/**
+ * Did the team that left get as far as its exempt round? Somebody must have
+ * played it, and the team its own matches before it: with free courts the
+ * quicker teams start a round while others still owe the one before.
+ */
+function reachedExempt(state: TournamentState, bye: MatchState): boolean {
+    const stage = stageOf(state, bye.stage);
+    const owed = stage.some((m) => m.round < bye.round && m.teamB && !m.skipped && m.status !== 'played'
+        && (m.teamA === bye.teamA || m.teamB === bye.teamA) && !isOut(state, m.teamA === bye.teamA ? m.teamB : m.teamA));
+    return !owed && stage.some((m) => m.round === bye.round && m.status === 'played');
+}
+
+/** The exempt round of a team: won if it was there for it, nobody's if the team left before. */
 function settleExempt(state: TournamentState, match: MatchState) {
     if (isOut(state, match.teamA)) {
-        const begun = state.matches.some((m) => m.stage === match.stage && m.round === match.round && m.status === 'played');
-        if (match.status === 'bye' && !begun) Object.assign(match, { ...NO_RESULT, status: 'void' });
+        if (match.status === 'bye' && !reachedExempt(state, match)) Object.assign(match, { ...NO_RESULT, status: 'void' });
         return;
     }
     const { won, lost } = byeScore(state.rules.scoring);

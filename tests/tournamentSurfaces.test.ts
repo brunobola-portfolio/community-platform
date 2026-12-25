@@ -7,8 +7,8 @@ import { pages } from '../components/tournament/venueSlides';
 import { nextStep, ofRound } from '../pages/admin/tournaments/nextStep';
 import { certificatesFor, certificatesHtml } from '../utils/tournamentCertificates';
 import { bracketHtml, roundSheetsHtml, standingsHtml, type PrintContext } from '../utils/tournamentPrint';
-import { exemptText } from '../utils/tournamentText';
-import { consolationWinner, cutoffTies, phaseFor, podium, progress, roundsOf, undoableDraw, type ViewTeam } from '../utils/tournamentView';
+import { exemptText, tableTitle } from '../utils/tournamentText';
+import { consolationWinner, cutoffTies, finalTable, phaseFor, podium, progress, roundsOf, undoableDraw, type ViewTeam } from '../utils/tournamentView';
 import { drawn, play, playAll, rulesOf, seeded } from './support/tournamentSim';
 
 /** The state of the engine as the screens and the paper receive it. */
@@ -104,8 +104,33 @@ describe('rounds as people read them', () => {
   });
 
   it('long lists are split between slides of the screen', () => {
-    expect(pages(20, 8)).toEqual([[0, 8], [8, 16], [16, 24]]);
-    expect(pages(0, 8)).toEqual([[0, 8]]);
+    expect(pages(8, 8)).toEqual([[0, 8]]);
+    // Never a slide for one leftover team
+    expect(pages(9, 8)).toEqual([[0, 5], [5, 9]]);
+    expect(pages(20, 8)).toEqual([[0, 7], [7, 14], [14, 20]]);
+    expect(pages(0, 8)).toEqual([[0, 0]]);
+  });
+});
+
+describe('the final places and the table before them', () => {
+  it('are two different lists once a bracket decided the tournament', () => {
+    const state = playAll(drawn(rulesOf('petanca', { qualifiers: 4 }), 9, seeded(3)), seeded(4));
+    const running = contextOf(state);
+    const { tournament, teams, matches } = contextOf(state, 'finished');
+    expect(finalTable(running.tournament, teams, matches)).toEqual([]);
+    const places = finalTable(tournament, teams, matches);
+    expect(places).toHaveLength(9);
+    expect(places.filter((p) => p.place <= 3)).toEqual(podium(tournament, teams, matches));
+    expect(tableTitle(tournament, matches)).toBe('Classificação das jornadas');
+    const html = standingsHtml(contextOf(state, 'finished'), 'agora');
+    expect(html.indexOf('<caption>Classificação final')).toBeGreaterThan(0);
+    expect(html.indexOf('<caption>Classificação das jornadas')).toBeGreaterThan(html.indexOf('<caption>Classificação final'));
+  });
+
+  it('are one and the same where the table is the last word', () => {
+    const { tournament, teams, matches } = contextOf(playAll(drawn(rulesOf('sueca'), 6, seeded(3)), seeded(4)), 'finished', 'sueca');
+    expect(finalTable(tournament, teams, matches)).toEqual([]);
+    expect(tableTitle(tournament, matches)).toBe('Classificação');
   });
 });
 
@@ -126,6 +151,12 @@ describe('certificates', () => {
     expect(list.map((c) => c.place ?? 'consolação')).toEqual([1, 2, 3, 'consolação']);
     expect(list[0].name).toBe(podium(finished.tournament, finished.teams, finished.matches)[0]?.team.name);
     expect(list[3].name).toBe(consolationWinner(finished.teams, finished.matches)?.name);
+  });
+
+  it('carry the year when the date is known', () => {
+    const print = (ctx: PrintContext) => certificatesHtml(ctx, { kind: 'participation', per: 'team' });
+    expect(print({ ...finished, date: '2026-06-06T09:00', location: 'Sede' })).toContain('6 de junho de 2026 · Sede');
+    expect(print(finished)).toContain(finished.when);
   });
 
   it('there is no podium to print before the end', () => {

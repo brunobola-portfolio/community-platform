@@ -53,7 +53,7 @@ export const TieBreakEditor: React.FC<RuleSectionProps> = ({ draft, onChange, lo
                             </Button>
                         ))}
                     </div>
-                    {!chosen.includes('draw') && <p className="text-xs text-slate-500">Sem «Sorteio» no fim, um empate absoluto na linha de apuramento aparece como aviso, para a Direção decidir.</p>}
+                    {!chosen.includes('draw') && <p className="text-xs text-slate-400">Sem «Sorteio» no fim, um empate absoluto na linha de apuramento aparece como aviso, para a Direção decidir.</p>}
                 </>
             )}
         </div>

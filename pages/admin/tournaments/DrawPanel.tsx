@@ -93,7 +93,7 @@ export const DrawPanel: React.FC<DrawPanelProps> = ({ tournament, teams, notify,
                     {busy ? <Loader2 size={16} className="animate-spin" /> : <Shuffle size={16} />} Fazer o sorteio
                 </Button>
                 <Button variant="ghost" onClick={onGoToTeams}><ArrowLeft size={16} /> Rever {noun.many}</Button>
-                <p className="text-xs text-slate-500">Depois do sorteio, a lista e as regras ficam fixas. Se for preciso, «Refazer sorteio» volta atrás (pede confirmação se já houver resultados).</p>
+                <p className="text-xs text-slate-400">Depois do sorteio, a lista e as regras ficam fixas e o site deixa de aceitar inscrições. Se for preciso, «Refazer sorteio» volta atrás (pede confirmação se já houver resultados).</p>
             </div>
         </section>
     );

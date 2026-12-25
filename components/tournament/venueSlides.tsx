@@ -1,9 +1,10 @@
 import React from 'react';
 import { inPlay } from '../../convex/lib/tournament/courts';
-import { countsWinsOnly, tableProps } from '../../utils/tournamentText';
-import { consolationWinner, currentRound, podium, qualifiersOf, roundsOf, tables, teamLabel, type ViewMatch, type ViewTeam, type ViewTournament } from '../../utils/tournamentView';
+import { countsWinsOnly, tableProps, tableTitle } from '../../utils/tournamentText';
+import { consolationWinner, currentRound, finalTable, podium, qualifiersOf, roundsOf, tables, teamLabel, type ViewMatch, type ViewTeam, type ViewTournament } from '../../utils/tournamentView';
 import { BracketView } from './BracketView';
 import { CallsBoard } from './CallsBoard';
+import { FinalPlacings } from './FinalPlacings';
 import { PodiumStage } from './PodiumStage';
 import { PublicRounds } from './PublicRounds';
 import { StandingsTable } from './StandingsTable';
@@ -22,9 +23,11 @@ const ROWS_WITH_PLAYERS = 8;
 const ROWS = 12;
 const MATCHES = 8;
 
-/** [0, 8], [8, 16]… for a list too long for one slide. */
+/** A list too long for one slide, in even parts: nine teams are five and four, never eight and one alone. */
 export function pages(length: number, size: number): [number, number][] {
-    return Array.from({ length: Math.max(1, Math.ceil(length / size)) }, (_, i) => [i * size, (i + 1) * size]);
+    const count = Math.max(1, Math.ceil(length / size));
+    const from = (i: number) => Math.ceil((i * length) / count);
+    return Array.from({ length: count }, (_, i) => [from(i), from(i + 1)]);
 }
 
 const numbered = (title: string, index: number, total: number) => (total > 1 ? `${title} (${index + 1}/${total})` : title);
@@ -41,13 +44,23 @@ function podiumSlide({ tournament, teams, matches }: SlideData): Slide[] {
     return [{ key: 'podium', title: `Pódio${consolation ? ` · Consolação: ${teamLabel(consolation)}` : ''}`, body: <PodiumStage top={top} scores={scores} scoreLabel={label} /> }];
 }
 
+const rowsPerSlide = (teams: ViewTeam[]) => (teams.some(t => t.players.length || t.club) ? ROWS_WITH_PLAYERS : ROWS);
+
+/** The final places, right after the podium, once a bracket decided them. */
+function finalSlides({ tournament, teams, matches }: SlideData): Slide[] {
+    const places = finalTable(tournament, teams, matches);
+    if (!places.length) return [];
+    const parts = pages(places.length, rowsPerSlide(teams));
+    return parts.map(([from, to], i) => ({ key: `final-${i}`, title: numbered('Classificação final', i, parts.length), body: <FinalPlacings places={places.slice(from, to)} large /> }));
+}
+
 function tableSlides({ tournament, teams, matches, byId }: SlideData): Slide[] {
     if (tournament.format === 'knockout') return [];
-    const size = teams.some(t => t.players.length || t.club) ? ROWS_WITH_PLAYERS : ROWS;
+    const size = rowsPerSlide(teams);
     return tables(tournament, teams, matches).flatMap(t => {
         const parts = pages(t.rows.length, size);
         const through = qualifiersOf(tournament, t.group);
-        const title = t.group ? `Classificação · Grupo ${t.group}` : 'Classificação';
+        const title = t.group ? `Classificação · Grupo ${t.group}` : tableTitle(tournament, matches);
         return parts.map(([from, to], i) => ({
             key: `t${t.group ?? ''}-${i}`,
             title: numbered(title, i, parts.length),
@@ -74,6 +87,7 @@ export function venueSlides(data: SlideData): Slide[] {
     return [
         ...podiumSlide(data),
         ...(calling ? [{ key: 'calls', title: 'A jogar agora', body: <CallsBoard tournament={tournament} matches={matches} byId={byId} large /> }] : []),
+        ...finalSlides(data),
         ...tableSlides(data),
         ...roundSlides(data),
         ...(matches.some(m => m.stage === 'knockout') ? [{ key: 'bracket', title: 'Quadro', body: <BracketView matches={matches} teams={byId} large /> }] : []),

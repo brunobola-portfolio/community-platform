@@ -4,6 +4,7 @@ import type { StandingRow } from '../../convex/lib/tournament/standings';
 import type { RankBy } from '../../convex/lib/tournament/rules';
 import type { ViewTeam } from '../../utils/tournamentView';
 import { teamSubtitle, type ExtraColumn } from '../../utils/tournamentText';
+import { MEDAL } from './medals';
 
 interface StandingsTableProps {
     rows: StandingRow[];
@@ -21,8 +22,6 @@ interface StandingsTableProps {
     caption?: string;
 }
 
-const MEDAL = ['bg-amber-400 text-amber-950', 'bg-slate-300 text-slate-900', 'bg-orange-400 text-orange-950'];
-
 const num = (value: number) => value.toLocaleString('pt-PT');
 const signed = (value: number) => (value > 0 ? `+${num(value)}` : num(value));
 
@@ -32,8 +31,8 @@ const signed = (value: number) => (value > 0 ? `+${num(value)}` : num(value));
  * matter less hide on a phone instead of forcing a sideways scroll.
  */
 export const StandingsTable: React.FC<StandingsTableProps> = ({ rows, teams, rankBy, scoreLabel, winsOnly = false, extra = [], qualifiers, large = false, caption }) => {
-    const cell = large ? 'px-3 py-3 text-lg md:text-2xl' : 'px-1.5 py-2.5 text-sm sm:px-2';
-    const head = cn('font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400', large ? 'px-3 py-2 text-sm md:text-base' : 'px-2 py-2 text-[11px]');
+    const cell = large ? 'px-1.5 py-2.5 text-base md:px-3 md:py-3 md:text-2xl' : 'px-1.5 py-2.5 text-sm sm:px-2';
+    const head = cn('font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400', large ? 'px-1.5 py-2 text-xs md:px-3 md:text-base' : 'px-2 py-2 text-[11px]');
     const scored = rankBy === 'scored';
     const strong = 'font-bold text-slate-900 dark:text-white';
     const soft = 'text-slate-700 dark:text-slate-300';
@@ -75,7 +74,7 @@ export const StandingsTable: React.FC<StandingsTableProps> = ({ rows, teams, ran
                                 <th scope="row" className={cn(cell, 'text-left font-normal')}>
                                     <div className="flex items-center gap-2">
                                         {team && <span className={cn('shrink-0 rounded-md bg-brand-600/15 font-mono font-bold text-brand-700 dark:text-brand-300', large ? 'px-2 py-0.5 text-base md:text-xl' : 'px-1.5 text-xs')}>{team.code}</span>}
-                                        <div className={cn('min-w-0', !large && 'max-w-[10rem] sm:max-w-none')}>
+                                        <div className="min-w-0 max-w-[10rem] sm:max-w-none">
                                             <div className="truncate font-semibold text-slate-900 dark:text-white">{row.name}{row.withdrawn && <span className="ml-2 text-xs font-normal text-slate-500">(desistiu)</span>}{row.byes > 0 && <span className="ml-2 text-xs font-normal text-slate-500 dark:text-slate-400" title="Jornadas ganhas sem jogar">{row.byes === 1 ? 'isento 1 vez' : `isento ${row.byes} vezes`}</span>}</div>
                                             {team && teamSubtitle(team) && <div className={cn('truncate text-slate-500 dark:text-slate-400', large ? 'text-sm md:text-base' : 'text-xs')}>{teamSubtitle(team)}</div>}
                                         </div>

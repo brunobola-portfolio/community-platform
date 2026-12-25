@@ -22,10 +22,10 @@ interface PublicRoundsProps {
 const Line: React.FC<{ team?: ViewTeam; score?: number; won: boolean; large: boolean }> = ({ team, score, won, large }) => (
     <div className="flex items-center justify-between gap-3">
         <span className={cn('flex min-w-0 items-center gap-2', won ? 'font-bold text-slate-900 dark:text-white' : 'text-slate-700 dark:text-slate-300')}>
-            <span className={cn('shrink-0 rounded-md bg-brand-600/15 font-mono font-bold text-brand-700 dark:text-brand-300', large ? 'px-2 text-xl' : 'px-1.5 text-xs')}>{team?.code ?? '?'}</span>
-            <span className={cn('truncate', large && 'text-2xl')}>{team?.name ?? 'A definir'}</span>
+            <span className={cn('shrink-0 rounded-md bg-brand-600/15 font-mono font-bold text-brand-700 dark:text-brand-300', large ? 'px-2 text-base lg:text-xl' : 'px-1.5 text-xs')}>{team?.code ?? '?'}</span>
+            <span className={cn('truncate', large && 'text-lg lg:text-2xl')}>{team?.name ?? 'A definir'}</span>
         </span>
-        <span className={cn('tabular-nums', won ? 'font-bold text-slate-900 dark:text-white' : 'text-slate-600 dark:text-slate-400', large ? 'text-3xl' : 'text-lg')}>{formatScore(score)}</span>
+        <span className={cn('tabular-nums', won ? 'font-bold text-slate-900 dark:text-white' : 'text-slate-600 dark:text-slate-400', large ? 'text-2xl lg:text-3xl' : 'text-lg')}>{formatScore(score)}</span>
     </div>
 );
 
@@ -48,7 +48,7 @@ export const PublicRounds: React.FC<PublicRoundsProps> = ({ tournament, teams, m
                     ))}
                 </nav>
             )}
-            <div className={cn('grid gap-3', large ? 'lg:grid-cols-2' : 'grid-cols-1 sm:grid-cols-2')}>
+            <div className={cn('grid grid-cols-1 gap-3', large ? 'lg:grid-cols-2' : 'sm:grid-cols-2')}>
                 {(range ? round.matches.slice(...range) : round.matches).map(m => {
                     const decided = m.status === 'played' || (m.status === 'void' && Boolean(m.winner));
                     const winA = decided && (m.winner ? m.winner === m.teamA : (m.scoreA ?? 0) > (m.scoreB ?? 0));
@@ -68,12 +68,12 @@ export const PublicRounds: React.FC<PublicRoundsProps> = ({ tournament, teams, m
                 })}
             </div>
             {round.exempt.length > 0 && (
-                <p className={cn('flex items-center gap-2 text-slate-600 dark:text-slate-400', large ? 'text-xl' : 'text-sm')}>
+                <p className={cn('flex items-center gap-2 text-slate-600 dark:text-slate-400', large ? 'text-base lg:text-xl' : 'text-sm')}>
                     <BadgeCheck size={large ? 20 : 14} className="shrink-0" aria-hidden="true" /> {exemptText(tournament, round)}
                 </p>
             )}
             {round.resting.length > 0 && (
-                <p className={cn('flex items-center gap-2 text-slate-600 dark:text-slate-400', large ? 'text-xl' : 'text-sm')}>
+                <p className={cn('flex items-center gap-2 text-slate-600 dark:text-slate-400', large ? 'text-base lg:text-xl' : 'text-sm')}>
                     <Coffee size={large ? 20 : 14} aria-hidden="true" /> Folga: {round.resting.map(t => `${t.code} ${t.name}`).join(', ')}
                 </p>
             )}

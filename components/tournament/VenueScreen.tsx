@@ -30,10 +30,10 @@ const FRESH_CALL_MS = 3 * 60_000;
 
 /** The latest calls, in a band across the screen: "Pista 3 · Os Ases × Bola Preta". */
 const FreshCalls: React.FC<{ calls: ViewMatch[]; court: string; byId: Map<string, ViewTeam> }> = ({ calls, court, byId }) => (
-    <div role="status" className="flex flex-wrap items-center gap-x-10 gap-y-2 bg-brand-600 px-8 py-3 text-white">
-        <Megaphone size={32} aria-hidden="true" className="shrink-0" />
+    <div role="status" className="flex flex-wrap items-center gap-x-10 gap-y-1 bg-brand-600 px-4 py-2 lg:gap-y-2 lg:px-8 lg:py-3 text-white">
+        <Megaphone size={32} aria-hidden="true" className="hidden shrink-0 lg:block" />
         {calls.map(m => (
-            <p key={m._id} className="text-3xl"><b className="mr-3">{court} {m.table}:</b>{byId.get(m.teamA ?? '')?.name} × {byId.get(m.teamB ?? '')?.name}</p>
+            <p key={m._id} className="text-base lg:text-3xl"><b className="mr-3">{court} {m.table}:</b>{byId.get(m.teamA ?? '')?.name} × {byId.get(m.teamB ?? '')?.name}</p>
         ))}
     </div>
 );
@@ -86,13 +86,13 @@ export const VenueScreen: React.FC<VenueScreenProps> = ({ title, when, location,
 
     return (
         <div className="dark fixed inset-0 z-[100] flex flex-col overflow-hidden bg-dark-bg text-white">
-            <header className="flex items-center gap-6 border-b border-white/10 px-8 py-4">
-                <div className="min-w-0 flex-1">
-                    <p className="text-sm font-bold uppercase tracking-[0.3em] text-brand-300">{PHASE_LABEL[phase]}{total > 0 && ` · ${played}/${total} jogos`}</p>
-                    <h1 className="truncate font-serif text-4xl font-bold md:text-5xl">{title}</h1>
+            <header className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-white/10 px-4 py-3 lg:flex-nowrap lg:px-8 lg:py-4">
+                <div className="min-w-0 flex-1 basis-full lg:basis-0">
+                    <p className="text-xs font-bold uppercase tracking-widest text-brand-300 lg:text-sm lg:tracking-[0.3em]">{PHASE_LABEL[phase]}{total > 0 && ` · ${played}/${total} jogos`}</p>
+                    <h1 className="break-words font-serif text-2xl font-bold sm:text-3xl lg:truncate lg:pb-1 lg:text-5xl lg:leading-tight">{title}</h1>
                 </div>
                 {!bigCode && (
-                    <div className="hidden items-center gap-3 md:flex">
+                    <div className="hidden items-center gap-3 lg:flex">
                         <LiveQr url={url} className="h-32 w-32 p-2" />
                         <div className="max-w-36 text-base leading-snug">
                             <p className="font-semibold text-white">Siga no telemóvel</p>
@@ -100,8 +100,8 @@ export const VenueScreen: React.FC<VenueScreenProps> = ({ title, when, location,
                         </div>
                     </div>
                 )}
-                <div className="text-right">
-                    <div className="text-4xl font-bold tabular-nums">{clock.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' })}</div>
+                <div className="mr-auto lg:mr-0 lg:text-right">
+                    <div className="text-2xl lg:text-4xl font-bold tabular-nums">{clock.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' })}</div>
                     <div className="text-sm text-slate-400">{slide.title}</div>
                 </div>
                 <div className="flex gap-2">
@@ -110,12 +110,15 @@ export const VenueScreen: React.FC<VenueScreenProps> = ({ title, when, location,
                 </div>
             </header>
             {fresh.length > 0 && <FreshCalls calls={fresh} court={courtNoun(tournament).one} byId={byId} />}
-            <main className="flex-1 overflow-hidden px-8 py-6" aria-live="polite">
-                {!bigCode && <h2 className="mb-4 text-2xl font-semibold text-slate-200">{slide.title}</h2>}
-                {slide.body}
+            <main className="min-h-0 flex-1" aria-live="polite">
+                {/* Nobody can scroll a TV, so there everything has to fit; a phone or a tablet may scroll, from the top on each slide */}
+                <div key={slide.key} className="h-full overflow-y-auto px-4 py-4 lg:overflow-hidden lg:px-8 lg:py-6">
+                    {!bigCode && <h2 className="mb-4 text-xl font-semibold text-slate-200 lg:text-2xl">{slide.title}</h2>}
+                    {slide.body}
+                </div>
             </main>
             {slides.length > 1 && (
-                <footer className="flex items-center gap-2 px-8 pb-5" aria-hidden="true">
+                <footer className="flex items-center gap-2 px-4 pb-4 lg:px-8 lg:pb-5" aria-hidden="true">
                     {slides.map((s, i) => <span key={s.key} className={`h-1.5 flex-1 rounded-full ${i === index % slides.length ? 'bg-brand-400' : 'bg-white/15'}`} />)}
                 </footer>
             )}

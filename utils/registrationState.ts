@@ -8,7 +8,7 @@ import type { Event, Registration } from '../types';
  * these only keep the buttons from offering what it would refuse.
  */
 
-type RegistrationEvent = Pick<Event, 'date' | 'registrationOpen' | 'registrationDeadline' | 'teamSize' | 'maxParticipants' | 'currentParticipants'>;
+type RegistrationEvent = Pick<Event, 'date' | 'registrationOpen' | 'registrationDeadline' | 'drawDone' | 'teamSize' | 'maxParticipants' | 'currentParticipants'>;
 
 /** False for no deadline or an unreadable one: the server ignores those too. */
 export function isDeadlinePassed(deadline: string | undefined, now: Date = new Date()): boolean {
@@ -20,7 +20,7 @@ export function isDeadlinePassed(deadline: string | undefined, now: Date = new D
 }
 
 export function isRegistrationOpen(event: RegistrationEvent, now: Date = new Date()): boolean {
-    return event.registrationOpen === true && isEventUpcoming(event.date, now) && !isDeadlinePassed(event.registrationDeadline, now);
+    return event.registrationOpen === true && !event.drawDone && isEventUpcoming(event.date, now) && !isDeadlinePassed(event.registrationDeadline, now);
 }
 
 export function isTeamEvent(event: Pick<Event, 'teamSize'>): boolean {

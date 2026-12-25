@@ -102,7 +102,7 @@ export const TeamsView: React.FC<TeamsViewProps> = ({ event, tournament, teams, 
                 </div>
             )}
             <TeamWarnings teams={teams} setup={setup} />
-            {!fee && !feeMismatch && <p className="text-xs text-slate-500">Sem valor de inscrição definido: os totais aparecem quando o indicar em Regras (ou no preço do evento).</p>}
+            {!fee && !feeMismatch && <p className="text-xs text-slate-400">Sem valor de inscrição definido: os totais aparecem quando o indicar em Regras (ou no preço do evento).</p>}
 
             <div className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 md:flex-row md:items-center">
                 <p className="flex-1 text-sm text-slate-300">

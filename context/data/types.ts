@@ -38,6 +38,7 @@ export interface ConvexEvent extends ConvexDoc {
   allowGuestRegistration?: boolean;
   teamSize?: number;
   registrationDeadline?: string;
+  drawDone?: boolean;
   clubId?: string;
   registrationFields?: Array<{
     id: string;
