@@ -107,7 +107,7 @@ export const ManageAccessModal: React.FC<ManageAccessModalProps> = ({ row, onClo
             )}
         >
             {password ? (
-                <CredentialsCard email={row.email} password={password} name={row.name} siteName={siteName} kind={kindOf(row)} />
+                <CredentialsCard email={row.email} password={password} name={row.name} siteName={siteName} kind={kindOf(row)} reset />
             ) : (
                 <div className="space-y-5">
                     {error && <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">{error}</p>}

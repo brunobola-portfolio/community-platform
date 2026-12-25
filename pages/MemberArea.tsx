@@ -371,7 +371,7 @@ const PaymentModalContent: React.FC<PaymentModalContentProps> = ({ settings: pub
       <div className="space-y-4 py-2">
         <div className="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-5 text-amber-700 dark:text-amber-400 text-sm space-y-2">
           <p className="font-medium">O pagamento digital de quotas ainda não está disponível.</p>
-          <p>Podes regularizar a quota diretamente com a direção, ou por email.</p>
+          <p>Pode regularizar a quota diretamente com a direção, ou por email.</p>
         </div>
         <a
           href={`mailto:${settings.contactEmail}`}

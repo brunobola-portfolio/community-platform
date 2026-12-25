@@ -14,7 +14,6 @@
 
 import React, { useEffect, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { useAuthActions } from "@convex-dev/auth/react";
 import { useConvexAuth, useQuery } from 'convex/react';
 import { api } from '../convex/_generated/api';
 import { Navbar } from '../components/Navbar';
@@ -27,9 +26,12 @@ import { Loader2, MessageCircle, ShieldCheck, WifiOff, Wrench } from 'lucide-rea
 import { LoginModal } from '../components/LoginModal';
 import type { LoginRequest } from '../components/ProtectedRoute';
 import { AIModal } from '../components/AIModal';
+import { useScrollingDown } from '../hooks/useScrollingDown';
+import { cn } from '../utils/cn';
 import { PAGES } from '../utils/constants';
 import { eventPath } from '../utils/share';
 import { ToastProvider } from '../context/ToastContext';
+import { useClosedSession, useLeave } from '../hooks/useSession';
 
 /** Full-screen service notice used for maintenance and offline states. */
 const ServiceScreen: React.FC<{ icon: React.ReactNode; title: string; text: string; onRetry?: () => void; footer?: React.ReactNode }> = ({ icon, title, text, onRetry, footer }) => (
@@ -55,12 +57,15 @@ const ServiceScreen: React.FC<{ icon: React.ReactNode; title: string; text: stri
 
 export const MainLayout: React.FC = () => {
   const { events, settings, isBackendDown } = useData();
-  const { signOut } = useAuthActions();
   const { isAuthenticated, isLoading: authLoading } = useConvexAuth();
   // Whoever runs the site can still browse it during maintenance
   const me = useQuery(api.users.me, isAuthenticated ? {} : 'skip');
+  useClosedSession(isAuthenticated, me);
+  const handleLogout = useLeave();
   const location = useLocation();
   const navigate = useNavigate();
+
+  const readingDown = useScrollingDown();
 
   // Derive currentPage from the pathname for Navbar active state
   const currentPage = deriveCurrentPage(location.pathname);
@@ -68,6 +73,7 @@ export const MainLayout: React.FC = () => {
   // UI State
   const [showLogin, setShowLogin] = useState<boolean>(false);
   const [loginMode, setLoginMode] = useState<'USER' | 'ADMIN'>('USER');
+  const [sessionEnded, setSessionEnded] = useState<boolean>(false);
   const [showAI, setShowAI] = useState<boolean>(false);
   const [aiInitialQuery, setAiInitialQuery] = useState<string | undefined>(undefined);
   const [showAgenda, setShowAgenda] = useState<boolean>(false);
@@ -83,16 +89,21 @@ export const MainLayout: React.FC = () => {
 
   // A link to /admin or /member opened without a session: the invitation sent to a
   // new person points there, so the sign-in has to come up by itself
-  const requestedLogin = (location.state as LoginRequest | null)?.login;
+  const request = location.state as LoginRequest | null;
+  const requestedLogin = request?.login;
+  const requestedAfterEnd = request?.sessionEnded ?? false;
   useEffect(() => {
     if (!requestedLogin || authLoading) return;
     if (!isAuthenticated) {
       setLoginMode(requestedLogin);
+      setSessionEnded(requestedAfterEnd);
       setShowLogin(true);
     }
     // Consumed, or a reload of the page would ask again
     navigate(location.pathname, { replace: true, state: null });
-  }, [requestedLogin, authLoading, isAuthenticated, navigate, location.pathname]);
+  }, [requestedLogin, requestedAfterEnd, authLoading, isAuthenticated, navigate, location.pathname]);
+
+  const closeLogin = () => { setShowLogin(false); setSessionEnded(false); };
 
   const handleOpenLogin = (mode: 'USER' | 'ADMIN') => {
     // Already inside: going straight in beats asking for the password again
@@ -107,11 +118,6 @@ export const MainLayout: React.FC = () => {
   const handleLoginSuccess = (role: 'USER' | 'ADMIN') => {
     if (role === 'ADMIN') navigate('/admin');
     else navigate('/member');
-  };
-
-  const handleLogout = async () => {
-    await signOut();
-    navigate('/');
   };
 
   const openContact = (subject: string = 'Geral') => setContactModal({ isOpen: true, subject });
@@ -162,8 +168,9 @@ export const MainLayout: React.FC = () => {
           />
           <LoginModal
             isOpen={showLogin}
-            onClose={() => setShowLogin(false)}
+            onClose={closeLogin}
             mode={loginMode}
+            sessionEnded={sessionEnded}
             onLogin={handleLoginSuccess}
           />
         </>
@@ -200,7 +207,8 @@ export const MainLayout: React.FC = () => {
             data-chatbot-trigger
             onClick={() => openAI()}
             aria-label={`Abrir o assistente ${settings.siteName}`}
-            className="fixed bottom-6 right-6 z-40 w-14 h-14 sm:w-16 sm:h-16 bg-linear-to-br from-brand-500 via-brand-600 to-brand-800 rounded-2xl flex items-center justify-center shadow-[0_18px_40px_-12px_rgb(var(--brand-600)/0.7)] hover:scale-105 active:scale-95 transition-all group animate-fade-in-up ring-1 ring-white/25 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500"
+            // On a phone it covers the end of lines and buttons, so it steps aside while the page moves down
+            className={cn("fixed bottom-6 right-6 z-40 w-14 h-14 sm:w-16 sm:h-16 bg-linear-to-br from-brand-500 via-brand-600 to-brand-800 rounded-2xl flex items-center justify-center shadow-[0_18px_40px_-12px_rgb(var(--brand-600)/0.7)] hover:scale-105 active:scale-95 transition-all group animate-fade-in-up ring-1 ring-white/25 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500", readingDown && 'max-sm:invisible')}
           >
             <MessageCircle size={28} className="text-white" />
             <div className="absolute right-full mr-4 bg-white dark:bg-dark-surface border border-slate-900/10 dark:border-white/10 px-4 py-2 rounded-xl text-xs text-slate-900 dark:text-white opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap shadow-xl">
@@ -232,8 +240,9 @@ export const MainLayout: React.FC = () => {
         />
         <LoginModal
           isOpen={showLogin}
-          onClose={() => setShowLogin(false)}
+          onClose={closeLogin}
           mode={loginMode}
+          sessionEnded={sessionEnded}
           onLogin={handleLoginSuccess}
         />
 

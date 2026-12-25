@@ -12,6 +12,8 @@ interface CredentialsCardProps {
     name?: string;
     siteName: string;
     kind: AccessKind;
+    /** The account existed already: the message speaks of a new password, not of a new access. */
+    reset?: boolean;
 }
 
 async function copyText(value: string): Promise<boolean> {
@@ -53,10 +55,10 @@ const Row: React.FC<{ label: string; copyLabel: string; value: string; mono?: bo
  * its text stays in the browser history; the password is copied in the same tap
  * for the message that follows.
  */
-export const CredentialsCard: React.FC<CredentialsCardProps> = ({ email, password, name, siteName, kind }) => {
+export const CredentialsCard: React.FC<CredentialsCardProps> = ({ email, password, name, siteName, kind, reset }) => {
     const [sent, setSent] = useState<'copied' | 'manual' | null>(null);
     const link = absoluteUrl(entryPath(kind));
-    const message = welcomeMessage({ name, email, siteName, link, password });
+    const message = welcomeMessage({ name, email, siteName, link, password, reset });
 
     return (
         <div className="space-y-3">
@@ -66,7 +68,7 @@ export const CredentialsCard: React.FC<CredentialsCardProps> = ({ email, passwor
                 <p className="text-sm font-semibold text-white">Enviar à pessoa</p>
                 <div className="flex flex-col gap-2 sm:flex-row">
                     <a
-                        href={whatsappShareUrl(welcomeText({ name, email, siteName }), link)}
+                        href={whatsappShareUrl(welcomeText({ name, email, siteName, reset }), link)}
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={() => { void copyText(password).then(ok => setSent(ok ? 'copied' : 'manual')); }}

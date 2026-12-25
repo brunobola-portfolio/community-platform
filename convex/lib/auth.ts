@@ -1,8 +1,25 @@
 import { ConvexError } from "convex/values";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { getAuthSessionId, getAuthUserId } from "@convex-dev/auth/server";
 import { QueryCtx, MutationCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
 import { accessProblem, inClubScope, type Area } from "./permissions";
+
+/**
+ * The signed-in account, only while its session is open. A sign-in token stays
+ * valid for up to an hour after its session is deleted, so the token alone
+ * would keep a changed password, a reset or a removal from closing the other
+ * devices. Every guard starts here; never call getAuthUserId directly.
+ * There is no exception for an identity without a session (`convex run
+ * --identity`): scripts sign in like anybody else.
+ */
+export async function getSessionUserId(ctx: QueryCtx | MutationCtx): Promise<Id<"users"> | null> {
+  const userId = await getAuthUserId(ctx);
+  if (!userId) return null;
+  const claimed = await getAuthSessionId(ctx);
+  const sessionId = claimed ? ctx.db.normalizeId("authSessions", claimed) : null;
+  const session = sessionId ? await ctx.db.get(sessionId) : null;
+  return session && session.userId === userId && session.expirationTime > Date.now() ? userId : null;
+}
 
 /**
  * Get the current authenticated user, or null if not logged in.
@@ -11,9 +28,8 @@ import { accessProblem, inClubScope, type Area } from "./permissions";
 export async function getCurrentUser(
   ctx: QueryCtx | MutationCtx
 ): Promise<Doc<"users"> | null> {
-  const userId = await getAuthUserId(ctx);
-  if (!userId) return null;
-  return await ctx.db.get(userId);
+  const userId = await getSessionUserId(ctx);
+  return userId ? await ctx.db.get(userId) : null;
 }
 
 /**
@@ -23,7 +39,7 @@ export async function getCurrentUser(
 export async function requireAuth(
   ctx: QueryCtx | MutationCtx
 ): Promise<{ userId: string; user: Doc<"users"> }> {
-  const userId = await getAuthUserId(ctx);
+  const userId = await getSessionUserId(ctx);
   if (!userId) {
     throw new ConvexError("Autenticação necessária. Inicie sessão para continuar.");
   }

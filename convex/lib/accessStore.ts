@@ -1,7 +1,7 @@
 import { ConvexError, v } from "convex/values";
-import { getAuthUserId } from "@convex-dev/auth/server";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
+import { getSessionUserId } from "./auth";
 import { describeAccess, resolveAccess, roleChangeProblem, sameAccess, type AccessChoice, type ResolvedAccess } from "./accessRules";
 
 /** Database side of account management, shared by the mutations and actions of convex/access.ts. */
@@ -71,11 +71,24 @@ export async function logNewAccount(ctx: MutationCtx, actorId: Id<"users"> | nul
     if (user) await logAccess(ctx, actorId, "create", `Acesso dado a ${email}: ${await accessText(ctx, user)}`);
 }
 
+const accountsOf = (ctx: MutationCtx, userId: Id<"users">) =>
+    ctx.db.query("authAccounts").withIndex("userIdAndProvider", (q) => q.eq("userId", userId)).collect();
+
+/**
+ * Forgets the wrong tries of one account. The library counts them under the
+ * account's id and would refuse even the new password for some minutes.
+ */
+async function clearSignInLock(ctx: MutationCtx, accountId: Id<"authAccounts">) {
+    const locks = await ctx.db.query("authRateLimits").withIndex("identifier", (q) => q.eq("identifier", accountId)).collect();
+    for (const lock of locks) await ctx.db.delete(lock._id);
+}
+
 /** The password just became a temporary one: the backoffice stays closed until its owner replaces it. */
 export async function markTemporaryPassword(ctx: MutationCtx, actorId: Id<"users">, targetId: Id<"users">) {
     const target = await ctx.db.get(targetId);
     if (!target) throw new ConvexError("Esta conta já não existe.");
     await ctx.db.patch(targetId, { mustChangePassword: true });
+    for (const account of await accountsOf(ctx, targetId)) await clearSignInLock(ctx, account._id);
     await logAccess(ctx, actorId, "update", `Nova palavra-passe temporária para ${personOf(target)}`);
 }
 
@@ -97,8 +110,8 @@ export async function removeAccount(ctx: MutationCtx, actorId: Id<"users"> | nul
 }
 
 async function deleteAccount(ctx: MutationCtx, userId: Id<"users">) {
-    const accounts = await ctx.db.query("authAccounts").withIndex("userIdAndProvider", (q) => q.eq("userId", userId)).collect();
-    for (const account of accounts) {
+    for (const account of await accountsOf(ctx, userId)) {
+        await clearSignInLock(ctx, account._id);
         const codes = await ctx.db.query("authVerificationCodes").withIndex("accountId", (q) => q.eq("accountId", account._id)).collect();
         for (const code of codes) await ctx.db.delete(code._id);
         await ctx.db.delete(account._id);
@@ -116,7 +129,7 @@ async function deleteAccount(ctx: MutationCtx, userId: Id<"users">) {
 const ROLE_ORDER = { admin: 0, staff: 1, user: 2 } as const;
 
 export async function listAccounts(ctx: QueryCtx) {
-    const selfId = await getAuthUserId(ctx);
+    const selfId = await getSessionUserId(ctx);
     const users = await ctx.db.query("users").take(1000);
     return users
         .map((u) => ({

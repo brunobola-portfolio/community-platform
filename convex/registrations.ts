@@ -1,8 +1,7 @@
 import { query, mutation, internalMutation } from "./_generated/server";
 import { ConvexError, v } from "convex/values";
-import { getAuthUserId } from "@convex-dev/auth/server";
 import type { Id } from "./_generated/dataModel";
-import { eventsOfClubs, getAccess, getEventAccess, requireArea, requireAuth, requireEventAccess } from "./lib/auth";
+import { eventsOfClubs, getAccess, getEventAccess, getSessionUserId, requireArea, requireAuth, requireEventAccess } from "./lib/auth";
 import { internal } from "./_generated/api";
 import { DuplicateRegistration, assertPlaceForReactivation, insertRegistration, normalizeEmail, syncParticipantCount } from "./lib/registrationRules";
 import { parseEventDate } from "./lib/time";
@@ -37,7 +36,7 @@ export const list = query({
 export const myRegistrations = query({
     args: {},
     handler: async (ctx) => {
-        const userId = await getAuthUserId(ctx);
+        const userId = await getSessionUserId(ctx);
         if (!userId) return [];
         const rows = await ctx.db
             .query("registrations")
