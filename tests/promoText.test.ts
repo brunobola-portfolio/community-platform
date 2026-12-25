@@ -122,7 +122,7 @@ describe('ready-made texts', () => {
         for (const channel of ['whatsapp', 'facebook', 'instagram'] as Channel[]) {
             for (const moment of moments) {
                 const text = promoText(channel, moment, promoFacts(bare, tournament(), JULY_1), { url: ctx.url, siteName: 'ACR' });
-                expect(text, `${channel} ${moment}`).not.toMatch(/undefined|null|NaN|Onde|Local|  |\n{3}/);
+                expect(text, `${channel} ${moment}`).not.toMatch(/undefined|null|NaN|Onde|Local| {2}|\n{3}/);
             }
         }
     });

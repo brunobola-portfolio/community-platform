@@ -80,7 +80,11 @@ export function drawFacts(pen: Pen, facts: PromoCard['facts'], box: Box, size: n
     const room = box.h / facts.length;
     const label = Math.min(size * 0.7, room * 0.27);
     const value: BlockStyle = { face: 'body', weight: 650, size: Math.min(size, room * 0.46), color: pen.colors.ink, maxLines: 2, lineHeight: 1.12 };
-    const rows = facts.map((fact) => ({ fact, fitted: fitBlock(pen, fact.value, box.w, room - label * 1.3, value) }));
+    const fit = (text: string, size: number) => fitBlock(pen, text, box.w, room - label * 1.3, { ...value, size });
+    // One size for the whole list, unless a single very long value would drag it down
+    const smallest = Math.min(...facts.map((fact) => fit(fact.value, value.size).size));
+    const shared = Math.max(smallest, value.size * 0.75);
+    const rows = facts.map((fact) => ({ fact, fitted: fit(fact.value, shared) }));
     const used = rows.reduce((sum, r) => sum + label * 1.25 + r.fitted.height, 0);
     const gap = rows.length > 1 ? Math.min((box.h - used) / (rows.length - 1), size * 0.95) : 0;
     let y = box.y + Math.max(0, box.h - used - gap * (rows.length - 1));
