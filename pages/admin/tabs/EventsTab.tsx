@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { CalendarOff } from 'lucide-react';
 import { Badge } from '../../../components/ui/UIComponents';
 import { EntityList } from '../components/EntityList';
+import { PromoButton } from '../promo/PromoButton';
 import type { ListFilter, ListSort } from '../../../hooks/useAdminList';
 import type { AdminRecord, EntityHandlers } from '../types';
 import type { Event, Registration } from '../../../types';
@@ -128,6 +129,7 @@ export const EventsTab: React.FC<EventsTabProps> = ({ events, registrations = []
         onEdit={e => h.openEditModal('event', e as unknown as AdminRecord)}
         onDelete={e => h.handleDeleteRequest('event', e.id, e.title)}
         onDuplicate={h.handleDuplicate ? e => h.handleDuplicate?.('event', e as unknown as AdminRecord) : undefined}
+        extraActions={e => <PromoButton event={e} compact />}
         emptyIcon={CalendarOff}
         emptyTitle="Ainda não há eventos"
         emptyDescription="Crie o primeiro evento para o mostrar na agenda do portal e abrir inscrições."

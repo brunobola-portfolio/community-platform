@@ -3,6 +3,7 @@ import { useMutation } from 'convex/react';
 import { ArrowRight, CheckCircle2, ExternalLink, Flag, MessageCircle, MonitorPlay, RotateCcw } from 'lucide-react';
 import { Button } from '../../../components/ui/UIComponents';
 import { PrintMenu } from './PrintMenu';
+import { PromoButton } from '../promo/PromoButton';
 import { api } from '../../../convex/_generated/api';
 import type { Doc } from '../../../convex/_generated/dataModel';
 import { FORMAT_LABELS, findPreset } from '../../../convex/lib/tournament/rules';
@@ -83,6 +84,7 @@ export const TournamentHeader: React.FC<TournamentHeaderProps> = ({ event, tourn
                             <MessageCircle size={14} /> WhatsApp
                         </Button>
                     )}
+                    <PromoButton event={event} />
                     <PrintMenu event={event} tournament={tournament} teams={teams} matches={matches} notify={notify} />
                 </div>
             </div>
