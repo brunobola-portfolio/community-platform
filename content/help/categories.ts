@@ -6,6 +6,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
     { id: 'eventos', title: 'Eventos e inscrições', description: 'Publicar a agenda, receber inscrições e levar a lista para a porta.', icon: 'calendar', audience: 'direcao' },
     { id: 'torneios', title: 'Torneios', description: 'Equipas, sorteio, resultados no dia, classificação ao vivo e pódio.', icon: 'trophy', audience: 'direcao' },
     { id: 'clubes', title: 'Clubes', description: 'Uma página para cada secção, com horários, torneios e ranking da época.', icon: 'shield', audience: 'direcao' },
+    { id: 'sorteios', title: 'Sorteios de prémios', description: 'Criar o sorteio, vender números, acertar contas e sortear com o ecrã da sala.', icon: 'gift', audience: 'direcao' },
     { id: 'noticias', title: 'Notícias', description: 'Escrever, ilustrar e publicar notícias no site.', icon: 'newspaper', audience: 'direcao' },
     { id: 'ia', title: 'Criar com IA', description: 'Rascunhos e cartazes feitos a partir de duas linhas de texto.', icon: 'sparkles', audience: 'direcao' },
     { id: 'equipa', title: 'Equipa e parceiros', description: 'Corpos sociais, parceiros, níveis de parceria e mensagens recebidas.', icon: 'users', audience: 'direcao' },

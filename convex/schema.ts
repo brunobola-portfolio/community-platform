@@ -121,7 +121,13 @@ export default defineSchema({
       name: v.string(),
       winningNumber: v.optional(v.number()),
       drawnAt: v.optional(v.number()),
+      poolSize: v.optional(v.number()), // how many numbers were in the draw
+      // Results set aside by a second draw. Kept here because the activity log is erased after 90 days
+      redraws: v.optional(v.array(v.object({ number: v.number(), reason: v.string(), at: v.number() }))),
     })),
+    // Running totals, so the public page never reads thousands of tickets
+    soldCount: v.optional(v.number()),
+    paidCount: v.optional(v.number()),
     permitReference: v.optional(v.string()), // the authorisation the association got, when one is needed
     status: v.union(v.literal("draft"), v.literal("open"), v.literal("drawn"), v.literal("cancelled")),
     createdAt: v.number(),
@@ -137,8 +143,20 @@ export default defineSchema({
     buyerPhone: v.optional(v.string()),
     seller: v.optional(v.string()),
     paid: v.boolean(),
+    // What a winning ticket said before each change. Only added to, and only read in the raffles area
+    history: v.optional(v.array(v.object({
+      at: v.number(),
+      by: v.string(),
+      reason: v.string(),
+      buyerName: v.string(),
+      buyerPhone: v.optional(v.string()),
+      seller: v.optional(v.string()),
+      paid: v.boolean(),
+    }))),
     createdAt: v.number(),
-  }).index("by_raffle_number", ["raffleId", "number"]),
+  })
+    .index("by_raffle_number", ["raffleId", "number"])
+    .index("by_raffle_paid", ["raffleId", "paid", "number"]),
 
   // Blog Posts
   posts: defineTable({
