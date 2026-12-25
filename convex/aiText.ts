@@ -35,7 +35,7 @@ export const geoQuery = action({
       // Input sanitization: length limit and injection check
       const safeQuery = args.query.slice(0, 500);
       if (injectionPatterns.test(safeQuery)) {
-        return { text: "Posso ajudar-te com informações sobre a localização da associação e serviços na zona envolvente. Reformula a tua pergunta, por favor." };
+        return { text: "Posso ajudar com informações sobre a localização da associação e serviços na zona envolvente. Reformule a sua pergunta, por favor." };
       }
 
       const ai = getAI();

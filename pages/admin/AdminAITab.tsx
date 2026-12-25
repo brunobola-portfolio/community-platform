@@ -18,8 +18,8 @@ const CHAT_KEYS = ['enableChatbot', 'chatModel', 'chatModelFallback', 'aiSystemP
 
 /**
  * AI & Chatbot configuration tab.
- * Usage and costs first (what the admin checks most), then chatbot, guardrails
- * and image configuration.
+ * Setup and its test come first: until the assistant works, the rest of the tab
+ * means nothing. Costs follow, then behaviour, limits and images.
  */
 export const AdminAITab: React.FC<AdminAITabProps> = ({
     settingsForm,
@@ -37,13 +37,13 @@ export const AdminAITab: React.FC<AdminAITabProps> = ({
 
     return (
         <div className="space-y-6 animate-fade-in-up">
-            <AIUsagePanel budgetUsd={settingsForm.aiMonthlyBudgetUsd} onBudgetChange={v => update('aiMonthlyBudgetUsd', v)} />
             <AssistantSetupSection form={settingsForm} patch={patch} />
             <ChatbotConfig settingsForm={settingsForm} update={update} />
+            <TestChatSection enabled={saved.enableChatbot !== false} bubbleVisible={saved.showChatbotBubble !== false} dirty={chatDirty} />
+            <AIUsagePanel budgetUsd={settingsForm.aiMonthlyBudgetUsd} onBudgetChange={v => update('aiMonthlyBudgetUsd', v)} />
             <GuardrailsConfig settingsForm={settingsForm} update={update} />
             <ImageGenerationConfig settingsForm={settingsForm} update={update} />
             <ImageEngineSection settingsForm={settingsForm} update={update} />
-            <TestChatSection enabled={saved.enableChatbot !== false} bubbleVisible={saved.showChatbotBubble !== false} dirty={chatDirty} />
 
             <SaveBar onSave={onSave} isSaving={isSaving} dirty={chatDirty} />
         </div>
@@ -60,14 +60,14 @@ interface ConfigSectionProps {
 const ChatbotConfig: React.FC<ConfigSectionProps> = ({ settingsForm, update }) => (
     <div className="bg-dark-surface border border-white/10 rounded-2xl p-6">
         <h3 className="text-xl font-serif text-white mb-6 flex items-center gap-2">
-            <Bot className="text-brand-400" /> Configuração do Chatbot
+            <Bot className="text-brand-400" /> Assistente no site
         </h3>
         <div className="space-y-4">
-            <ToggleRow label="Chatbot Ativo" description="Ativa ou desativa o chatbot no portal público" checked={settingsForm.enableChatbot} onChange={v => update('enableChatbot', v)} />
-            <ToggleRow label="Mostrar Bolha Flutuante" description="Mostra o botão flutuante do chatbot no canto inferior direito" checked={settingsForm.showChatbotBubble} onChange={v => update('showChatbotBubble', v)} />
+            <ToggleRow label="Assistente ligado" description="Quem visita o site pode fazer perguntas" checked={settingsForm.enableChatbot} onChange={v => update('enableChatbot', v)} />
+            <ToggleRow label="Mostrar o botão do assistente" description="Botão no canto inferior direito, em todas as páginas" checked={settingsForm.showChatbotBubble} onChange={v => update('showChatbotBubble', v)} />
             <div>
-                <label htmlFor="ai-prompt-extra" className={LABEL_CLASS}>Instruções extra do sistema</label>
-                <textarea id="ai-prompt-extra" rows={3} value={settingsForm.aiSystemPromptExtra ?? ''} onChange={e => update('aiSystemPromptExtra', e.target.value)} className={STD_INPUT_CLASS} placeholder="Lembra sempre o horário da secretaria." />
+                <label htmlFor="ai-prompt-extra" className={LABEL_CLASS}>Instruções extra</label>
+                <textarea id="ai-prompt-extra" rows={3} value={settingsForm.aiSystemPromptExtra ?? ''} onChange={e => update('aiSystemPromptExtra', e.target.value)} className={STD_INPUT_CLASS} placeholder="Lembrar sempre o horário da secretaria." />
                 <p className="text-slate-400 text-xs mt-1">O assistente segue estes pedidos em todas as respostas (até 500 caracteres).</p>
             </div>
         </div>
@@ -79,17 +79,17 @@ const ChatbotConfig: React.FC<ConfigSectionProps> = ({ settingsForm, update }) =
 const GuardrailsConfig: React.FC<ConfigSectionProps> = ({ settingsForm, update }) => (
     <div className="bg-dark-surface border border-white/10 rounded-2xl p-6">
         <h3 className="text-xl font-serif text-white mb-6 flex items-center gap-2">
-            <Shield className="text-amber-400" /> Guardrails & Segurança
+            <Shield className="text-amber-400" /> Limites e segurança
         </h3>
         <div className="space-y-4">
-            <ToggleRow label="Guardrails Ativos" description="Bloqueia tentativas de mudar as regras do assistente. Os temas abaixo aplicam-se sempre" checked={settingsForm.aiGuardrailsEnabled} onChange={v => update('aiGuardrailsEnabled', v)} />
+            <ToggleRow label="Proteção ligada" description="Bloqueia tentativas de mudar as regras do assistente. Os temas abaixo aplicam-se sempre" checked={settingsForm.aiGuardrailsEnabled} onChange={v => update('aiGuardrailsEnabled', v)} />
             <div>
-                <label htmlFor="ai-allowed-topics" className={LABEL_CLASS}>Tópicos permitidos</label>
+                <label htmlFor="ai-allowed-topics" className={LABEL_CLASS}>Temas permitidos</label>
                 <input id="ai-allowed-topics" maxLength={200} value={settingsForm.aiAllowedTopics ?? ''} onChange={e => update('aiAllowedTopics', e.target.value)} className={STD_INPUT_CLASS} placeholder="associação, localidade, eventos, cultura, desporto, comunidade" />
-                <p className="text-slate-400 text-xs mt-1">Separados por vírgula. O chatbot foca-se nestes temas.</p>
+                <p className="text-slate-400 text-xs mt-1">Separados por vírgula. O assistente fala só destes temas.</p>
             </div>
             <div>
-                <label htmlFor="ai-forbidden-topics" className={LABEL_CLASS}>Tópicos proibidos</label>
+                <label htmlFor="ai-forbidden-topics" className={LABEL_CLASS}>Temas proibidos</label>
                 <input id="ai-forbidden-topics" maxLength={200} value={settingsForm.aiForbiddenTopics ?? ''} onChange={e => update('aiForbiddenTopics', e.target.value)} className={STD_INPUT_CLASS} placeholder="política partidária, religião, aconselhamento médico, conteúdo adulto" />
                 <p className="text-slate-400 text-xs mt-1">Separados por vírgula. Perguntas sobre estes temas são recusadas educadamente.</p>
             </div>

@@ -265,7 +265,8 @@ function deriveCurrentPage(pathname: string): string {
   if (pathname === '/gallery') return PAGES.GALLERY;
   if (pathname === '/member') return PAGES.MEMBER;
   if (pathname === '/admin') return PAGES.ADMIN;
-  return PAGES.HOME;
+  // Pages outside the menu highlight nothing; the navbar goes solid as on any inner page
+  return '';
 }
 
 /**

@@ -95,7 +95,7 @@ const getQuotaInfo = (quotaPaidUntil: string | null | undefined): QuotaInfo => {
     badgeLabel: 'Sem registo',
     badgeClassName: 'bg-slate-500/20 text-slate-600 dark:text-slate-400 border-slate-500/30',
     cardBadgeClassName: 'bg-slate-500/20 text-slate-300 border-slate-500/30',
-    cardText: 'Contacta a direção para regularizar o teu registo de sócio.',
+    cardText: 'Contacte a direção para regularizar o seu registo de sócio.',
     nextPayment: '—',
   };
 };
@@ -421,7 +421,7 @@ const PaymentModalContent: React.FC<PaymentModalContentProps> = ({ settings: pub
       </div>
 
       <p className="text-slate-600 dark:text-slate-400 text-xs text-center">
-        Após o pagamento, a direção confirma e atualiza o estado da tua quota. Em caso de dúvida contacta {settings.contactEmail}.
+        Após o pagamento, a direção confirma e atualiza o estado da sua quota. Em caso de dúvida, contacte {settings.contactEmail}.
       </p>
     </div>
   );

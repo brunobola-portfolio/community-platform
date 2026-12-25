@@ -52,7 +52,7 @@ export const bootstrapInitialAdmin = mutation({
 
         const userId = await getAuthUserId(ctx);
         if (!userId) {
-            throw new ConvexError("Sessão expirada. Volta a iniciar o setup.");
+            throw new ConvexError("Sessão expirada. Volte a iniciar a configuração.");
         }
 
         const user = await ctx.db.get(userId);

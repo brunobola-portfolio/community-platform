@@ -29,7 +29,7 @@ const PILLAR_ICONS: Record<string, LucideIcon> = {
 // Friendly copy for the stable ERR_* tokens thrown by convex/ai.ts actions.
 // Unknown/missing tokens fall back to a generic retry message.
 const GEO_ERROR_MESSAGES: Record<string, string> = {
-  ERR_QUOTA: 'O assistente atingiu o limite diário de utilização. Volta a tentar mais tarde — entretanto podes explorar os eventos e novidades.',
+  ERR_QUOTA: 'O assistente atingiu o limite diário de utilização. Tente mais tarde; entretanto pode ver os eventos e novidades.',
   ERR_RATE_LIMIT: 'Muitos pedidos seguidos. Aguarda um momento e tenta novamente.',
   ERR_UNAVAILABLE: 'O assistente está temporariamente indisponível.',
 };
@@ -41,7 +41,7 @@ const getGeoErrorMessage = (error: unknown): string => {
   } else if (error instanceof Error) {
     token = error.message.match(/ERR_[A-Z_]+/)?.[0] ?? '';
   }
-  return GEO_ERROR_MESSAGES[token] ?? 'Não foi possível obter resposta. Tenta novamente.';
+  return GEO_ERROR_MESSAGES[token] ?? 'Não foi possível obter resposta. Tente novamente.';
 };
 
 // Internal component to handle Location logic using context
