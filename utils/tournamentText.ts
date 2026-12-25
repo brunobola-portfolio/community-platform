@@ -1,0 +1,114 @@
+import { barrageGroupCount } from '../convex/lib/tournament/barrage';
+import { bracketSize } from '../convex/lib/tournament/bracket';
+import { durationMinutes, durationText, planOf, totalMatches } from '../convex/lib/tournament/estimate';
+import { maxRounds } from '../convex/lib/tournament/pairing';
+import { DEFAULT_QUALIFIERS, DEFAULT_ROUNDS, findPreset, type FormatRules, type ScoringRules } from '../convex/lib/tournament/rules';
+import { cleanTieBreaks, TIE_BREAK_TEXT } from '../convex/lib/tournament/tieBreaks';
+import type { StandingRow } from '../convex/lib/tournament/standings';
+
+/**
+ * The words around a tournament: what a playing place is called, the order of
+ * the table as a sentence, and what a draw will produce. One source for the
+ * backoffice, the public page, the TV and the paper.
+ */
+
+/** Petanca is played on courts ("pistas"); every other game keeps tables ("mesas"). */
+export function courtNoun(tournament: { preset?: string }): { one: string; many: string } {
+    return findPreset(tournament.preset).family === 'petanca' ? { one: 'Pista', many: 'pistas' } : { one: 'Mesa', many: 'mesas' };
+}
+
+export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+const list = (items: string[]) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} e ${items[items.length - 1]}`);
+
+/** The table counts wins and nothing else: the points column would only repeat them. */
+export function countsWinsOnly(scoring: ScoringRules): boolean {
+    return scoring.rankBy === 'points' && scoring.winPoints === 1 && scoring.drawPoints === 0 && scoring.lossPoints === 0;
+}
+
+/** "Ordem: vitórias; desempate por confronto direto, diferença de pontos e pontos marcados." */
+export function orderText(scoring: ScoringRules): string {
+    if (!scoring.tieBreaks) {
+        return scoring.rankBy === 'scored'
+            ? 'Ordem: total de pontos; desempate por vitórias, diferença de pontos e confronto direto.'
+            : 'Ordem: pontos de jogo (vitória, empate, derrota); desempate por confronto direto, diferença, marcados e vitórias.';
+    }
+    const winsOnly = countsWinsOnly(scoring);
+    const first = winsOnly ? 'vitórias' : scoring.rankBy === 'scored' ? 'total de pontos' : 'pontos de jogo (vitória, empate, derrota)';
+    const rest = cleanTieBreaks(scoring.tieBreaks).filter((k) => !(winsOnly && k === 'wins') && !(scoring.rankBy === 'scored' && k === 'scored'));
+    return rest.length ? `Ordem: ${first}; desempate por ${list(rest.map((k) => TIE_BREAK_TEXT[k].inline))}.` : `Ordem: ${first}.`;
+}
+
+export interface ExtraColumn { key: string; short: string; title: string; value: (row: StandingRow) => string }
+
+/** Tie-break values worth a column of their own: only the ones this tournament uses. */
+export function extraColumns(tournament: Pick<FormatRules, 'scoring' | 'format' | 'pairing'>): ExtraColumn[] {
+    const swiss = tournament.format === 'rounds' && tournament.pairing === 'swiss';
+    const signed = (v: number) => (v > 0 ? `+${v}` : String(v));
+    const value = {
+        diffNoWorst: (r: StandingRow) => signed(r.diffNoWorst),
+        diffNoBest: (r: StandingRow) => signed(r.diffNoBest),
+        buchholz: (r: StandingRow) => r.buchholz.toLocaleString('pt-PT'),
+        buchholzFine: (r: StandingRow) => r.buchholzFine.toLocaleString('pt-PT'),
+    };
+    return cleanTieBreaks(tournament.scoring.tieBreaks).flatMap((key) => {
+        if (!(key in value) || (key.startsWith('buchholz') && !swiss)) return [];
+        const text = TIE_BREAK_TEXT[key];
+        return [{ key, short: text.short ?? text.label, title: `${text.label}. ${text.hint}`, value: value[key as keyof typeof value] }];
+    });
+}
+
+type Rules = FormatRules & { preset?: string; teamSize: number };
+
+function finalStageText(rules: Rules, teams: number): string[] {
+    const plan = planOf(rules, teams);
+    const target = rules.scoring.targetScoreKnockout ?? rules.scoring.targetScore;
+    const to = target ? ` a ${target} pontos` : '';
+    if (!plan.qualified) return ['No fim, decide a classificação: não há fase final.'];
+    const lines = [`Fase final com ${plan.qualified} equipas${to}${rules.redraw ? ', com novo sorteio em cada ronda' : ''}${rules.thirdPlace && plan.qualified >= 4 ? ' e jogo do 3.º lugar' : ''}.`];
+    const byes = bracketSize(plan.qualified) - plan.qualified;
+    if (byes) lines.push(`${plural(byes, 'equipa passa', 'equipas passam')} a primeira ronda da fase final sem jogar (as mais bem classificadas).`);
+    return lines;
+}
+
+function roundsText(rules: Rules, teams: number): string[] {
+    const asked = rules.roundCount ?? DEFAULT_ROUNDS;
+    const rounds = Math.min(asked, maxRounds(teams));
+    const target = rules.scoring.targetScore ? ` a ${rules.scoring.targetScore} pontos` : '';
+    const lines = [`${plural(rounds, 'jornada', 'jornadas')} para todos, ${plural(Math.floor(teams / 2), 'jogo', 'jogos')} por jornada${target}.`];
+    if (rounds < asked) lines.push(`Pediu ${asked} jornadas, mas com ${teams} equipas só cabem ${rounds} sem repetir adversários.`);
+    lines.push(rules.pairing === 'swiss'
+        ? 'Sistema suíço: cada jornada sorteia-se depois de acabar a anterior, entre equipas com resultados parecidos.'
+        : 'Todas as jornadas ficam sorteadas já, sem ninguém repetir adversário.');
+    if (teams % 2) lines.push('Número ímpar: em cada jornada uma equipa fica isenta e ganha esse jogo.');
+    if ((rules.qualifiers ?? DEFAULT_QUALIFIERS) >= teams) lines.push(`Atenção: com ${teams} equipas passam todas à fase final. Reduza as apuradas em Regras.`);
+    return [...lines, ...finalStageText(rules, teams)];
+}
+
+function barrageText(rules: Rules, teams: number): string[] {
+    const groups = barrageGroupCount(teams);
+    const threes = groups * 4 - teams;
+    const fours = groups - threes;
+    const sizes = [fours && plural(fours, 'grupo de 4', 'grupos de 4'), threes && plural(threes, 'grupo de 3', 'grupos de 3')].filter(Boolean).join(' e ');
+    const lines = [`${sizes}. Quem ganha 2 jogos passa; quem ganha 1 e perde 1 decide na barragem.`];
+    if (threes) lines.push('Nos grupos de 3, a primeira equipa espera por quem ganhar o jogo das outras duas.');
+    return [...lines, ...finalStageText(rules, teams)];
+}
+
+/** What the new formats will produce, line by line; the older ones keep the sentences they had (DrawPanel). */
+export function planLines(rules: Rules, teams: number): string[] {
+    const lines = rules.format === 'rounds' ? roundsText(rules, teams) : rules.format === 'groups' && rules.groupMode === 'barrage' ? barrageText(rules, teams) : [];
+    const { consolation } = planOf(rules, teams);
+    if (consolation.length) lines.push(`Consolação para ${rules.format === 'knockout' ? 'quem perde o primeiro jogo' : 'quem não passa à fase final'}.`);
+    return lines;
+}
+
+/** "31 jogos, cerca de 5 h 30 com 8 pistas (45 min por jogo)." */
+export function timeText(rules: Rules, teams: number, perMatch: number | undefined): string {
+    const plan = planOf(rules, teams);
+    const { one, many } = courtNoun(rules);
+    const court = one.toLowerCase();
+    const minutes = durationText(durationMinutes(rules, plan, rules.tables, perMatch));
+    const where = rules.tables ? `com ${plural(rules.tables, court, many)}` : `com ${many} para todos os jogos ao mesmo tempo`;
+    return `${plural(totalMatches(plan), 'jogo', 'jogos')} no total, cerca de ${minutes} ${where}.`;
+}
