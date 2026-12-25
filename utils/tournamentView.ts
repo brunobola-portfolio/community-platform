@@ -1,9 +1,10 @@
 import { BARRAGE_ROUND_LABEL } from '../convex/lib/tournament/barrage';
 import { knockoutRoundTotal, roundName } from '../convex/lib/tournament/bracket';
-import { isPending as pending, type MatchState, type MatchStatus, type TeamState, type TournamentState } from '../convex/lib/tournament/model';
+import { undoLastDraw } from '../convex/lib/tournament/draw';
+import { copyState, isPending as pending, type MatchState, type MatchStatus, type TeamState, type TournamentState } from '../convex/lib/tournament/model';
 import { phaseOf, type Phase } from '../convex/lib/tournament/phase';
 import type { FormatRules, MatchStage } from '../convex/lib/tournament/rules';
-import { tournamentTables, type TournamentTable } from '../convex/lib/tournament/tables';
+import { cutoffTie, tournamentTables, type TournamentTable } from '../convex/lib/tournament/tables';
 import { playerKey } from '../convex/lib/tournament/teamNames';
 
 /**
@@ -119,6 +120,27 @@ export const viewState = (tournament: FormatRules, teams: ViewTeam[], matches: V
 
 /** What is left to play and to draw, for any format. */
 export const phaseFor = (tournament: FormatRules, teams: ViewTeam[], matches: ViewMatch[]): Phase => phaseOf(viewState(tournament, teams, matches));
+
+/** The round that can still be drawn again ("4.ª jornada", "Quartos de final"): drawn after the first and nobody played it. */
+export function undoableDraw(tournament: FormatRules, teams: ViewTeam[], matches: ViewMatch[]): string | null {
+    try {
+        const label = undoLastDraw(copyState(viewState(tournament, teams, matches)));
+        // The final comes by itself after the semi-finals: there is no draw to repeat
+        return label === 'Final' ? null : label;
+    } catch {
+        return null;
+    }
+}
+
+/** Teams level on every criterion across the line of who goes through, before the final stage is made. */
+export function cutoffTies(tournament: ViewTournament, teams: ViewTeam[], matches: ViewMatch[]): string[] {
+    if (tournament.groupMode === 'barrage') return [];
+    return tables(tournament, teams, matches).flatMap((t) => {
+        const count = qualifiersOf(tournament, t.group);
+        const tie = count ? cutoffTie(t.rows, count) : null;
+        return tie ? [t.group ? `Grupo ${t.group}: ${tie}` : tie] : [];
+    });
+}
 
 /** One table per group, or a single table for a league and for rounds. */
 export function tables(tournament: ViewTournament, teams: ViewTeam[], matches: ViewMatch[]): TournamentTable[] {

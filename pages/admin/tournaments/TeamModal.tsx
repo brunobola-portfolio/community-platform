@@ -12,6 +12,8 @@ import { errorText, type Notify } from './useRun';
 interface TeamModalProps {
     tournament: Doc<'tournaments'>;
     team?: ViewTeam;
+    /** Clubs already written on other teams, offered while typing so they stay spelled the same. */
+    clubs: string[];
     notify: Notify;
     onClose: () => void;
 }
@@ -19,12 +21,13 @@ interface TeamModalProps {
 const FORM_ID = 'tournament-team-form';
 
 /** Adds or corrects a team: name, players, phone and whether it paid. */
-export const TeamModal: React.FC<TeamModalProps> = ({ tournament, team, notify, onClose }) => {
+export const TeamModal: React.FC<TeamModalProps> = ({ tournament, team, clubs, notify, onClose }) => {
     const add = useMutation(api.tournamentTeams.add);
     const update = useMutation(api.tournamentTeams.update);
     const size = Math.max(tournament.teamSize, team?.players.length ?? 0, 1);
     const [name, setName] = useState(team?.name ?? '');
     const [players, setPlayers] = useState<string[]>(() => Array.from({ length: size }, (_, i) => team?.players[i] ?? ''));
+    const [club, setClub] = useState(team?.club ?? '');
     const [phone, setPhone] = useState(team?.phone ?? '');
     const [paid, setPaid] = useState(team?.paid ?? false);
     const [seed, setSeed] = useState(team?.seed ? String(team.seed) : '');
@@ -40,12 +43,12 @@ export const TeamModal: React.FC<TeamModalProps> = ({ tournament, team, notify, 
         setError(null);
         try {
             if (team) {
-                await update({ id: team._id as Id<'tournamentTeams'>, name, players, phone, paid, seed: seed ? Number(seed) : 0 });
+                await update({ id: team._id as Id<'tournamentTeams'>, name, players, club, phone, paid, seed: seed ? Number(seed) : 0 });
                 notify(`Equipa ${team.code} guardada.`);
                 onClose();
                 return;
             }
-            await add({ tournamentId: tournament._id, name, players, phone: phone.trim() || undefined, paid });
+            await add({ tournamentId: tournament._id, name, players, club: club.trim() || undefined, phone: phone.trim() || undefined, paid });
             notify('Equipa adicionada.');
             if (another) { reset(); setCount(c => c + 1); requestAnimationFrame(() => document.getElementById(`${FORM_ID}-p0`)?.focus()); }
             else onClose();
@@ -85,6 +88,10 @@ export const TeamModal: React.FC<TeamModalProps> = ({ tournament, team, notify, 
                 <Field label="Nome da equipa (opcional)" hint="Vazio: usa os primeiros nomes dos jogadores.">
                     <input maxLength={80} value={name} onChange={e => setName(e.target.value)} className={STD_INPUT_CLASS} />
                 </Field>
+                <Field label="Clube (opcional)" hint="De onde vem a equipa. Aparece no site e permite separar equipas do mesmo clube no sorteio.">
+                    <input list={`${FORM_ID}-clubs`} maxLength={80} value={club} onChange={e => setClub(e.target.value)} className={STD_INPUT_CLASS} />
+                </Field>
+                <datalist id={`${FORM_ID}-clubs`}>{clubs.map(c => <option key={c} value={c} />)}</datalist>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <Field label="Telemóvel">
                         <input type="tel" inputMode="tel" maxLength={40} value={phone} onChange={e => setPhone(e.target.value)} className={STD_INPUT_CLASS} />

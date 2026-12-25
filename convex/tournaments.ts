@@ -165,8 +165,10 @@ export const setFinished = mutation({
         if (args.finished) {
             const state = await loadState(ctx, tournament);
             const { pending, draws } = phaseOf(state);
-            if (tournament.format === "groups" && awaitsKnockout(state)) throw new ConvexError("Falta a fase final: em Classificação, carregue em «Gerar fase final».");
+            const noFinal = "Falta a fase final: em Classificação, carregue em «Gerar fase final».";
+            if (tournament.format === "groups" && awaitsKnockout(state)) throw new ConvexError(noFinal);
             if (pending) throw new ConvexError(`Ainda ${pending === 1 ? "falta 1 jogo" : `faltam ${pending} jogos`}. Lance os resultados ou, num jogo que não se vai realizar, use «Não se joga».`);
+            if (draws.some((d) => d.kind === "knockout")) throw new ConvexError(noFinal);
             if (draws.length) throw new ConvexError(`Falta sortear: ${draws.map((d) => d.label.toLowerCase()).join(" e ")}. Abra «Jogos e resultados».`);
         }
         await ctx.db.patch(args.id, { status: args.finished ? "finished" : "running", updatedAt: Date.now() });

@@ -282,7 +282,7 @@ describe('courts as they become free', () => {
     const again = state.matches.find((m) => m.round === 2 && (m.teamA === first.teamA || m.teamB === first.teamA)) as MatchState;
     expect(() => callMatch(state, again._id, 1)).toThrow(/ainda está a jogar/);
     expect(() => callMatch(state, second._id, 1, 2)).toThrow(/ocupada/);
-    expect(() => callMatch(state, second._id, 1, 4)).toThrow(/Só há 3 pistas/);
+    expect(() => callMatch(state, second._id, 1, 4)).toThrow(/Só há 3 disponíveis/);
     releaseMatch(state, first._id);
     expect(first).toMatchObject({ startedAt: undefined, table: undefined });
     expect(callMatch(state, second._id, 1, 2)).toBe(2);

@@ -61,12 +61,12 @@ export function callMatch(state: TournamentState, id: string, now: number, table
     if (!match.teamA || !match.teamB) throw new RuleError('Ainda não se sabe quem joga este jogo.');
     const playing = state.matches.filter(isInPlay);
     const busy = [match.teamA, match.teamB].find((t) => playing.some((m) => m.teamA === t || m.teamB === t));
-    if (busy) throw new RuleError(`${label(state, busy)} ainda está a jogar noutra pista. Lance primeiro esse resultado.`);
+    if (busy) throw new RuleError(`${label(state, busy)} ainda está a jogar outro jogo. Lance primeiro esse resultado.`);
     const court = table ?? (state.rules.freeTables ? undefined : match.table) ?? freeCourts(state.matches, state.rules.tables)[0];
-    if (court === undefined) throw new RuleError('Não há pistas livres. Lance um resultado para libertar uma.');
-    if (!Number.isInteger(court) || court < 1 || court > 200) throw new RuleError('A pista vai de 1 a 200.');
-    if (state.rules.tables && court > state.rules.tables) throw new RuleError(`Só há ${state.rules.tables} pistas. Mude o número em Regras se houver mais.`);
-    if (playing.some((m) => m.table === court)) throw new RuleError(`A pista ${court} está ocupada.`);
+    if (court === undefined) throw new RuleError('Está tudo ocupado. Lance um resultado para libertar um lugar.');
+    if (!Number.isInteger(court) || court < 1 || court > 200) throw new RuleError('O número vai de 1 a 200.');
+    if (state.rules.tables && court > state.rules.tables) throw new RuleError(`Só há ${state.rules.tables} disponíveis. Mude o número em Regras se houver mais.`);
+    if (playing.some((m) => m.table === court)) throw new RuleError(`O número ${court} está ocupado por outro jogo.`);
     Object.assign(match, { startedAt: now, table: court });
     return court;
 }

@@ -2,8 +2,9 @@ import { barrageGroupCount } from '../convex/lib/tournament/barrage';
 import { bracketSize } from '../convex/lib/tournament/bracket';
 import { durationMinutes, durationText, planOf, totalMatches } from '../convex/lib/tournament/estimate';
 import { maxRounds } from '../convex/lib/tournament/pairing';
-import { DEFAULT_QUALIFIERS, DEFAULT_ROUNDS, findPreset, type FormatRules, type ScoringRules } from '../convex/lib/tournament/rules';
+import { DEFAULT_QUALIFIERS, DEFAULT_ROUNDS, byeScore, findPreset, type FormatRules, type ScoringRules } from '../convex/lib/tournament/rules';
 import { cleanTieBreaks, TIE_BREAK_TEXT } from '../convex/lib/tournament/tieBreaks';
+import type { RoundView } from './tournamentView';
 import type { StandingRow } from '../convex/lib/tournament/standings';
 
 /**
@@ -16,6 +17,28 @@ import type { StandingRow } from '../convex/lib/tournament/standings';
 export function courtNoun(tournament: { preset?: string }): { one: string; many: string } {
     return findPreset(tournament.preset).family === 'petanca' ? { one: 'Pista', many: 'pistas' } : { one: 'Mesa', many: 'mesas' };
 }
+
+/** "Isento nesta jornada (conta como 13–7): Os Ases." or, in a pool of three, who waits for the second match. */
+export function exemptText(tournament: Pick<FormatRules, 'scoring'>, round: Pick<RoundView, 'exempt' | 'stage'>): string {
+    const names = round.exempt.map((t) => t.name).join(', ');
+    if (round.stage === 'group') return `Só entram no 2.º jogo do grupo: ${names}.`;
+    const { won, lost } = byeScore(tournament.scoring);
+    return `Isento nesta jornada (conta como ${won}–${lost}): ${names}.`;
+}
+
+/** Matches are called to a court, or played against the clock: the board says when each one starts. */
+export const usesCalls = (tournament: Pick<FormatRules, 'freeTables' | 'timeLimitMinutes'>) => Boolean(tournament.freeTables || tournament.timeLimitMinutes);
+
+/** What a table needs to know about the tournament it shows: pass it with a spread. */
+export const tableProps = (tournament: Pick<FormatRules, 'scoring' | 'format' | 'pairing'> & { scoreLabel: string }) => ({
+    rankBy: tournament.scoring.rankBy,
+    scoreLabel: tournament.scoreLabel,
+    winsOnly: countsWinsOnly(tournament.scoring),
+    extra: extraColumns(tournament),
+});
+
+/** The small line under a team's name: its players and its club, whichever are known. */
+export const teamSubtitle = (team: { players: string[]; club?: string }) => [team.players.join(' · '), team.club].filter(Boolean).join(' — ');
 
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -38,6 +61,9 @@ export function orderText(scoring: ScoringRules): string {
     const rest = cleanTieBreaks(scoring.tieBreaks).filter((k) => !(winsOnly && k === 'wins') && !(scoring.rankBy === 'scored' && k === 'scored'));
     return rest.length ? `Ordem: ${first}; desempate por ${list(rest.map((k) => TIE_BREAK_TEXT[k].inline))}.` : `Ordem: ${first}.`;
 }
+
+/** How a pool with a decider is ordered: by who beat whom, so no list of tie-breaks applies. */
+export const BARRAGE_TEXT = 'Em cada grupo: 1.º quem ganha 2 jogos, 2.º quem ganha a barragem. Passam os dois; os números servem só para consulta.';
 
 export interface ExtraColumn { key: string; short: string; title: string; value: (row: StandingRow) => string }
 
@@ -99,6 +125,7 @@ function barrageText(rules: Rules, teams: number): string[] {
 export function planLines(rules: Rules, teams: number): string[] {
     const lines = rules.format === 'rounds' ? roundsText(rules, teams) : rules.format === 'groups' && rules.groupMode === 'barrage' ? barrageText(rules, teams) : [];
     const { consolation } = planOf(rules, teams);
+    if (!lines.length && rules.redraw) lines.push('Os vencedores voltam a ser sorteados em cada ronda da fase a eliminar.');
     if (consolation.length) lines.push(`Consolação para ${rules.format === 'knockout' ? 'quem perde o primeiro jogo' : 'quem não passa à fase final'}.`);
     return lines;
 }

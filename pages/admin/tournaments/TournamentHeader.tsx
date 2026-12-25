@@ -6,12 +6,13 @@ import { PrintMenu } from './PrintMenu';
 import { api } from '../../../convex/_generated/api';
 import type { Doc } from '../../../convex/_generated/dataModel';
 import { FORMAT_LABELS, findPreset } from '../../../convex/lib/tournament/rules';
-import { currentRound, progress, roundsOf, type ViewMatch, type ViewTeam } from '../../../utils/tournamentView';
+import { phaseFor, progress, type ViewMatch, type ViewTeam } from '../../../utils/tournamentView';
 import { absoluteUrl, formatEventDate, tournamentPath, whatsappShareUrl } from '../../../utils/share';
 import { progressWidthClass } from '../../../utils/text';
 import { cn } from '../../../utils/cn';
 import type { Event } from '../../../types';
 import type { WorkspaceView } from './TournamentWorkspace';
+import { nextStep } from './nextStep';
 import { ConfirmAction } from './ConfirmAction';
 import { useRun, type Notify } from './useRun';
 
@@ -27,47 +28,21 @@ interface TournamentHeaderProps {
 
 const STEPS = ['Preparar', 'Equipas', 'Sorteio', 'Resultados'];
 
-interface NextStep { step: number; text: string; action?: { label: string; view: WorkspaceView } }
-
-/** "da 3.ª jornada", "das meias-finais", "dos quartos de final", "da final". */
-function ofRound(label: string): string {
-    const lower = label.toLowerCase();
-    if (lower.startsWith('meias')) return `das ${lower}`;
-    if (lower.startsWith('quartos') || lower.startsWith('oitavos')) return `dos ${lower}`;
-    return `da ${lower}`;
-}
-
-/** The one thing to do now, in words, so nobody has to know the order by heart. */
-function nextStep(tournament: Doc<'tournaments'>, teams: ViewTeam[], matches: ViewMatch[]): NextStep {
-    const active = teams.filter(t => !t.withdrawn).length;
-    if (tournament.status === 'finished') return { step: 4, text: 'Torneio terminado. O pódio e a classificação final estão na página pública.', action: { label: 'Ver classificação', view: 'standings' } };
-    if (tournament.status === 'setup') {
-        if (active < 2) return { step: 1, text: 'Junte as equipas: importe as inscrições confirmadas do site ou acrescente à mão quem se inscreveu no bar.', action: { label: 'Ir para Equipas', view: 'teams' } };
-        return { step: 2, text: `${active} equipas prontas. Quando estiverem todas (e os pagamentos conferidos), faça o sorteio dos jogos.`, action: { label: 'Ir para o sorteio', view: 'matches' } };
-    }
-    const groupsDone = tournament.format === 'groups' && !matches.some(m => m.stage === 'knockout') && matches.every(m => m.status !== 'scheduled' && m.status !== 'postponed');
-    if (groupsDone) return { step: 3, text: 'Fase de grupos terminada. Gere a fase final: os apurados entram no quadro.', action: { label: 'Ir para a classificação', view: 'standings' } };
-    const round = currentRound(roundsOf(matches, teams));
-    const pending = matches.filter(m => m.status === 'scheduled' || m.status === 'postponed').length;
-    if (!pending) return { step: 3, text: 'Todos os jogos têm resultado. Confira a classificação e termine o torneio para mostrar o pódio.' };
-    return { step: 3, text: `Lance os resultados${round ? ` ${ofRound(round.label)}` : ''} à medida que as mesas terminam. Faltam ${pending} ${pending === 1 ? 'jogo' : 'jogos'}.`, action: { label: 'Lançar resultados', view: 'matches' } };
-}
-
 export const TournamentHeader: React.FC<TournamentHeaderProps> = ({ event, tournament, teams, matches, view, onGo, notify }) => {
     const setFinished = useMutation(api.tournaments.setFinished);
     const { busy, run } = useRun(notify);
     const [confirmFinish, setConfirmFinish] = useState(false);
     const next = nextStep(tournament, teams, matches);
-    const { played, total, percent } = progress(matches);
+    const { canFinish, undrawn } = phaseFor(tournament, teams, matches);
+    const { played, total, percent } = progress(matches, undrawn);
     const preset = findPreset(tournament.preset);
-    const pending = matches.filter(m => m.status === 'scheduled' || m.status === 'postponed').length;
     const publicUrl = tournamentPath(event.slug);
 
     return (
         <section className="overflow-hidden rounded-3xl border border-white/10 bg-linear-to-br from-brand-950/50 via-slate-950/40 to-transparent">
             <div className="flex flex-col gap-4 p-5 md:flex-row md:items-start md:justify-between md:p-6">
                 <div className="min-w-0">
-                    <p className="text-xs font-bold uppercase tracking-widest text-brand-400">{preset.label} · {FORMAT_LABELS[tournament.format]}</p>
+                    <p className="text-xs font-bold uppercase tracking-widest text-brand-400">{preset.label} · {preset.format === tournament.format && preset.variant ? preset.variant : FORMAT_LABELS[tournament.format]}</p>
                     <h2 className="mt-1 truncate text-2xl font-semibold text-white">{event.title}</h2>
                     <p className="mt-1 text-sm text-slate-400">{formatEventDate(event.date)} · {event.location}</p>
                 </div>
@@ -121,7 +96,7 @@ export const TournamentHeader: React.FC<TournamentHeaderProps> = ({ event, tourn
                 </div>
                 <div className="flex flex-wrap gap-2">
                     {next.action && next.action.view !== view && <Button size="sm" onClick={() => onGo(next.action!.view)}>{next.action.label} <ArrowRight size={14} /></Button>}
-                    {tournament.status === 'running' && !pending && total > 0 && !(tournament.format === 'groups' && !matches.some(m => m.stage === 'knockout')) && (
+                    {tournament.status === 'running' && canFinish && (
                         <Button size="sm" disabled={busy} onClick={() => setConfirmFinish(true)}>
                             <Flag size={14} /> Terminar torneio
                         </Button>

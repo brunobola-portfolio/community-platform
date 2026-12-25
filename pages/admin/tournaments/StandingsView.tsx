@@ -1,12 +1,12 @@
 import React from 'react';
-import { useMutation } from 'convex/react';
-import { ArrowRight, Loader2, Medal, Network } from 'lucide-react';
+import { Medal, Network, Trophy } from 'lucide-react';
 import { Button } from '../../../components/ui/UIComponents';
 import { StandingsTable } from '../../../components/tournament/StandingsTable';
-import { api } from '../../../convex/_generated/api';
 import type { Doc } from '../../../convex/_generated/dataModel';
-import { podium, tables, type ViewMatch, type ViewTeam } from '../../../utils/tournamentView';
-import { useRun, type Notify } from './useRun';
+import { consolationWinner, podium, qualifiersOf, tables, type ViewMatch, type ViewTeam } from '../../../utils/tournamentView';
+import { BARRAGE_TEXT, orderText, tableProps } from '../../../utils/tournamentText';
+import { NextDraws } from './NextDraws';
+import type { Notify } from './useRun';
 
 interface StandingsViewProps {
     tournament: Doc<'tournaments'>;
@@ -17,24 +17,17 @@ interface StandingsViewProps {
     onGoToBracket: () => void;
 }
 
-const RULE_TEXT = {
-    scored: 'Ordem: total de pontos; desempate por vitórias, diferença de pontos e confronto direto.',
-    points: 'Ordem: pontos de jogo (vitória, empate, derrota); desempate por confronto direto, diferença, marcados e vitórias.',
-} as const;
-
-/** The live table (one per group) and, when groups are over, the button that builds the final stage. */
+/** The live table (one per group) and, when the first stage is over, the button that builds the final one. */
 export const StandingsView: React.FC<StandingsViewProps> = ({ tournament, teams, matches, byId, notify, onGoToBracket }) => {
-    const startKnockout = useMutation(api.tournamentMatches.startKnockout);
-    const { busy, run } = useRun(notify);
     const groupTables = tables(tournament, teams, matches);
     const top = podium(tournament, teams, matches);
-    const knockoutExists = matches.some(m => m.stage === 'knockout');
-    const groupsDone = tournament.format === 'groups' && !knockoutExists && matches.length > 0 && matches.every(m => m.status !== 'scheduled' && m.status !== 'postponed');
+    const consolation = consolationWinner(teams, matches);
+    const winners = <>{top[0] && <Podium top={top} />}{consolation && <ConsolationWinner team={consolation} />}</>;
 
     if (tournament.format === 'knockout') {
         return (
             <div className="space-y-4">
-                {top[0] && <Podium top={top} />}
+                {winners}
                 <p className="text-sm text-slate-400">Numa eliminatória direta não há tabela: o andamento vê-se no quadro.</p>
                 <Button variant="outline" onClick={onGoToBracket}><Network size={16} /> Abrir o quadro</Button>
             </div>
@@ -43,26 +36,13 @@ export const StandingsView: React.FC<StandingsViewProps> = ({ tournament, teams,
 
     return (
         <div className="space-y-6">
-            {top[0] && <Podium top={top} />}
-            {groupsDone && (
-                <div className="flex flex-col gap-3 rounded-2xl border border-brand-500/40 bg-brand-500/10 p-4 sm:flex-row sm:items-center">
-                    <p className="flex-1 text-sm text-slate-100">Fase de grupos terminada. Passam {tournament.qualifiersPerGroup ?? 2} por grupo (a verde). Confira as tabelas e gere a fase final.</p>
-                    <Button disabled={busy} onClick={() => void run(() => startKnockout({ tournamentId: tournament._id }), r => r.ties.length ? `Fase final gerada com ${r.count} equipas. Atenção, empate absoluto (decidido por ordem alfabética): ${r.ties.join('; ')}. Se preferir um jogo de desempate, refaça o sorteio depois de o lançar.` : `Fase final gerada com ${r.count} equipas.`).then(r => { if (r.ok) onGoToBracket(); })}>
-                        {busy ? <Loader2 size={16} className="animate-spin" /> : <ArrowRight size={16} />} Gerar fase final
-                    </Button>
-                </div>
-            )}
-            <p className="text-xs text-slate-500">{RULE_TEXT[tournament.scoring.rankBy]}</p>
+            {winners}
+            <NextDraws tournament={tournament} teams={teams} matches={matches} notify={notify} place="standings" onDrawn={onGoToBracket} />
+            <p className="text-xs text-slate-500">{tournament.groupMode === 'barrage' && tournament.format === 'groups' ? BARRAGE_TEXT : orderText(tournament.scoring)}</p>
             {groupTables.map(t => (
                 <section key={t.group ?? 'liga'} className="space-y-2">
                     {t.group && <h3 className="text-sm font-bold uppercase tracking-wider text-slate-300">Grupo {t.group}</h3>}
-                    <StandingsTable
-                        rows={t.rows}
-                        teams={byId}
-                        rankBy={tournament.scoring.rankBy}
-                        scoreLabel={tournament.scoreLabel}
-                        qualifiers={t.group ? tournament.qualifiersPerGroup ?? 2 : undefined}
-                    />
+                    <StandingsTable rows={t.rows} teams={byId} {...tableProps(tournament)} qualifiers={qualifiersOf(tournament, t.group)} />
                 </section>
             ))}
             {!matches.length && <p className="text-sm text-slate-400">A tabela enche-se à medida que os resultados são lançados.</p>}
@@ -82,4 +62,10 @@ const Podium: React.FC<{ top: (ViewTeam | undefined)[] }> = ({ top }) => (
             </div>
         ))}
     </div>
+);
+
+const ConsolationWinner: React.FC<{ team: ViewTeam }> = ({ team }) => (
+    <p className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-sm text-slate-300">
+        <Trophy size={20} className="shrink-0 text-brand-300" aria-hidden="true" /> Vencedor da consolação: <b className="text-white">{team.code} · {team.name}</b>
+    </p>
 );

@@ -35,6 +35,12 @@ const SORTS: ListSort<ViewTeam>[] = [
     { key: 'name', label: 'Nome A–Z', compare: (a, b) => a.name.localeCompare(b.name, 'pt') },
 ];
 
+/** What happens to the matches a team leaves behind depends on what they decide. */
+function withdrawalText(format: Doc<'tournaments'>['format']): string {
+    if (format === 'rounds') return 'os adversários ganham os jogos que faltam, como se estivessem isentos, e nas eliminatórias passam.';
+    return `os jogos que ainda não jogou ficam anulados${format === 'league' ? '' : ' e, nas eliminatórias, o adversário passa'}.`;
+}
+
 const euros = (value: number) => value.toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' });
 
 /**
@@ -70,6 +76,8 @@ export const TeamsView: React.FC<TeamsViewProps> = ({ event, tournament, teams, 
             received: teams.filter(t => t.paid).reduce((sum, t) => sum + perTeam(t), 0),
         };
     }, [teams, fee, tournament.teamSize]);
+
+    const clubs = useMemo(() => [...new Set(teams.map(t => t.club).filter((c): c is string => Boolean(c)))].sort((a, b) => a.localeCompare(b, 'pt')), [teams]);
 
     const doImport = () => void run(() => importRegistrations({ tournamentId: tournament._id }), r => {
         const added = r.added === 0 ? 'Não havia inscrições confirmadas por importar.' : `${r.added} ${r.added === 1 ? 'equipa importada' : 'equipas importadas'}.`;
@@ -118,16 +126,17 @@ export const TeamsView: React.FC<TeamsViewProps> = ({ event, tournament, teams, 
                 items={teams}
                 getKey={t => t._id}
                 getTitle={t => `${t.code} · ${t.name}`}
-                getSubtitle={t => t.players.join(', ')}
+                getSubtitle={t => [t.players.join(', '), t.club].filter(Boolean).join(' — ')}
                 getStatus={t => <TeamStatus team={t} size={tournament.teamSize} />}
-                search={t => `${t.code} ${t.name} ${t.players.join(' ')} ${t.phone ?? ''}`}
+                search={t => `${t.code} ${t.name} ${t.players.join(' ')} ${t.club ?? ''} ${t.phone ?? ''}`}
                 filters={FILTERS}
                 sorts={SORTS}
-                searchPlaceholder="Pesquisar por letra, equipa ou jogador"
+                searchPlaceholder="Pesquisar por letra, equipa, jogador ou clube"
                 noun={['equipa', 'equipas']}
                 columns={[
                     { header: 'Letra', cell: t => <span className="rounded-md bg-brand-500/15 px-2 py-0.5 font-mono font-bold text-brand-300">{t.code}</span> },
                     { header: 'Equipa', cell: t => <div><div className="font-medium text-white">{t.name}</div><div className="text-xs text-slate-400">{t.players.join(' · ')}</div></div> },
+                    ...(clubs.length ? [{ header: 'Clube', cell: (t: ViewTeam) => <span className="text-slate-300">{t.club ?? '—'}</span> }] : []),
                     ...(tournament.format === 'groups' && !setup ? [{ header: 'Grupo', cell: (t: ViewTeam) => <span className="text-slate-300">{t.group ?? '—'}</span> }] : []),
                     { header: 'Telemóvel', cell: t => <span className="tabular-nums text-slate-400">{t.phone || '—'}</span> },
                     { header: 'Estado', cell: t => <TeamStatus team={t} size={tournament.teamSize} /> },
@@ -159,18 +168,18 @@ export const TeamsView: React.FC<TeamsViewProps> = ({ event, tournament, teams, 
                 </div>
             )}
 
-            {editing && <TeamModal tournament={tournament} team={editing === 'new' ? undefined : editing} notify={notify} onClose={() => setEditing(null)} />}
+            {editing && <TeamModal tournament={tournament} team={editing === 'new' ? undefined : editing} clubs={clubs} notify={notify} onClose={() => setEditing(null)} />}
             {toWithdraw && (
                 <ConfirmAction
                     icon={<UserMinus size={20} />}
                     eyebrow="Desistência"
                     title={`A equipa ${toWithdraw.code} desistiu?`}
-                    description={`${toWithdraw.name}: os jogos que ainda não jogou ficam anulados${tournament.format === 'league' ? '' : ' e, nas eliminatórias, o adversário passa'}. Os resultados já lançados contam.`}
+                    description={`${toWithdraw.name}: ${withdrawalText(tournament.format)} Os resultados já lançados contam.`}
                     confirmLabel="Registar desistência"
                     tone="warning"
                     busy={busy}
                     onCancel={() => setToWithdraw(null)}
-                    onConfirm={() => { const team = toWithdraw; void run(() => setWithdrawn({ id: team._id as Id<'tournamentTeams'>, withdrawn: true }), `${team.name} desistiu: os jogos por disputar ficam anulados.`).then(r => { if (r.ok) setToWithdraw(null); }); }}
+                    onConfirm={() => { const team = toWithdraw; void run(() => setWithdrawn({ id: team._id as Id<'tournamentTeams'>, withdrawn: true }), `${team.name} desistiu: os jogos por disputar ${tournament.format === 'rounds' ? 'contam como ganhos para os adversários' : 'ficam anulados'}.`).then(r => { if (r.ok) setToWithdraw(null); }); }}
                 >
                     <p className="text-sm text-slate-400">Se foi engano, <b className="text-slate-200">Voltou</b> repõe os jogos enquanto a fase final não estiver gerada.</p>
                 </ConfirmAction>

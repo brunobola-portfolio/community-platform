@@ -2,11 +2,15 @@ import React, { useMemo, useState } from 'react';
 import { useMutation } from 'convex/react';
 import { CheckCircle2, Coffee, Loader2, RotateCcw } from 'lucide-react';
 import { Button, Modal } from '../../../components/ui/UIComponents';
-import { MatchCard } from './MatchCard';
+import { CourtsPanel } from './matches/CourtsPanel';
+import { MatchCard } from './matches/MatchCard';
+import { NextDraws } from './NextDraws';
 import { DrawPanel } from './DrawPanel';
 import { api } from '../../../convex/_generated/api';
 import type { Doc } from '../../../convex/_generated/dataModel';
+import { isInPlay } from '../../../convex/lib/tournament/courts';
 import { currentRound, isPending, roundsOf, type ViewMatch, type ViewTeam } from '../../../utils/tournamentView';
+import { exemptText, usesCalls } from '../../../utils/tournamentText';
 import { cn } from '../../../utils/cn';
 import { useActiveChip } from '../../../hooks/useActiveChip';
 import { useRun, type Notify } from './useRun';
@@ -27,7 +31,7 @@ interface MatchesViewProps {
 export const MatchesView: React.FC<MatchesViewProps> = ({ tournament, teams, matches, byId, notify, onGoToTeams }) => {
     const reset = useMutation(api.tournamentMatches.reset);
     const { busy, run } = useRun(notify);
-    const rounds = useMemo(() => roundsOf(matches, teams), [matches, teams]);
+    const rounds = useMemo(() => roundsOf(matches, teams, tournament), [matches, teams, tournament]);
     const [picked, setPicked] = useState<string | null>(null);
     const [onlyPending, setOnlyPending] = useState(false);
     const [confirmReset, setConfirmReset] = useState(false);
@@ -39,11 +43,17 @@ export const MatchesView: React.FC<MatchesViewProps> = ({ tournament, teams, mat
         return <DrawPanel tournament={tournament} teams={teams} notify={notify} onGoToTeams={onGoToTeams} />;
     }
 
-    const shown = (round?.matches ?? []).filter(m => !onlyPending || isPending(m));
+    const calls = usesCalls(tournament) && tournament.status === 'running';
+    const listed = (round?.matches ?? []).filter(m => !onlyPending || isPending(m));
+    // Matches on a court are in the panel above: two cards for the same result would only confuse
+    const shown = listed.filter(m => !calls || !isInPlay(m));
+    const above = listed.length - shown.length;
     const tableOptions = Math.max(tournament.tables ?? 0, round?.matches.length ?? 0, 1);
 
     return (
         <div className="space-y-5">
+            <NextDraws tournament={tournament} teams={teams} matches={matches} notify={notify} place="matches" onDrawn={() => setPicked(null)} />
+            {calls && <CourtsPanel tournament={tournament} matches={matches} byId={byId} notify={notify} />}
             <nav ref={strip} aria-label="Jornadas" className="no-scrollbar relative flex gap-2 overflow-x-auto pb-1">
                 {rounds.map(r => (
                     <button
@@ -70,6 +80,7 @@ export const MatchesView: React.FC<MatchesViewProps> = ({ tournament, teams, mat
                             {round.matches.filter(m => m.status === 'played').length} de {round.matches.filter(m => m.status !== 'void').length} com resultado
                             {round.resting.length > 0 && <> · <Coffee size={13} className="inline" aria-hidden="true" /> Folga: {round.resting.map(t => `${t.code} ${t.name}`).join(', ')}</>}
                         </p>
+                        {round.exempt.length > 0 && <p className="mt-1 text-sm text-emerald-300/90">{exemptText(tournament, round)}</p>}
                     </div>
                     <label className="flex items-center gap-2 text-sm text-slate-300">
                         <input type="checkbox" checked={onlyPending} onChange={e => setOnlyPending(e.target.checked)} className="h-4 w-4 accent-brand-500" /> Só os que faltam
@@ -80,7 +91,8 @@ export const MatchesView: React.FC<MatchesViewProps> = ({ tournament, teams, mat
             <div className="grid gap-3 xl:grid-cols-2">
                 {shown.map(m => <MatchCard key={m._id} match={m} tournament={tournament} byId={byId} notify={notify} tableOptions={tableOptions} />)}
             </div>
-            {!shown.length && <p className="rounded-2xl border border-dashed border-white/15 p-8 text-center text-sm text-slate-400">Todos os jogos desta jornada têm resultado.</p>}
+            {above > 0 && <p className="text-xs text-slate-500">{above === 1 ? 'Mais 1 jogo desta ronda está' : `Mais ${above} jogos desta ronda estão`} a decorrer, em cima.</p>}
+            {!shown.length && !above && <p className="rounded-2xl border border-dashed border-white/15 p-8 text-center text-sm text-slate-400">Todos os jogos desta jornada têm resultado.</p>}
 
             <div className="flex justify-end border-t border-white/10 pt-4">
                 <Button size="sm" variant="ghost" className="text-red-300 hover:text-red-200" onClick={() => setConfirmReset(true)}><RotateCcw size={14} /> Refazer sorteio</Button>

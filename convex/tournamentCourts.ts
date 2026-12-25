@@ -27,7 +27,7 @@ export const callNext = mutation({
         const tournament = await requireTournament(ctx, args.tournamentId);
         if (tournament.status !== "running") throw new ConvexError("O torneio não está a decorrer.");
         const called = await change(ctx, tournament, (state) => callAll(state, Date.now()));
-        if (!called) throw new ConvexError("Não há jogos para chamar agora: ou as pistas estão ocupadas, ou faltam equipas livres.");
+        if (!called) throw new ConvexError("Não há jogos para chamar agora: ou está tudo ocupado, ou faltam equipas livres.");
         return called;
     },
 });
