@@ -85,7 +85,7 @@ const TASKS: Task[] = [
     },
     {
         id: 'resultados', title: 'Mesa dos sorteios',
-        lead: 'Faz o sorteio, gera a fase final e a consolação, e imprime. Trabalha sentado, com calma.',
+        lead: 'Faz o sorteio, gera a fase final e a consolação, e imprime tudo.',
         facts: [['Quando', 'Do fecho das equipas até ao pódio.'], ['Precisa de', 'Computador, impressora e a página **Torneios** › **Jogos e resultados**.']],
         steps: [
             'Leia o resumo antes do sorteio: jogos, pistas e tempo previsto.',
@@ -93,17 +93,16 @@ const TASKS: Task[] = [
             'Carregue em **Fazer o sorteio** e imprima as **Folhas das jornadas**.',
             'Diga a cada equipa a sua letra. É assim que aparece no televisor.',
             'Acabada a primeira fase, em **Classificação**, carregue em **Gerar fase final**.',
-            'Quando aparecer **Sortear a consolação** ou **Sortear a complementar**, carregue.',
-            'Se cada ronda for sorteada, carregue em **Sortear** no fim da anterior.',
+            'Apareceu um botão **Sortear** (consolação, complementar ou ronda)? Carregue.',
             'Imprima os quadros em **Imprimir** e afixe-os.',
             'Com todos os jogos lançados, carregue em **Terminar torneio**.',
         ],
         trouble: [
-            ['Sorteei cedo de mais', 'No primeiro sorteio, **Refazer sorteio**. Nos seguintes, **Anular o último sorteio**. Sempre antes de lançar resultados.'],
-            ['A folha diz «A definir»', 'Nas séries, só o 1.º jogo se sabe logo. Escreva os outros à mão ou imprima de novo.'],
-            ['Empate na última vaga', 'Em **Classificação**, escolha quem passa ou use **Tirar à sorte**.'],
-            ['Uma equipa foi-se embora', 'Em **Equipas**, **Desistiu**. Os jogos que faltam resolvem-se sozinhos.'],
-            ['Não aparece **Terminar torneio**', 'Falta um jogo ou um sorteio. A frase no cimo da página diz qual.'],
+            ['Sorteei cedo de mais', 'Sem resultados: **Refazer sorteio** ou, na fase final, **Anular o último sorteio**.'],
+            ['A folha diz «A definir»', 'Só o 1.º jogo da série se sabe logo. Escreva os outros à mão.'],
+            ['Empate no fim', 'Em **Classificação**, escolha quem passa ou **Tirar à sorte**.'],
+            ['Uma equipa desistiu', 'Em **Equipas**, **Desistiu**. Os jogos que faltam resolvem-se sozinhos.'],
+            ['Não dá para terminar', 'Falta um jogo ou um sorteio. A frase no cimo da página diz qual.'],
         ],
     },
     {
