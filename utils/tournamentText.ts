@@ -21,7 +21,7 @@ export function courtNoun(tournament: { preset?: string }): { one: string; many:
 /** "Isento nesta jornada (conta como 13–7): Os Ases." or, in a pool of three, who waits for the second match. */
 export function exemptText(tournament: Pick<FormatRules, 'scoring'>, round: Pick<RoundView, 'exempt' | 'stage'>): string {
     const names = round.exempt.map((t) => t.name).join(', ');
-    if (round.stage === 'group') return `Só entram no 2.º jogo do grupo: ${names}.`;
+    if (round.stage === 'group') return `${round.exempt.length === 1 ? 'Entra' : 'Entram'} só no 2.º jogo do grupo: ${names}.`;
     const { won, lost } = byeScore(tournament.scoring);
     return `Isento nesta jornada (conta como ${won}–${lost}): ${names}.`;
 }

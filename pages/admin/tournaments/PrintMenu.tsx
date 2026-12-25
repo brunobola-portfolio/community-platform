@@ -2,8 +2,10 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Printer } from 'lucide-react';
 import { Button } from '../../../components/ui/UIComponents';
 import { useData } from '../../../context/DataContext';
-import { printDoorList } from '../../../utils/doorList';
-import { roundSheetsHtml, standingsHtml, teamsHtml, type PrintContext } from '../../../utils/tournamentPrint';
+import { bracketHtml, roundSheetsHtml, standingsHtml, teamsHtml, type PrintContext } from '../../../utils/tournamentPrint';
+import { printPage } from '../../../utils/tournamentPrintPage';
+import { courtNoun } from '../../../utils/tournamentText';
+import { CertificatesModal } from './CertificatesModal';
 import { absoluteUrl, formatEventDate, tournamentPath } from '../../../utils/share';
 import type { Doc } from '../../../convex/_generated/dataModel';
 import type { ViewMatch, ViewTeam } from '../../../utils/tournamentView';
@@ -18,10 +20,11 @@ interface PrintMenuProps {
     notify: Notify;
 }
 
-/** The three printouts of the day, branded with the association's name, logo and colour. */
+/** The printouts of the day and the certificates, branded with the association's name, logo and colour. */
 export const PrintMenu: React.FC<PrintMenuProps> = ({ event, tournament, teams, matches, notify }) => {
     const { settings } = useData();
     const [open, setOpen] = useState(false);
+    const [certificates, setCertificates] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -51,12 +54,13 @@ export const PrintMenu: React.FC<PrintMenuProps> = ({ event, tournament, teams, 
 
     const print = (html: string) => {
         setOpen(false);
-        if (!printDoorList(html)) notify('O browser bloqueou a janela de impressão. Permita janelas para este site e tente de novo.', 'error');
+        if (!printPage(html)) notify('O browser bloqueou a janela de impressão. Permita janelas para este site e tente de novo.', 'error');
     };
 
     const items = [
-        { label: 'Folhas das jornadas', hint: 'Uma página por jornada, com mesas e quadrados para os pontos.', disabled: !matches.length, html: () => roundSheetsHtml(context()) },
+        { label: 'Folhas das jornadas', hint: `Uma página por jornada, com ${courtNoun(tournament).many} e quadrados para os pontos.`, disabled: !matches.length, html: () => roundSheetsHtml(context()) },
         { label: 'Classificação', hint: 'A tabela neste momento.', disabled: !teams.length, html: () => standingsHtml(context(), new Date().toLocaleString('pt-PT')) },
+        ...(matches.some(m => m.stage === 'knockout') ? [{ label: 'Quadro', hint: 'A fase final numa folha horizontal, para afixar.', disabled: false, html: () => bracketHtml(context()) }] : []),
         { label: 'Equipas e pagamentos', hint: 'Para a mesa das inscrições.', disabled: !teams.length, html: () => teamsHtml(context()) },
     ];
 
@@ -73,8 +77,13 @@ export const PrintMenu: React.FC<PrintMenuProps> = ({ event, tournament, teams, 
                             <span className="block text-xs text-slate-400">{item.hint}</span>
                         </button>
                     ))}
+                    <button type="button" role="menuitem" disabled={!teams.length} onClick={() => { setOpen(false); setCertificates(true); }} className="block w-full border-t border-white/10 px-4 py-3 text-left hover:bg-white/5 focus-visible:bg-white/5 focus-visible:outline-hidden disabled:opacity-40">
+                        <span className="block text-sm font-medium text-white">Certificados…</span>
+                        <span className="block text-xs text-slate-400">Participação e pódio, por jogador ou por equipa.</span>
+                    </button>
                 </div>
             )}
+            {certificates && <CertificatesModal context={context()} onPrint={print} onClose={() => setCertificates(false)} />}
         </div>
     );
 };
