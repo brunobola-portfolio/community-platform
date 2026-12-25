@@ -211,7 +211,6 @@ export const removeLog = mutation({
     },
 });
 
-/** The board answers a message from the contact form without leaving the backoffice. */
 /** Whether a message can be answered from here, for profiles that read messages but not the email setup. */
 export const replyStatus = query({
     args: {},
@@ -231,6 +230,7 @@ export const replyDelivery = query({
     },
 });
 
+/** The board answers a message from the contact form without leaving the backoffice. */
 export const replyToContact = mutation({
     args: { id: v.id("contactSubmissions"), message: v.string() },
     handler: async (ctx, args) => {

@@ -54,6 +54,7 @@ import type * as lib_email_notify from "../lib/email/notify.js";
 import type * as lib_email_providers from "../lib/email/providers.js";
 import type * as lib_email_queue from "../lib/email/queue.js";
 import type * as lib_email_templates from "../lib/email/templates.js";
+import type * as lib_fileUse from "../lib/fileUse.js";
 import type * as lib_keyHash from "../lib/keyHash.js";
 import type * as lib_openRouterRequest from "../lib/openRouterRequest.js";
 import type * as lib_permissions from "../lib/permissions.js";
@@ -151,6 +152,7 @@ declare const fullApi: ApiFromModules<{
   "lib/email/providers": typeof lib_email_providers;
   "lib/email/queue": typeof lib_email_queue;
   "lib/email/templates": typeof lib_email_templates;
+  "lib/fileUse": typeof lib_fileUse;
   "lib/keyHash": typeof lib_keyHash;
   "lib/openRouterRequest": typeof lib_openRouterRequest;
   "lib/permissions": typeof lib_permissions;
