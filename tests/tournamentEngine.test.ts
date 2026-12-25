@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { callAll, callMatch, clockOf, freeCourts, readyMatches, releaseMatch, suggestCalls } from '../convex/lib/tournament/courts';
+import { callAll, callMatch, clockOf, freeCourts, readyMatches, releaseMatch, nextUp, suggestCalls } from '../convex/lib/tournament/courts';
 import { drawConsolation, drawFinalIfReady, drawKnockoutRound, drawNextRound, startKnockout, undoLastDraw } from '../convex/lib/tournament/draw';
 import { clearResult, recordResult, setVoid, setWithdrawn } from '../convex/lib/tournament/engine';
 import { isPending, type MatchState, type TournamentState } from '../convex/lib/tournament/model';
@@ -273,6 +273,15 @@ describe('courts as they become free', () => {
     expect(freeCourts(state.matches, 3)).toEqual([playing[1].table]);
     // The match left over from round 1 comes before any of round 2
     expect(suggestCalls(state.matches, 3)).toEqual([{ matchId: state.matches.find((m) => m.round === 1 && isPending(m) && !m.startedAt)?._id, table: playing[1].table }]);
+  });
+
+  it('tells each team to get ready for one match only', () => {
+    const state = start();
+    const next = nextUp(state.matches, 20);
+    const teams = next.flatMap((m) => [m.teamA, m.teamB]);
+    expect(new Set(teams).size).toBe(teams.length);
+    expect(nextUp(state.matches, 20, new Set([next[0]._id])).map((m) => m._id)).not.toContain(next[0]._id);
+    expect(nextUp(state.matches, 1)).toHaveLength(1);
   });
 
   it('refuses a busy team, a busy court and a court that does not exist', () => {

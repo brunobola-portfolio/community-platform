@@ -88,7 +88,7 @@ export const MatchesView: React.FC<MatchesViewProps> = ({ tournament, teams, mat
                 </div>
             )}
 
-            <div className="grid gap-3 xl:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
                 {shown.map(m => <MatchCard key={m._id} match={m} tournament={tournament} byId={byId} notify={notify} tableOptions={tableOptions} />)}
             </div>
             {above > 0 && <p className="text-xs text-slate-500">{above === 1 ? 'Mais 1 jogo desta ronda está' : `Mais ${above} jogos desta ronda estão`} a decorrer, em cima.</p>}

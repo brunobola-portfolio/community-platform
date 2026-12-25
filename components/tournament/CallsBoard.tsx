@@ -1,5 +1,5 @@
 import React from 'react';
-import { inPlay, readyMatches } from '../../convex/lib/tournament/courts';
+import { inPlay, nextUp } from '../../convex/lib/tournament/courts';
 import { cn } from '../../utils/cn';
 import { courtNoun } from '../../utils/tournamentText';
 import { teamLabel, type ViewMatch, type ViewTeam, type ViewTournament } from '../../utils/tournamentView';
@@ -24,13 +24,13 @@ const nameOf = (byId: Map<string, ViewTeam>, id: string | undefined) => {
  */
 export const CallsBoard: React.FC<CallsBoardProps> = ({ tournament, matches, byId, large = false }) => {
     const playing = inPlay(matches);
-    const next = tournament.freeTables ? readyMatches(matches).slice(0, large ? 4 : 3) : [];
+    const next = tournament.freeTables ? nextUp(matches, large ? 4 : 3) : [];
     const { one } = courtNoun(tournament);
     if (!playing.length && !next.length) return null;
     const crowded = playing.length > 6;
     return (
         <div className={large ? 'space-y-8' : 'space-y-3'}>
-            <ul className={cn('grid', large ? cn('gap-4', crowded ? 'grid-cols-3' : 'grid-cols-2') : 'gap-3 sm:grid-cols-2')}>
+            <ul className={cn('grid', large ? cn('gap-4', crowded ? 'grid-cols-3' : 'grid-cols-2') : 'grid-cols-1 gap-3 sm:grid-cols-2')}>
                 {playing.map(m => (
                     <li key={m._id} className={cn('flex items-center rounded-2xl border border-brand-500/40 bg-brand-500/[0.07]', large ? 'gap-6 p-5' : 'gap-4 p-3')}>
                         <span className={cn('flex shrink-0 flex-col items-center rounded-xl bg-brand-600 font-bold text-white', large ? 'min-w-28 px-4 py-2' : 'min-w-16 px-3 py-1.5')}>

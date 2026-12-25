@@ -6,6 +6,7 @@
 
 import { knockoutRoundTotal, roundName } from './bracket';
 import { consolationDue, knockoutConsolationTeams } from './consolation';
+import { planOf } from './estimate';
 import { knockoutRoundToDraw, roundsToDraw } from './draw';
 import { activeTeams, isPending, stageOf, type TournamentState } from './model';
 
@@ -20,7 +21,7 @@ export interface Phase {
     /** Draws that can be made now; the tournament cannot end while there is one. */
     draws: NextDraw[];
     canFinish: boolean;
-    /** Matches not drawn yet that are already certain, for "faltam N jogos". */
+    /** Matches not drawn yet that are sure to come, for "faltam N jogos". */
     undrawn: number;
 }
 
@@ -31,20 +32,31 @@ export function awaitsKnockout(state: TournamentState): boolean {
     return !stageOf(state, 'knockout').length && activeTeams(state).length >= 2;
 }
 
-/** Matches of draws still to come: Swiss rounds and knockout rounds drawn again. */
+/**
+ * Matches of the final stage while it does not exist yet, for the formats that
+ * announce them before the draw: the count on the header has to be the same.
+ */
+function finalStageMatches(state: TournamentState): number {
+    const barrage = state.rules.format === 'groups' && state.rules.groupMode === 'barrage';
+    if (!awaitsKnockout(state) || (!barrage && state.rules.format !== 'rounds')) return 0;
+    const plan = planOf(state.rules, barrage ? state.teams.length : activeTeams(state).length);
+    return [...plan.final, ...plan.consolation].reduce((sum, n) => sum + n, 0);
+}
+
+/** Matches of draws still to come: Swiss rounds, the final stage and knockout rounds drawn again. */
 export function undrawnMatches(state: TournamentState): number {
-    const swiss = roundsToDraw(state) * Math.floor(activeTeams(state).length / 2);
-    if (!state.rules.redraw) return swiss;
+    const ahead = roundsToDraw(state) * Math.floor(activeTeams(state).length / 2) + finalStageMatches(state);
+    if (!state.rules.redraw) return ahead;
     const knockout = stageOf(state, 'knockout');
-    if (!knockout.length) return swiss;
+    if (!knockout.length) return ahead;
     const last = Math.max(...knockout.map((m) => m.round));
     const total = knockoutRoundTotal(knockout);
-    if (last >= total) return swiss;
+    if (last >= total) return ahead;
     // One round of k matches leaves k/2 + k/4 + … + 1 = k - 1 to come, and perhaps the one for 3rd place
     const current = knockout.filter((m) => m.round === last);
     const semis = last === total - 1 ? current : undefined;
     const third = state.rules.thirdPlace && (!semis || semis.every((m) => m.teamA && m.teamB)) ? 1 : 0;
-    return swiss + current.length - 1 + third;
+    return ahead + current.length - 1 + third;
 }
 
 export function phaseOf(state: TournamentState): Phase {

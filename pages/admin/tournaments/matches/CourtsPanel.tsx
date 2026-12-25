@@ -4,7 +4,7 @@ import { Loader2, Megaphone } from 'lucide-react';
 import { Button } from '../../../../components/ui/UIComponents';
 import { api } from '../../../../convex/_generated/api';
 import type { Doc, Id } from '../../../../convex/_generated/dataModel';
-import { freeCourts, inPlay, readyMatches, suggestCalls } from '../../../../convex/lib/tournament/courts';
+import { freeCourts, inPlay, nextUp, suggestCalls } from '../../../../convex/lib/tournament/courts';
 import { isPending, type ViewMatch, type ViewTeam } from '../../../../utils/tournamentView';
 import { courtNoun, plural } from '../../../../utils/tournamentText';
 import { useRun, type Notify } from '../useRun';
@@ -37,8 +37,7 @@ export const CourtsPanel: React.FC<CourtsPanelProps> = ({ tournament, matches, b
     const playing = inPlay(matches);
     const free = tournament.tables ? freeCourts(matches, tournament.tables).length : undefined;
     const calls = suggestCalls(matches, tournament.tables);
-    const called = new Set(calls.map(c => c.matchId));
-    const queue = readyMatches(matches).filter(m => !called.has(m._id));
+    const queue = nextUp(matches, 3, new Set(calls.map(c => c.matchId)));
     const waiting = !calls.length && Boolean(free) && matches.some(isPending);
     const matchOf = (id: string) => matches.find(m => m._id === id) as ViewMatch;
     if (!playing.length && !calls.length && !waiting) return null;
@@ -72,12 +71,12 @@ export const CourtsPanel: React.FC<CourtsPanelProps> = ({ tournament, matches, b
             {waiting && <p className="rounded-2xl border border-dashed border-white/15 p-3 text-sm text-slate-400">Não há jogos para chamar agora. Os que faltam esperam por equipas que ainda estão a jogar, por um jogo adiado ou pelo sorteio seguinte.</p>}
 
             {playing.length > 0 && (
-                <div className="grid gap-3 xl:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
                     {playing.map(m => <MatchCard key={m._id} match={m} tournament={tournament} byId={byId} notify={notify} tableOptions={tournament.tables ?? Math.max(playing.length, m.table ?? 1)} />)}
                 </div>
             )}
             {queue.length > 0 && (
-                <p className="text-xs text-slate-400"><b className="text-slate-300">A seguir:</b> {queue.slice(0, 3).map(m => `${byId.get(m.teamA ?? '')?.name} × ${byId.get(m.teamB ?? '')?.name}`).join(' · ')}{queue.length > 3 && ` · e mais ${queue.length - 3}`}</p>
+                <p className="text-xs text-slate-400"><b className="text-slate-300">A seguir:</b> {queue.map(m => `${byId.get(m.teamA ?? '')?.name} × ${byId.get(m.teamB ?? '')?.name}`).join(' · ')}</p>
             )}
         </section>
     );

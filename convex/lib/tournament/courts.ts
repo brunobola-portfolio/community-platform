@@ -28,6 +28,19 @@ export function readyMatches(matches: MatchState[]): MatchState[] {
         .sort(byTurn);
 }
 
+/** Who should get ready, in order: each team once, or nobody would know which of its two matches comes first. */
+export function nextUp(matches: MatchState[], count: number, skip: ReadonlySet<string> = new Set()): MatchState[] {
+    const used = new Set<string | undefined>();
+    const next: MatchState[] = [];
+    for (const match of readyMatches(matches)) {
+        if (used.has(match.teamA) || used.has(match.teamB)) continue;
+        used.add(match.teamA).add(match.teamB);
+        if (!skip.has(match._id)) next.push(match);
+        if (next.length === count) break;
+    }
+    return next;
+}
+
 /** Courts nobody is on. Without a number of courts there is always one more. */
 export function freeCourts(matches: MatchState[], tables: number | undefined): number[] {
     const taken = new Set(matches.filter(isInPlay).map((m) => m.table));

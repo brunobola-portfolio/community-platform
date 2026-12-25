@@ -48,7 +48,7 @@ export const PublicRounds: React.FC<PublicRoundsProps> = ({ tournament, teams, m
                     ))}
                 </nav>
             )}
-            <div className={cn('grid gap-3', large ? 'lg:grid-cols-2' : 'sm:grid-cols-2')}>
+            <div className={cn('grid gap-3', large ? 'lg:grid-cols-2' : 'grid-cols-1 sm:grid-cols-2')}>
                 {(range ? round.matches.slice(...range) : round.matches).map(m => {
                     const decided = m.status === 'played' || (m.status === 'void' && Boolean(m.winner));
                     const winA = decided && (m.winner ? m.winner === m.teamA : (m.scoreA ?? 0) > (m.scoreB ?? 0));

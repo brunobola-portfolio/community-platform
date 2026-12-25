@@ -94,7 +94,8 @@ describe('rounds for everyone', () => {
     const rules = rulesOf('petanca-suico', { qualifiers: 4, redraw: true, thirdPlace: true });
     const random = seeded(5);
     const state = drawn(rules, 11, random);
-    expect(undrawnMatches(state)).toBe(4 * 5);
+    // Four rounds of five, then two semi-finals, the final and the 3rd place match
+    expect(undrawnMatches(state)).toBe(4 * 5 + 4);
     let last = Infinity;
     playAll(state, random, { onStep: (s) => {
       if (s.matches.some((m) => m.stage === 'knockout')) return;
