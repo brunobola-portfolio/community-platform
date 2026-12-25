@@ -1,9 +1,9 @@
 /**
- * Provider-agnostic chat completion layer.
+ * Provider choice, and the plain request used by text enhancement and the
+ * studio. The assistant streams through lib/aiChat instead.
  *
  * The portal defaults to Google Gemini (grounding, TTS and image generation
- * stay Gemini-only), but plain text chat/classification/enhancement can be
- * served by any OpenAI-compatible endpoint: OpenRouter or a self-hosted model
+ * stay Gemini-only), but chat and text enhancement can be served by any OpenAI-compatible endpoint: OpenRouter or a self-hosted model
  * (Ollama, LM Studio, vLLM). Selection and credentials live in the settings
  * table (Admin > IA & Chatbot) with env vars as fallback.
  */
@@ -12,6 +12,7 @@ export type AiProviderKind = "gemini" | "openrouter" | "custom";
 
 export interface ProviderSettings {
     aiProvider?: string;
+    chatQuality?: string;
     openrouterApiKey?: string;
     openrouterModel?: string;
     customApiUrl?: string;
@@ -27,11 +28,16 @@ export interface ResolvedProvider {
     model?: string;
 }
 
-import { DEFAULT_OPENROUTER_MODEL } from "./aiDefaults";
+import { DEFAULT_OPENROUTER_MODEL, OPENROUTER_CHAT_TIERS, type ChatQuality, type ChatTier } from "./aiDefaults";
 import { openRouterCost, type CostMeter, type OpenRouterUsage } from "./aiCost";
 
 const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
 const COMPLETION_TIMEOUT_MS = 60_000;
+
+/** The option picked in the backoffice, or null when the model is typed by hand (or was, before options existed). */
+export function chosenTier(tiers: Record<ChatQuality, ChatTier>, quality: string | undefined): ChatTier | null {
+    return quality === "fast" || quality === "balanced" || quality === "quality" ? tiers[quality] : null;
+}
 
 export function resolveProvider(settings: ProviderSettings | null): ResolvedProvider {
     const kind = (settings?.aiProvider ?? process.env.AI_PROVIDER ?? "gemini") as AiProviderKind;
@@ -41,7 +47,7 @@ export function resolveProvider(settings: ProviderSettings | null): ResolvedProv
             kind,
             baseUrl: OPENROUTER_BASE_URL,
             apiKey: settings?.openrouterApiKey || process.env.OPENROUTER_API_KEY,
-            model: settings?.openrouterModel || process.env.OPENROUTER_MODEL || DEFAULT_OPENROUTER_MODEL,
+            model: chosenTier(OPENROUTER_CHAT_TIERS, settings?.chatQuality)?.model || settings?.openrouterModel || process.env.OPENROUTER_MODEL || DEFAULT_OPENROUTER_MODEL,
         };
     }
     if (kind === "custom") {

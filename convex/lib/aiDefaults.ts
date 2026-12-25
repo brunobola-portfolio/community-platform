@@ -13,7 +13,8 @@ export const DEFAULT_IMAGE_MODEL = "gemini-3.1-flash-image";
 
 /** Curated Gemini catalogue for the admin selectors; one list, three screens. */
 export const GEMINI_CHAT_MODELS = [
-  { id: "gemini-3.7-flash", label: "Gemini 3.7 Flash (mais recente)" },
+  { id: "gemini-3.8-flash", label: "Gemini 3.8 Flash (mais recente)" },
+  { id: "gemini-3.7-flash", label: "Gemini 3.7 Flash" },
   { id: "gemini-3.5-flash", label: "Gemini 3.5 Flash (recomendado)" },
   { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash Lite" },
   { id: "gemini-2.5-flash", label: "Gemini 2.5 Flash (económico)" },
@@ -52,20 +53,80 @@ export const OPENROUTER_IMAGE_MODELS = [
  * free text-only slug).
  */
 export const DEFAULT_OPENROUTER_VISION_MODEL = "google/gemini-2.5-flash";
-// OpenRouter fallback when the configured slug disappears (free-tier slugs
-// rotate often): Google open-weights MoE, 4B active params — fast, free,
-// solid Portuguese
+// What an OpenRouter instance that never chose anything runs on: free, so a key
+// alone never starts a bill. The backoffice offers the paid options from there
 export const DEFAULT_OPENROUTER_MODEL = "google/gemma-4-26b-a4b-it:free";
-// Tried in order when the configured slug is retired or rate-limited upstream
-// (free slugs share capacity); the chat then falls back to Gemini if a key exists
-// Checked against openrouter.ai/api/v1/models on 2026-10-17: glm-5.2 and
-// minimax-m2.7 had been retired and cost every failing chat two dead requests
+
+export type ReasoningEffort = "none" | "minimal" | "low" | "medium";
+/** The three options the backoffice offers; "manual" keeps the model typed by hand. */
+export type ChatQuality = "fast" | "balanced" | "quality";
+export const CHAT_QUALITIES: readonly ChatQuality[] = ["fast", "balanced", "quality"];
+
+export interface ChatTier {
+  model: string;
+  effort: ReasoningEffort;
+  /** USD per 1M tokens, for the estimate beside the option; the real cost comes with each answer. */
+  price: ModelPrice;
+  /** Typical billed output per question, thinking included. */
+  outputTokens: number;
+}
+
+/**
+ * What "Rápido", "Equilibrado" and "Qualidade" mean, by provider. Slugs, prices
+ * and accepted efforts checked against openrouter.ai/api/v1/models and
+ * ai.google.dev/gemini-api/docs/pricing on 2026-12-25; all of them take tools.
+ * Measure before changing one: `node scripts/ai-bench.mjs`.
+ */
+export const OPENROUTER_CHAT_TIERS: Record<ChatQuality, ChatTier> = {
+  fast: { model: "openai/gpt-6-luna", effort: "none", price: { input: 0.1, output: 0.5 }, outputTokens: 200 },
+  balanced: { model: "anthropic/claude-haiku-5.5", effort: "low", price: { input: 0.1, output: 0.5 }, outputTokens: 500 },
+  quality: { model: "openai/gpt-6.1-terra", effort: "low", price: { input: 1, output: 5 }, outputTokens: 500 },
+};
+export const GEMINI_CHAT_TIERS: Record<ChatQuality, ChatTier> = {
+  fast: { model: "gemini-3.5-flash-lite", effort: "minimal", price: { input: 0.3, output: 2.5 }, outputTokens: 200 },
+  balanced: { model: "gemini-3.5-flash-lite", effort: "low", price: { input: 0.3, output: 2.5 }, outputTokens: 500 },
+  quality: { model: "gemini-3.8-flash", effort: "low", price: { input: 1.5, output: 7.5 }, outputTokens: 500 },
+};
+
+/** Tried after a paid model fails, one provider apart from each other, before the free ones. */
+export const OPENROUTER_PAID_FALLBACKS: ReadonlyArray<Pick<ChatTier, "model" | "effort">> = [
+  { model: "anthropic/claude-haiku-5.5", effort: "none" },
+  { model: "openai/gpt-6-luna", effort: "none" },
+  { model: "google/gemini-3.5-flash-lite", effort: "minimal" },
+];
+// Free slugs share capacity and rotate often: last resort for paid instances,
+// the only fallback for free ones (a bill never starts by itself).
+// Checked against the same catalogue on 2026-12-25
 export const OPENROUTER_FALLBACK_MODELS = [
   "google/gemma-4-26b-a4b-it:free",
   "google/gemma-4-31b-it:free",
-  "nvidia/nemotron-3-super-120b-a12b:free",
   "nvidia/nemotron-3.5-lightning:free",
 ];
+
+/**
+ * Models that accept having their thinking switched off, which is most of the
+ * wait before the first word. Any other gets "low", which OpenRouter maps to the
+ * nearest level the model has; "none" would be refused by a model that must think.
+ */
+const NO_THINKING = /^(google\/gemma|google\/gemini-2\.5-flash|openai\/gpt-6-(luna|sol)|openai\/gpt-6\.1-terra$|anthropic\/claude-haiku|deepseek\/|qwen\/|nvidia\/nemotron-3\.5|mistralai\/mistral-(small|medium|large))/;
+
+export function openRouterEffort(model: string): ReasoningEffort {
+  return NO_THINKING.test(model) ? "none" : "low";
+}
+
+/** Google's own names: 2.5 can be switched off, most of 3.x has "minimal", the newest only "low". */
+export function geminiEffort(model: string): ReasoningEffort {
+  if (model.startsWith("gemini-2.5")) return "none";
+  return /^gemini-3(\.[156])?-flash/.test(model) ? "minimal" : "low";
+}
+
+/** Tokens a typical question reads: instructions, site data, history and one tool round. */
+const INPUT_TOKENS_PER_QUESTION = 5000;
+
+/** What a thousand questions cost on an option, in USD. */
+export function thousandQuestionsUsd(tier: ChatTier): number {
+  return ((INPUT_TOKENS_PER_QUESTION * tier.price.input + tier.outputTokens * tier.price.output) / 1_000_000) * 1000;
+}
 
 /**
  * Bad or missing credentials. The only provider failure where walking the
@@ -110,6 +171,8 @@ export interface ModelPrice { input: number; output: number; imageOutput?: numbe
  * are left out: the first 5,000 a month are free.
  */
 export const GEMINI_PRICES: Record<string, ModelPrice> = {
+  // Until 2026-12-31 it costs half; the estimate uses the price that follows
+  "gemini-3.8-flash": { input: 1.5, output: 7.5 },
   "gemini-3.7-flash": { input: 0.75, output: 3.75 },
   "gemini-3.5-flash": { input: 1.5, output: 9 },
   "gemini-3.5-flash-lite": { input: 0.3, output: 2.5 },

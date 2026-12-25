@@ -350,6 +350,7 @@ export const updateSettings = internalMutation({
         // Provider selection and model slugs (never the keys) so an operator
         // can repair a retired model from the CLI without the admin UI
         aiProvider: v.optional(v.string()),
+        chatQuality: v.optional(v.union(v.literal("fast"), v.literal("balanced"), v.literal("quality"), v.literal("manual"))),
         openrouterModel: v.optional(v.string()),
         customApiUrl: v.optional(v.string()),
         customModel: v.optional(v.string()),
