@@ -38,6 +38,12 @@ const SIZE_CLASSES = {
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]):not([tabindex="-1"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 const FORM_FIELD = 'input:not([type="hidden"]):not([disabled]):not([readonly]), select:not([disabled]), textarea:not([disabled])';
 
+/**
+ * The backoffice and the setup wizard are dark in both themes, but the portal
+ * lands outside their `dark` wrapper, so the dialog has to carry the class.
+ */
+const onDarkOnlyPage = () => /^\/(admin|setup)(\/|$)/.test(window.location.pathname);
+
 export const Modal: React.FC<ModalProps> = ({
   isOpen,
   onClose,
@@ -121,7 +127,7 @@ export const Modal: React.FC<ModalProps> = ({
   // Portalled to <body>: a dialog opened inside an animated (transformed) section would
   // otherwise be trapped by it, drawn under later content and lose its clicks
   return createPortal(
-    <div className="fixed inset-0 z-100 flex items-end justify-center p-0 sm:items-center sm:p-6">
+    <div className={cn('fixed inset-0 z-100 flex items-end justify-center p-0 text-slate-900 sm:items-center sm:p-6 dark:text-slate-200', onDarkOnlyPage() && 'dark')}>
       <div
         className="absolute inset-0 bg-slate-900/50 backdrop-blur-xs dark:bg-black/70"
         onClick={onClose}
