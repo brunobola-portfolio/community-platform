@@ -6,7 +6,8 @@ shared link looks, and the one server change that makes each event show its own 
 ## What works everywhere, with no setup
 
 - Every event has its own address: `/events/<slug>`. Opening it shows the event; the browser's
-  Back button closes it. Articles live at `/blog/<slug>` and clubs at `/clubes/<slug>`.
+  Back button closes it. Articles live at `/blog/<slug>`, clubs at `/clubes/<slug>`,
+  tournaments at `/events/<slug>/torneio` and prize draws at `/sorteios/<slug>`.
 - The event dialog and the article page carry a share bar: **WhatsApp**, **Facebook**,
   **Copiar link**, and the phone's own share sheet where one exists. They are plain links —
   no SDK, no tracking script, no CSP exception.
@@ -30,14 +31,19 @@ The platform ships the help: Convex serves a preview page per published item at
 https://<deployment>.convex.site/share/events/<slug>
 https://<deployment>.convex.site/share/blog/<slug>
 https://<deployment>.convex.site/share/clubes/<slug>
+https://<deployment>.convex.site/share/events/<slug>/torneio
+https://<deployment>.convex.site/share/sorteios/<slug>
 ```
 
-with the item's title, date, place, excerpt and image. Drafts and unknown slugs describe
-nothing and redirect to the list. People who land on it are sent to the real page by script,
+with the item's title, date, place, excerpt and image. A tournament
+whose results the board keeps off the site previews as its event; a prize draw never mentions
+who bought a number. Drafts and unknown slugs describe nothing and redirect to the list (the
+home page for prize draws). People who land on it are sent to the real page by script,
 which crawlers never run, so none of them loops back.
 
-What is left is routing crawler requests for `/events/<slug>`, `/blog/<slug>` and
-`/clubes/<slug>` on the site's own domain to that page, so the preview stays attributed to the site.
+What is left is routing crawler requests for those pages on the site's own domain to the
+preview page, so the preview stays attributed to the site. Deploy Convex before the web server
+rule: an older backend answers 404 for prize draws.
 
 ### IIS (Windows) without ARR — redirect
 
@@ -77,9 +83,9 @@ map $http_user_agent $preview_crawler {
     ~*(facebookexternalhit|Facebot|WhatsApp|Twitterbot|LinkedInBot|TelegramBot|Slackbot|Discordbot|Pinterestbot|SkypeUriPreview|redditbot|Viber|Iframely|Embedly|Bluesky|Mastodon) 1;
 }
 
-location ~ ^/(events|blog|clubes)/([^/]+)/?$ {
+location ~ ^/(events|blog|clubes|sorteios)/([^/]+(?:/torneio)?)/?$ {
     if ($preview_crawler) {
-        rewrite ^/(events|blog|clubes)/([^/]+)/?$ /share/$1/$2 break;
+        rewrite ^/(events|blog|clubes|sorteios)/([^/]+(?:/torneio)?)/?$ /share/$1/$2 break;
         proxy_pass https://<deployment>.convex.site;
     }
     try_files $uri /index.html;

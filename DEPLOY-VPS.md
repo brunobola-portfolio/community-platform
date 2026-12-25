@@ -74,6 +74,9 @@ server {
         add_header Cache-Control "public";
     }
 
+    # Pre-visualizacoes no WhatsApp e Facebook (evento, torneio, noticia, clube, sorteio):
+    # acrescentar aqui o bloco "nginx" de docs/SHARING.md
+
     gzip on;
     gzip_types text/css application/javascript application/json application/xml image/svg+xml;
     gzip_min_length 1024;

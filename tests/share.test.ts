@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { absoluteUrl, clubPath, eventPath, eventShareText, facebookShareUrl, postPath, whatsappShareUrl } from '../utils/share';
 import { escapeHtml, renderSharePage, resolveImageUrl, scriptString, shortDescription, SHARE_DESCRIPTION_LENGTH } from '../convex/lib/shareHtml';
+import { raffleSummary, sharedPath, shareTarget } from '../convex/lib/shareTarget';
 import { convexSiteOrigin, sharePreviewRule } from '../vite.config';
 
 describe('share links', () => {
@@ -112,12 +114,28 @@ describe('crawler proxy rule', () => {
     expect(rule).toContain('url="https://x.convex.site/share/{R:1}/{R:2}"');
   });
 
-  it('covers events, articles and clubs, and nothing below their pages', () => {
-    const match = sharePreviewRule('https://x.convex.site').match(/match url="([^"]+)"/);
-    const pattern = new RegExp(match?.[1] ?? 'missing');
-    expect(['events/arraial', 'blog/noticia', 'clubes/petanca/'].every((p) => pattern.test(p))).toBe(true);
-    expect(pattern.test('events/arraial/torneio')).toBe(false);
-    expect(pattern.test('clubes')).toBe(false);
+  const pattern = new RegExp(sharePreviewRule('https://x.convex.site').match(/match url="([^"]+)"/)?.[1] ?? 'missing');
+  /** What the preview route receives once the rule has filled {R:1} and {R:2}. */
+  const forwarded = (path: string) => path.replace(pattern, '/share/$1/$2');
+
+  it.each([
+    ['events/arraial', '/events/arraial'], ['blog/noticia', '/blog/noticia'], ['clubes/petanca/', '/clubes/petanca'],
+    ['events/sueca-natal/torneio', '/events/sueca-natal/torneio'], ['events/sueca-natal/torneio/', '/events/sueca-natal/torneio'],
+    ['sorteios/cabaz-dos-reis', '/sorteios/cabaz-dos-reis'],
+  ])('forwards %s to a preview of %s', (path, page) => {
+    expect(pattern.test(path)).toBe(true);
+    const target = shareTarget(forwarded(path));
+    expect(target && sharedPath(target)).toBe(page);
+  });
+
+  it.each(['clubes', 'sorteios', 'events/arraial/outra', 'admin/x', 'assets/index.js'])('leaves %s to the site', (path) => {
+    expect(pattern.test(path)).toBe(false);
+  });
+
+  it('is the same rule in the nginx guide', () => {
+    const guide = readFileSync('docs/SHARING.md', 'utf8');
+    expect(guide).toContain(`location ~ ^/${pattern.source.slice(1).replaceAll('\\/', '/')} {`);
+    expect(guide).toContain(`rewrite ^/${pattern.source.slice(1).replaceAll('\\/', '/')} /share/$1/$2 break;`);
   });
 
   it('proxies with ARR and redirects without it', () => {
@@ -125,6 +143,22 @@ describe('crawler proxy rule', () => {
     const redirect = sharePreviewRule('https://x.convex.site', 'redirect');
     expect(redirect).toContain('<action type="Redirect"');
     expect(redirect).toContain('redirectType="Found"');
+  });
+});
+
+describe('what a preview address stands for', () => {
+  it('knows a tournament only under an event, and nothing deeper', () => {
+    expect(shareTarget('/share/events/a%20b/torneio')).toEqual({ kind: 'events', slug: 'a b', tournament: true });
+    for (const path of ['/share/blog/x/torneio', '/share/events/x/y', '/share/events/x/torneio/z', '/share/users/x', '/share/events/', '/share/events/%E0']) {
+      expect(shareTarget(path), path).toBeNull();
+    }
+  });
+
+  it('describes a prize draw without naming anyone', () => {
+    const raffle = { ticketPrice: 1.5, drawDate: '2027-01-03T17:00', status: 'open', prizes: [{ name: 'Cabaz', winner: 'Nome Secreto' }] };
+    expect(raffleSummary(raffle)).toMatch(/^1,50\s€ cada número · sorteio: domingo, 3 de janeiro · 1\.º prémio: Cabaz$/);
+    expect(raffleSummary({ ...raffle, status: 'drawn' })).toBe('Sorteio realizado: veja os números premiados.');
+    expect(raffleSummary({ ticketPrice: 0, status: 'open', prizes: [] })).toBe('Participação grátis');
   });
 });
 
