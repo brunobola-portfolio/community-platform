@@ -10,14 +10,12 @@ import { ClubPast, ClubUpcoming } from '../components/clubs/ClubEventLists';
 import { ClubHero } from '../components/clubs/ClubHero';
 import { ClubRanking } from '../components/clubs/ClubRanking';
 import { LiveTournament, NextEvent } from '../components/clubs/ClubSpotlight';
-import { CARD, OUTLINE_LINK } from '../components/clubs/linkStyles';
+import { CARD, OUTLINE_LINK, RICH_TEXT } from '../components/clubs/linkStyles';
 import { Skeleton } from '../components/ui/Skeleton';
 import { cn } from '../utils/cn';
 import { clubAgenda } from '../utils/clubView';
 import { clubPath } from '../utils/share';
 import { sanitizeHtml, sanitizeText } from '../utils/security';
-
-const PROSE = 'prose max-w-none dark:prose-invert';
 
 const ClubNotFound: React.FC = () => (
     <div className="mx-auto max-w-xl px-4 py-40 text-center">
@@ -61,7 +59,7 @@ export const ClubPage: React.FC = () => {
                 {agenda.next && <NextEvent event={agenda.next} />}
                 <div className="grid gap-10 pt-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
                     <div className="min-w-0 space-y-12">
-                        {club.description && <section aria-label="Apresentação" className={PROSE} dangerouslySetInnerHTML={{ __html: sanitizeHtml(club.description) }} />}
+                        {club.description && <section aria-label="Apresentação" className={cn(RICH_TEXT, 'text-lg')} dangerouslySetInnerHTML={{ __html: sanitizeHtml(club.description) }} />}
                         {agenda.upcoming.length > 0 && <ClubUpcoming events={agenda.upcoming} />}
                         {club.showRanking && <ClubRanking key={club.slug} slug={club.slug} />}
                         {agenda.past.length > 0 && <ClubPast events={agenda.past} />}
@@ -71,7 +69,7 @@ export const ClubPage: React.FC = () => {
                                     <h2 className="font-serif text-2xl font-semibold text-slate-900 dark:text-white">Regulamento</h2>
                                     <ChevronDown size={20} aria-hidden="true" className="shrink-0 text-slate-500 transition-transform group-open:rotate-180 dark:text-slate-400" />
                                 </summary>
-                                <div className={cn(PROSE, 'px-6 pb-6')} dangerouslySetInnerHTML={{ __html: sanitizeHtml(club.rules) }} />
+                                <div className={cn(RICH_TEXT, 'px-6 pb-6')} dangerouslySetInnerHTML={{ __html: sanitizeHtml(club.rules) }} />
                             </details>
                         )}
                     </div>

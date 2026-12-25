@@ -128,8 +128,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onNavigate, currentPage, onMembe
 
   const hasClubs = useClubs().length > 0;
   const navLinks: { name: string; id: string; className?: string }[] = [
-    // An eighth link does not fit between lg and xl; the logo beside it already goes home
-    { name: 'Início', id: 'home', className: hasClubs ? 'lg:max-xl:hidden' : undefined },
+    // An eighth link does not fit the desktop bar; the logo beside it already goes home
+    { name: 'Início', id: 'home', className: hasClubs ? 'lg:hidden' : undefined },
     { name: 'História', id: 'history' },
     { name: 'Sobre', id: 'about' },
     { name: 'Equipa', id: 'team' },
