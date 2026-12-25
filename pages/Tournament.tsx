@@ -128,7 +128,7 @@ export const TournamentPage: React.FC = () => {
 
             <div role="tablist" aria-label="Vista" className="mt-8 flex gap-1 rounded-2xl border border-slate-200 bg-slate-100 p-1 dark:border-white/10 dark:bg-white/5">
                 {views.map(v => (
-                    <button key={v.id} type="button" role="tab" aria-selected={active === v.id} onClick={() => setView(v.id)} className={cn('flex-1 rounded-xl px-4 py-2 text-sm font-semibold transition focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500', active === v.id ? 'bg-white text-slate-900 shadow dark:bg-brand-600 dark:text-white' : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white')}>
+                    <button key={v.id} type="button" role="tab" aria-selected={active === v.id} onClick={() => setView(v.id)} className={cn('flex-1 rounded-xl px-2 py-2 text-sm font-semibold sm:px-4 transition focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500', active === v.id ? 'bg-white text-slate-900 shadow dark:bg-brand-600 dark:text-white' : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white')}>
                         {v.label}
                     </button>
                 ))}
