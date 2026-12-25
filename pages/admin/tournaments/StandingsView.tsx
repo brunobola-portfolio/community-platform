@@ -6,7 +6,7 @@ import { SideResults } from '../../../components/tournament/SideResults';
 import { StandingsTable } from '../../../components/tournament/StandingsTable';
 import type { Doc } from '../../../convex/_generated/dataModel';
 import { cutoffTies, finalTable, isPending, podium, qualifiersOf, sideResults, tables, type PodiumPlace, type ViewMatch, type ViewTeam } from '../../../utils/tournamentView';
-import { BARRAGE_TEXT, TIE_OF_THREE, orderText, tableProps, tableTitle } from '../../../utils/tournamentText';
+import { poolName, BARRAGE_TEXT, TIE_OF_THREE, orderText, tableProps, tableTitle } from '../../../utils/tournamentText';
 import { NextDraws } from './NextDraws';
 import type { Notify } from './useRun';
 
@@ -59,7 +59,7 @@ export const StandingsView: React.FC<StandingsViewProps> = ({ tournament, teams,
             <p className="text-xs text-slate-400">{barrage ? BARRAGE_TEXT : orderText(tournament.scoring)}{!barrage && tournament.scoring.tieBreaks?.includes('headToHead') && ` ${TIE_OF_THREE}`}</p>
             {groupTables.map(t => (
                 <section key={t.group ?? 'liga'} className="space-y-2">
-                    {(t.group || matches.some(m => m.stage === 'knockout')) && <h3 className={SECTION_TITLE}>{t.group ? `Grupo ${t.group}` : tableTitle(tournament, matches)}</h3>}
+                    {(t.group || matches.some(m => m.stage === 'knockout')) && <h3 className={SECTION_TITLE}>{t.group ? poolName(tournament, t.group) : tableTitle(tournament, matches)}</h3>}
                     <StandingsTable rows={t.rows} teams={byId} {...tableProps(tournament)} qualifiers={sure(t.group)} />
                 </section>
             ))}

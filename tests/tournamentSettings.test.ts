@@ -84,7 +84,7 @@ describe('what a draw will produce', () => {
   it('says it in words, odd numbers and rounds that do not fit included', () => {
     expect(text(rulesOf('petanca'), 'petanca', 13)).toMatch(/5 jornadas para todos, 6 jogos por jornada a 13 pontos.*isenta.*Fase final com 8 equipas a 11 pontos/);
     expect(text(rulesOf('petanca', { roundCount: 6 }), 'petanca', 4)).toMatch(/Pediu 6 jornadas, mas com 4 equipas só cabem 3/);
-    expect(text(rulesOf('petanca-grupos'), 'petanca-grupos', 11)).toMatch(/2 grupos de 4 e 1 grupo de 3/);
+    expect(text(rulesOf('petanca-grupos'), 'petanca-grupos', 11)).toMatch(/2 séries de 4 e 1 série de 3/);
     expect(text(rulesOf('petanca-suico'), 'petanca-suico', 12)).toMatch(/depois de acabar a anterior/);
     expect(planLines({ ...rulesOf('sueca'), teamSize: 2 }, 8)).toEqual([]);
     expect(timeText({ ...rulesOf('petanca'), preset: 'petanca', teamSize: 2, tables: 1 }, 8, 40)).toContain('com 1 pista.');

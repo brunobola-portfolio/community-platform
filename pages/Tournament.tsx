@@ -18,7 +18,7 @@ import { absoluteUrl, eventPath, formatEventDate, tournamentPath } from '../util
 import { finalTable, phaseFor, podium, progress, publicPhase, qualifiersOf, sideResults, sideStagesOf, tables, teamIndex, type PublicPhase } from '../utils/tournamentView';
 import { inPlay } from '../convex/lib/tournament/courts';
 import { SIDE_LABEL } from '../convex/lib/tournament/rules';
-import { BARRAGE_TEXT, orderText, tableProps, tableTitle } from '../utils/tournamentText';
+import { poolName, BARRAGE_TEXT, orderText, tableProps, tableTitle } from '../utils/tournamentText';
 import { cn } from '../utils/cn';
 
 type View = 'table' | 'rounds' | 'bracket';
@@ -41,7 +41,7 @@ export const TournamentPage: React.FC = () => {
     const { slug = '' } = useParams<{ slug: string }>();
     const [params, setParams] = useSearchParams();
     const data = useQuery(api.tournamentPublic.byEventSlug, { slug });
-    const [view, setView] = useState<View>('table');
+    const [view, setView] = useState<View | null>(null);
     const screen = params.get('ecra') === '1';
 
     const derived = useMemo(() => {
@@ -91,7 +91,9 @@ export const TournamentPage: React.FC = () => {
         { id: 'rounds', label: hasTable ? 'Jornadas' : 'Jogos' },
         ...(hasBracket ? [{ id: 'bracket' as const, label: 'Quadro' }] : []),
     ];
-    const active = views.some(v => v.id === view) ? view : views[0].id;
+    // While the final stage is on, that is what people open the page for
+    const usual: View = hasBracket && tournament.status === 'running' ? 'bracket' : views[0].id;
+    const active = views.find(v => v.id === view)?.id ?? usual;
     const phase = publicPhase(tournament.status, derived.progress.played);
 
     return (
@@ -141,7 +143,7 @@ export const TournamentPage: React.FC = () => {
                 )}
                 {active === 'table' && hasTable && (teams.length ? derived.groupTables.map(t => (
                     <section key={t.group ?? 'liga'} className="space-y-2">
-                        {(t.group || hasBracket) && <h2 className={SECTION_TITLE}>{t.group ? `Grupo ${t.group}` : tableTitle(tournament, matches)}</h2>}
+                        {(t.group || hasBracket) && <h2 className={SECTION_TITLE}>{t.group ? poolName(tournament, t.group) : tableTitle(tournament, matches)}</h2>}
                         <StandingsTable rows={t.rows} teams={derived.byId} {...tableProps(tournament)} qualifiers={qualifiersOf(tournament, t.group)} />
                     </section>
                 )) : <p className="text-slate-600 dark:text-slate-400">As equipas aparecem aqui depois do sorteio.</p>)}

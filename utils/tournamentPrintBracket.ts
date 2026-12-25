@@ -1,7 +1,7 @@
 import { knockoutRoundTotal, roundName } from '../convex/lib/tournament/bracket';
 import { SIDE_LABEL, SIDE_STAGES, type BracketStage } from '../convex/lib/tournament/rules';
 import { escapeHtml, header, page, type PrintContext } from './tournamentPrintPage';
-import { formatScore, teamIndex, type ViewMatch, type ViewTeam } from './tournamentView';
+import { sideStagesOf, formatScore, teamIndex, type ViewMatch, type ViewTeam } from './tournamentView';
 
 /** The bracket on paper: one column per round, with room to write the winners in by hand. */
 
@@ -34,7 +34,7 @@ export function bracketBody(ctx: PrintContext, stage: BracketStage): string {
 
 /** The main bracket on one landscape page, and each bracket of the losers on its own. */
 export function bracketHtml(ctx: PrintContext): string {
-    const sheets = ([['knockout', 'Quadro'], ...SIDE_STAGES.map((side) => [side, SIDE_LABEL[side]] as const)] as const).flatMap(([stage, title]) => {
+    const sheets = ([['knockout', sideStagesOf(ctx.matches).length ? 'Quadro principal' : 'Quadro'], ...SIDE_STAGES.map((side) => [side, SIDE_LABEL[side]] as const)] as const).flatMap(([stage, title]) => {
         const body = bracketBody(ctx, stage);
         return body ? [`<section class="sheet">${header(ctx)}<h2>${title}</h2>${body}</section>`] : [];
     });

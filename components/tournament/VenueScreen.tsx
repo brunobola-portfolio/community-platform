@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Expand, Megaphone, X } from 'lucide-react';
 import { inPlay } from '../../convex/lib/tournament/courts';
+import { cn } from '../../utils/cn';
 import { courtNoun } from '../../utils/tournamentText';
 import { LiveQr } from './LiveQr';
 import { HowToPlaySlide } from './HowToPlay';
@@ -116,7 +117,7 @@ export const VenueScreen: React.FC<VenueScreenProps> = ({ title, when, location,
                 {/* Nobody can scroll a TV, so there everything has to fit; a phone or a tablet may scroll, from the top on each slide */}
                 <div key={slide.key} className="h-full overflow-y-auto px-4 py-4 lg:overflow-hidden lg:px-8 lg:py-6">
                     {!bigCode && <h2 className="mb-4 text-xl font-semibold text-slate-200 lg:text-2xl">{slide.title}</h2>}
-                    {slide.body}
+                    <div className={cn(slide.roomy && '[@media(min-height:1000px)]:lg:[zoom:1.55]')}>{slide.body}</div>
                 </div>
             </main>
             {slides.length > 1 && (

@@ -1,7 +1,7 @@
 import React from 'react';
 import { inPlay } from '../../convex/lib/tournament/courts';
 import { SIDE_LABEL } from '../../convex/lib/tournament/rules';
-import { countsWinsOnly, tableProps, tableTitle } from '../../utils/tournamentText';
+import { poolName, countsWinsOnly, tableProps, tableTitle } from '../../utils/tournamentText';
 import { currentRound, finalTable, podium, qualifiersOf, roundsOf, sideResults, sideStagesOf, tables, type ViewMatch, type ViewTeam, type ViewTournament } from '../../utils/tournamentView';
 import { BracketView } from './BracketView';
 import { CallsBoard } from './CallsBoard';
@@ -11,7 +11,13 @@ import { PublicRounds } from './PublicRounds';
 import { SideResults } from './SideResults';
 import { StandingsTable } from './StandingsTable';
 
-export interface Slide { key: string; title: string; body: React.ReactNode }
+export interface Slide {
+    key: string;
+    title: string;
+    body: React.ReactNode;
+    /** Little to show: bigger type fills the screen and reads from further away. */
+    roomy?: boolean;
+}
 
 interface SlideData {
     tournament: ViewTournament;
@@ -24,6 +30,9 @@ interface SlideData {
 const ROWS_WITH_PLAYERS = 8;
 const ROWS = 12;
 const MATCHES = 8;
+/** Up to this much, a slide is shown bigger. */
+const FEW_ROWS = 4;
+const FEW_MATCHES = 4;
 
 /** A list too long for one slide, in even parts: nine teams are five and four, never eight and one alone. */
 export function pages(length: number, size: number): [number, number][] {
@@ -49,7 +58,7 @@ function podiumSlide({ tournament, teams, matches }: SlideData): Slide[] {
 function sideResultSlides({ teams, matches }: SlideData): Slide[] {
     const results = sideResults(teams, matches);
     if (!results.length) return [];
-    return [{ key: 'side-results', title: results.map(r => r.label).join(' e '), body: <SideResults results={results} large /> }];
+    return [{ key: 'side-results', title: results.map(r => r.label).join(' e '), body: <SideResults results={results} large />, roomy: true }];
 }
 
 const rowsPerSlide = (teams: ViewTeam[]) => (teams.some(t => t.players.length || t.club) ? ROWS_WITH_PLAYERS : ROWS);
@@ -68,10 +77,11 @@ function tableSlides({ tournament, teams, matches, byId }: SlideData): Slide[] {
     return tables(tournament, teams, matches).flatMap(t => {
         const parts = pages(t.rows.length, size);
         const through = qualifiersOf(tournament, t.group);
-        const title = t.group ? `Classificação · Grupo ${t.group}` : tableTitle(tournament, matches);
+        const title = t.group ? `Classificação · ${poolName(tournament, t.group)}` : tableTitle(tournament, matches);
         return parts.map(([from, to], i) => ({
             key: `t${t.group ?? ''}-${i}`,
             title: numbered(title, i, parts.length),
+            roomy: to - from <= FEW_ROWS,
             body: <StandingsTable rows={t.rows.slice(from, to)} teams={byId} {...tableProps(tournament)} qualifiers={through === undefined ? undefined : through - from} large />,
         }));
     });
@@ -84,6 +94,7 @@ function roundSlides({ tournament, teams, matches, byId }: SlideData): Slide[] {
     return parts.map((range, i) => ({
         key: `round-${i}`,
         title: numbered(live.label, i, parts.length),
+        roomy: range[1] - range[0] <= FEW_MATCHES,
         body: <PublicRounds tournament={tournament} teams={teams} matches={matches} byId={byId} large fixedRoundKey={live.key} range={range} />,
     }));
 }
@@ -91,15 +102,19 @@ function roundSlides({ tournament, teams, matches, byId }: SlideData): Slide[] {
 /** Everything the venue screen cycles through once there are matches; the calls come first while there are any. */
 export function venueSlides(data: SlideData): Slide[] {
     const { tournament, matches, byId } = data;
-    const calling = tournament.status === 'running' && inPlay(matches).length > 0;
+    const running = tournament.status === 'running';
+    const calling = running && inPlay(matches).length > 0;
+    const hasBracket = matches.some(m => m.stage === 'knockout');
     return [
         ...podiumSlide(data),
-        ...sideResultSlides(data),
+        ...(running ? [] : sideResultSlides(data)),
         ...(calling ? [{ key: 'calls', title: 'A jogar agora', body: <CallsBoard tournament={tournament} matches={matches} byId={byId} large /> }] : []),
         ...finalSlides(data),
-        ...tableSlides(data),
+        // Once the brackets are being played, the tables that led to them are old news
+        ...(running && hasBracket ? [] : tableSlides(data)),
         ...roundSlides(data),
-        ...(matches.some(m => m.stage === 'knockout') ? [{ key: 'bracket', title: 'Quadro', body: <BracketView matches={matches} teams={byId} large /> }] : []),
+        ...(hasBracket ? [{ key: 'bracket', title: 'Quadro', body: <BracketView matches={matches} teams={byId} large /> }] : []),
         ...sideStagesOf(matches).map(side => ({ key: side, title: `Quadro da ${SIDE_LABEL[side].toLowerCase()}`, body: <BracketView matches={matches} teams={byId} stage={side} large /> })),
+        ...(running ? sideResultSlides(data) : []),
     ];
 }

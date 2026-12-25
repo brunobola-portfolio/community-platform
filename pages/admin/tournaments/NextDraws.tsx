@@ -36,7 +36,8 @@ function describe(draw: NextDraw, tournament: Doc<'tournaments'>): { text: strin
             return { text: `Já se sabe quem vai à ${draw.label}: ${draw.teams} equipas. Joga-se ao mesmo tempo que o resto, nas ${courtNoun(tournament).many} que forem ficando livres.`, button: `Sortear a ${draw.label}` };
         case 'knockout':
             if (tournament.format === 'rounds') return { text: `Jornadas terminadas. Passam as ${tournament.qualifiers ?? 8} melhores (a verde). Confira a tabela e gere a fase final.`, button: 'Gerar fase final' };
-            return { text: `Fase de grupos terminada. Passam ${tournament.groupMode === 'barrage' ? 2 : tournament.qualifiersPerGroup ?? 2} por grupo (a verde). Confira as tabelas e gere a fase final.`, button: 'Gerar fase final' };
+            if (tournament.groupMode === 'barrage') return { text: `Séries terminadas. Passam 2 por série (a verde)${tournament.consolation ? ' e as outras vão à consolação' : ''}. Confira as tabelas e gere a fase final.`, button: 'Gerar fase final' };
+            return { text: `Fase de grupos terminada. Passam ${tournament.qualifiersPerGroup ?? 2} por grupo (a verde). Confira as tabelas e gere a fase final.`, button: 'Gerar fase final' };
     }
 }
 

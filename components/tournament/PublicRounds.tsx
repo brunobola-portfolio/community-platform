@@ -4,7 +4,7 @@ import { isInPlay } from '../../convex/lib/tournament/courts';
 import { cn } from '../../utils/cn';
 import { useActiveChip } from '../../hooks/useActiveChip';
 import { currentRound, statusLabel, formatScore, roundsOf, type ViewMatch, type ViewTeam, type ViewTournament } from '../../utils/tournamentView';
-import { courtNoun, exemptText } from '../../utils/tournamentText';
+import { poolName, courtNoun, exemptText } from '../../utils/tournamentText';
 import { MatchClock } from './MatchClock';
 
 interface PublicRoundsProps {
@@ -56,7 +56,7 @@ export const PublicRounds: React.FC<PublicRoundsProps> = ({ tournament, teams, m
                     return (
                         <article key={m._id} aria-label={`${byId.get(m.teamA ?? '')?.name ?? 'A definir'} contra ${byId.get(m.teamB ?? '')?.name ?? 'A definir'}`} className={cn('rounded-2xl border bg-white p-4 dark:bg-white/[0.03]', m.status === 'played' ? 'border-slate-200 dark:border-white/10' : 'border-dashed border-slate-300 dark:border-white/15', m.status === 'void' && !m.winner && 'opacity-50')}>
                             <div className={cn('mb-2 flex justify-between font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400', large ? 'text-sm' : 'text-[11px]')}>
-                                <span>{m.table ? `${courtNoun(tournament).one} ${m.table}` : ''}{m.group ? `${m.table ? ' · ' : ''}Grupo ${m.group}` : ''}{m.thirdPlace ? `${m.table ? ' · ' : ''}3.º e 4.º lugar` : ''}</span>
+                                <span>{m.table ? `${courtNoun(tournament).one} ${m.table}` : ''}{m.group ? `${m.table ? ' · ' : ''}${poolName(tournament, m.group)}` : ''}{m.thirdPlace ? `${m.table ? ' · ' : ''}3.º e 4.º lugar` : ''}</span>
                                 {isInPlay(m) && m.startedAt !== undefined ? <MatchClock startedAt={m.startedAt} limitMinutes={tournament.timeLimitMinutes} /> : <span>{m.status === 'played' ? tournament.scoreLabel : statusLabel(m)}</span>}
                             </div>
                             <div className="space-y-1.5">

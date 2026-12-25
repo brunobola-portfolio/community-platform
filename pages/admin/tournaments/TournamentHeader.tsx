@@ -44,7 +44,7 @@ export const TournamentHeader: React.FC<TournamentHeaderProps> = ({ event, tourn
             <div className="flex flex-col gap-4 p-5 md:p-6 xl:flex-row xl:items-start xl:justify-between">
                 <div className="min-w-0">
                     <p className="text-xs font-bold uppercase tracking-widest text-brand-400">{preset.label} · {preset.format === tournament.format && preset.variant ? preset.variant : FORMAT_LABELS[tournament.format]}</p>
-                    <h2 className="mt-1 truncate text-2xl font-semibold text-white">{event.title}</h2>
+                    <h2 className="mt-1 break-words text-2xl font-semibold text-white">{event.title}</h2>
                     <p className="mt-1 text-sm text-slate-400">{formatEventDate(event.date)} · {event.location}</p>
                 </div>
                 <div className="relative flex flex-wrap gap-2 xl:justify-end">

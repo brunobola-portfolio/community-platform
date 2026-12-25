@@ -1,4 +1,4 @@
-import { BARRAGE_TEXT, courtNoun, exemptText, orderText, tableProps, tableTitle, teamSubtitle } from './tournamentText';
+import { poolName, BARRAGE_TEXT, courtNoun, exemptText, orderText, tableProps, tableTitle, teamSubtitle } from './tournamentText';
 import { matchTarget } from '../convex/lib/tournament/rules';
 import type { StandingRow } from '../convex/lib/tournament/standings';
 import { bracketBody } from './tournamentPrintBracket';
@@ -39,7 +39,7 @@ function matchBox(ctx: PrintContext, m: ViewMatch, byId: Map<string, ViewTeam>):
     const court = courtNoun(ctx.tournament).one;
     // Courts handed out on the day: leave the number to be written by hand
     const place = m.table ? `${court} ${m.table}` : ctx.tournament.freeTables ? `${court} ____` : '&nbsp;';
-    const tag = m.group ? `Grupo ${escape(m.group)}` : m.thirdPlace ? '3.º e 4.º lugar' : '';
+    const tag = m.group ? escape(poolName(ctx.tournament, m.group)) : m.thirdPlace ? '3.º e 4.º lugar' : '';
     return `<div class="match"><div class="top"><span>${place}</span><span>${tag}</span></div>${teamCell(m.teamA ? byId.get(m.teamA) : undefined, m.scoreA)}<div class="vs">contra</div>${teamCell(m.teamB ? byId.get(m.teamB) : undefined, m.scoreB)}</div>`;
 }
 
@@ -86,7 +86,7 @@ export function standingsHtml(ctx: PrintContext, printedAt: string): string {
     const final = placingsTables(ctx);
     // Next to a bracket, a table without a name would read as a second, different classification
     const bracket = ctx.matches.some((m) => m.stage === 'knockout');
-    const caption = (group?: string) => group ? `<caption>Grupo ${escape(group)}</caption>` : bracket ? `<caption>${tableTitle(ctx.tournament, ctx.matches)}</caption>` : '';
+    const caption = (group?: string) => group ? `<caption>${escape(poolName(ctx.tournament, group))}</caption>` : bracket ? `<caption>${tableTitle(ctx.tournament, ctx.matches)}</caption>` : '';
     const parts = shown.map((t) => {
         const started = t.rows.some((r) => r.played > 0);
         const rows = t.rows.map((r) => standingRow(r, ctx, byId.get(r.teamId)?.code ?? '', started)).join('');
