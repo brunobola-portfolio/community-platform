@@ -61,9 +61,16 @@ async function main() {
     return;
   }
   await close();
-  const frames = Math.round(DURATION * FPS), jobs = Number(process.env.JOBS ?? 3), t0 = Date.now();
-  const cut = Array.from({ length: jobs + 1 }, (_, i) => Math.round((frames * i) / jobs));
-  const parts = await Promise.all(cut.slice(1).map((to, i) => segment(film, FPS, cut[i], to, join(film.out, `part-${i}.mp4`))));
+  // More pieces than browsers: some scenes take five times longer, and nobody waits idle for them
+  const frames = Math.round(DURATION * FPS), jobs = Number(process.env.JOBS ?? 3), pieces = jobs * 4, t0 = Date.now();
+  const cut = Array.from({ length: pieces + 1 }, (_, i) => Math.round((frames * i) / pieces));
+  const parts = cut.slice(1).map((_, i) => join(film.out, `part-${String(i).padStart(2, "0")}.mkv`)), queue = [...parts.keys()];
+  await Promise.all(Array.from({ length: jobs }, async () => {
+    for (let i = queue.shift(); i !== undefined; i = queue.shift()) {
+      await segment(film, FPS, cut[i], cut[i + 1], parts[i]);
+      console.log(`piece ${i + 1}/${pieces} done (${((Date.now() - t0) / 1000).toFixed(0)}s)`);
+    }
+  }));
   const list = join(film.out, "parts.txt");
   writeFileSync(list, parts.map((p) => `file '${p.replaceAll("\\", "/")}'`).join("\n"));
   await ffmpeg(["-f", "concat", "-safe", "0", "-i", list, "-i", join(film.out, "soundtrack.wav"),
@@ -89,11 +96,9 @@ async function segment(film, fps, from, to, path) {
     await page.evaluate((t) => window.render(t), f / fps);
     const buf = await page.screenshot(png ? { type: "png" } : { type: "jpeg", quality: 96 });
     if (!child.stdin.write(buf)) await new Promise((r) => child.stdin.once("drain", r));
-    if ((f - from) % 150 === 0) console.log(`${path.at(-5)}: frame ${f - from}/${to - from}`);
   }
   child.stdin.end();
   await done; await close();
-  return path;
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === normalize(process.argv[1])) main().catch((e) => { console.error(e); process.exit(1); });
