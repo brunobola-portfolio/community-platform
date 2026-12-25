@@ -50,7 +50,8 @@ export const DrawPanel: React.FC<DrawPanelProps> = ({ tournament, teams, notify,
     const noun = entryNoun(tournament.teamSize);
     const seeded = active.some(t => t.seed);
     const blocker = drawBlocker(tournament, active.length);
-    const canSplitClubs = random && sharedClubs(active);
+    // In a league everyone meets everyone: there is nothing to keep apart
+    const canSplitClubs = random && tournament.format !== 'league' && sharedClubs(active);
 
     return (
         <section className="space-y-5 rounded-3xl border border-white/10 bg-white/[0.03] p-6">
