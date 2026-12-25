@@ -4,7 +4,9 @@ import { undoLastDraw } from '../convex/lib/tournament/draw';
 import { copyState, isPending as pending, type MatchState, type MatchStatus, type TeamState, type TournamentState } from '../convex/lib/tournament/model';
 import { phaseOf, type Phase } from '../convex/lib/tournament/phase';
 import type { FormatRules, MatchStage } from '../convex/lib/tournament/rules';
-import { cutoffTie, tournamentTables, type TournamentTable } from '../convex/lib/tournament/tables';
+import { finalPlacings } from '../convex/lib/tournament/placings';
+import { cutoffTies as tiesOf, type CutoffTie } from '../convex/lib/tournament/qualify';
+import { tournamentTables, type TournamentTable } from '../convex/lib/tournament/tables';
 import { playerKey } from '../convex/lib/tournament/teamNames';
 
 /**
@@ -76,7 +78,8 @@ function firstStageRound(n: number, all: ViewMatch[], teams: ViewTeam[], rules?:
         label: barrage ? BARRAGE_ROUND_LABEL[n] : `${n}.ª jornada`,
         stage,
         round: n,
-        matches: inRound.filter((m) => m.status !== 'bye'),
+        // Nor the exempt round of a team that left: void, with nobody on the other side
+        matches: inRound.filter((m) => m.status !== 'bye' && !(m.status === 'void' && !m.teamB)),
         resting,
         exempt: teams.filter((t) => exempt.has(t._id)),
         done: inRound.every((m) => !isPending(m)),
@@ -132,14 +135,9 @@ export function undoableDraw(tournament: FormatRules, teams: ViewTeam[], matches
     }
 }
 
-/** Teams level on every criterion across the line of who goes through, before the final stage is made. */
-export function cutoffTies(tournament: ViewTournament, teams: ViewTeam[], matches: ViewMatch[]): string[] {
-    if (tournament.groupMode === 'barrage') return [];
-    return tables(tournament, teams, matches).flatMap((t) => {
-        const count = qualifiersOf(tournament, t.group);
-        const tie = count ? cutoffTie(t.rows, count) : null;
-        return tie ? [t.group ? `Grupo ${t.group}: ${tie}` : tie] : [];
-    });
+/** Teams level on every criterion across the line of who goes through: the board has to choose. */
+export function cutoffTies(tournament: ViewTournament, teams: ViewTeam[], matches: ViewMatch[]): CutoffTie[] {
+    return tiesOf(tournament, tables(tournament, teams, matches));
 }
 
 /** One table per group, or a single table for a league and for rounds. */
@@ -153,35 +151,42 @@ export function qualifiersOf(tournament: ViewTournament, group: string | undefin
     return tournament.format === 'rounds' && tournament.qualifiers ? tournament.qualifiers : undefined;
 }
 
+export interface PodiumPlace { team: ViewTeam; place: number }
+
 /** Winner, runner-up and, where there is such a match, 3rd place of a bracket whose final is decided. */
-function bracketTop(bracket: ViewMatch[], byId: Map<string, ViewTeam>): (ViewTeam | undefined)[] {
+function bracketTop(bracket: ViewMatch[], byId: Map<string, ViewTeam>): PodiumPlace[] {
     const total = knockoutRoundTotal(bracket);
     const final = bracket.find((m) => m.round === total && !m.thirdPlace);
     if (!final?.winner) return [];
-    const runnerUp = final.winner === final.teamA ? final.teamB : final.teamA;
-    const third = bracket.find((m) => m.thirdPlace)?.winner;
-    return [byId.get(final.winner), runnerUp ? byId.get(runnerUp) : undefined, third ? byId.get(third) : undefined];
+    const ids = [final.winner, final.winner === final.teamA ? final.teamB : final.teamA, bracket.find((m) => m.thirdPlace)?.winner];
+    return ids.flatMap((id, i) => {
+        const team = id ? byId.get(id) : undefined;
+        return team ? [{ team, place: i + 1 }] : [];
+    });
 }
 
 /**
- * First, second and third once they are known: the knockout final and 3rd
- * place match, or the top of a finished league.
+ * The first three places once they are known, best first. A finished
+ * tournament shows its final places, shared ones included, the same as the
+ * certificates and the ranking; before that, a bracket already decided.
  */
-export function podium(tournament: ViewTournament, teams: ViewTeam[], matches: ViewMatch[]): (ViewTeam | undefined)[] {
+export function podium(tournament: ViewTournament, teams: ViewTeam[], matches: ViewMatch[]): PodiumPlace[] {
     const byId = teamIndex(teams);
     const knockout = matches.filter((m) => m.stage === 'knockout');
-    if (knockout.length) return bracketTop(knockout, byId);
-    if ((tournament.format !== 'league' && tournament.format !== 'rounds') || tournament.status !== 'finished') return [];
-    const [table] = tables(tournament, teams, matches);
-    return table.rows.filter((r) => !r.withdrawn).slice(0, 3).map((r) => byId.get(r.teamId));
+    if (tournament.status !== 'finished') return bracketTop(knockout, byId);
+    // Closed without a single result: everyone is level, and nobody won
+    if (!matches.some((m) => m.status === 'played') && !knockout.length) return [];
+    return finalPlacings(tournament, teams, matches).filter((p) => p.place <= 3).flatMap(({ teamId, place }) => {
+        const team = byId.get(teamId);
+        return team ? [{ team, place }] : [];
+    });
 }
 
 /** Who won the consolation, once its final is decided. */
 export function consolationWinner(teams: ViewTeam[], matches: ViewMatch[]): ViewTeam | undefined {
-    return bracketTop(matches.filter((m) => m.stage === 'consolation'), teamIndex(teams))[0];
+    return bracketTop(matches.filter((m) => m.stage === 'consolation'), teamIndex(teams))[0]?.team;
 }
 
-/** "Jogo adiado", "Por jogar", "Desistência"… for a status chip. */
 export const STATUS_LABEL: Record<MatchStatus, string> = {
     scheduled: 'Por jogar',
     played: 'Terminado',

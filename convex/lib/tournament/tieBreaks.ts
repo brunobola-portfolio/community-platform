@@ -18,7 +18,7 @@ export interface TieBreakText {
 
 export const TIE_BREAK_TEXT: Record<TieBreak, TieBreakText> = {
     wins: { inline: 'vitórias', label: 'Vitórias', hint: 'Mais jogos ganhos.' },
-    headToHead: { inline: 'confronto direto', label: 'Confronto direto', hint: 'Os jogos entre as equipas empatadas. Só conta se todas jogaram entre si.' },
+    headToHead: { inline: 'confronto direto', label: 'Confronto direto', hint: 'Os jogos entre as equipas empatadas, sejam duas ou mais. Só conta se todas jogaram entre si.' },
     diff: { inline: 'diferença de pontos', label: 'Diferença de pontos', hint: 'Pontos marcados menos pontos sofridos.' },
     diffNoWorst: { inline: 'diferença sem o pior jogo', label: 'Diferença sem o pior jogo', hint: 'Um dia mau não deita tudo a perder.', short: 'Dif. s/ pior' },
     diffNoBest: { inline: 'diferença sem o melhor jogo', label: 'Diferença sem o melhor jogo', hint: 'Uma goleada não decide a classificação.', short: 'Dif. s/ melhor' },

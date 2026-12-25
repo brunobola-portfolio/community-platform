@@ -40,9 +40,11 @@ function knockoutTiers(knockout: MatchState[]): string[][] {
 function tableTiers(tables: { rows: StandingRow[] }[], placed: Set<string>, byPosition: boolean): string[][] {
     const tiers = new Map<number, string[]>();
     for (const { rows } of tables) {
-        rows.filter((r) => !r.withdrawn).forEach((row, i) => {
+        const active = rows.filter((r) => !r.withdrawn);
+        active.forEach((row) => {
             if (placed.has(row.teamId)) return;
-            const tier = byPosition ? i + 1 : row.rank;
+            // Groups: the position in it, the same for teams nothing separates
+            const tier = byPosition ? active.findIndex((r) => r.rank === row.rank && !placed.has(r.teamId)) + 1 : row.rank;
             tiers.set(tier, [...(tiers.get(tier) ?? []), row.teamId]);
         });
     }

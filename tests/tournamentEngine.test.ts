@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { drawConsolation, drawFinalIfReady, drawKnockoutRound, drawNextRound, startKnockout, undoLastDraw } from '../convex/lib/tournament/draw';
-import { clearResult, setVoid, setWithdrawn } from '../convex/lib/tournament/engine';
+import { clearResult, setVoid } from '../convex/lib/tournament/engine';
+import { setWithdrawn } from '../convex/lib/tournament/withdrawal';
 import { isPending, type MatchState, type TournamentState } from '../convex/lib/tournament/model';
 import { maximumMatching } from '../convex/lib/tournament/matching';
 import { pairKey, swissRound } from '../convex/lib/tournament/pairing';

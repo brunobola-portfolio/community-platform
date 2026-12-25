@@ -628,6 +628,7 @@ export default defineSchema({
     status: v.union(v.literal("scheduled"), v.literal("played"), v.literal("postponed"), v.literal("void"), v.literal("bye")),
     thirdPlace: v.optional(v.boolean()),
     startedAt: v.optional(v.number()), // called to a court; drives the clock and the call on the venue screen
+    skipped: v.optional(v.boolean()), // void by the board ("Não se joga"), not by a withdrawal
     updatedAt: v.number(),
   }).index("by_tournament", ["tournamentId", "stage", "round"]),
 

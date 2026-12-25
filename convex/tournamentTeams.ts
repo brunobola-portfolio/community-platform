@@ -3,10 +3,11 @@ import { ConvexError, v } from "convex/values";
 import type { MutationCtx } from "./_generated/server";
 import { validateMaxLength } from "./lib/validation";
 import { MAX_TEAMS } from "./lib/tournament/rules";
+import { setWithdrawn as withdrawInState } from "./lib/tournament/withdrawal";
 import { cleanPlayers, cleanTeamName as cleanName, isAutoName } from "./lib/tournament/teamNames";
 import { nextFreeCode } from "./lib/tournament/schedule";
 import { drawFinalIfReady } from "./lib/tournament/draw";
-import { assertOpen, setWithdrawn as withdrawInState } from "./lib/tournament/engine";
+import { assertOpen } from "./lib/tournament/engine";
 import { assertSetup, change, teamsOf, touch, getTournament, refusing, requireTournament, requireTeam, type Tournament } from "./lib/tournament/store";
 
 /**
@@ -140,7 +141,7 @@ export const remove = mutation({
 
 /**
  * A team leaves mid-tournament, or comes back. Its results stay; what happens
- * to the matches it had left depends on the format (lib/tournament/engine.ts).
+ * to the matches it had left depends on the format (lib/tournament/withdrawal.ts). `undone`: a later draw was taken back.
  */
 export const setWithdrawn = mutation({
     args: { id: v.id("tournamentTeams"), withdrawn: v.boolean() },
@@ -150,9 +151,10 @@ export const setWithdrawn = mutation({
         const tournament = await getTournament(ctx, team.tournamentId);
         if (tournament.status === "setup") throw new ConvexError("Antes do sorteio, apague a equipa em vez de registar a desistência.");
         refusing(() => assertOpen(tournament.status));
-        await change(ctx, tournament, (state) => {
-            withdrawInState(state, args.id, args.withdrawn);
+        return await change(ctx, tournament, (state) => {
+            const result = withdrawInState(state, args.id, args.withdrawn);
             drawFinalIfReady(state, Math.random);
+            return result;
         });
     },
 });

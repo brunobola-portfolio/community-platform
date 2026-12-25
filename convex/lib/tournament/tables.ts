@@ -35,19 +35,19 @@ function barrageRows(rows: StandingRow[], matches: MatchState[], group: string):
     return sorted.map((row) => ({ ...row, rank: placeOf(row) ?? open }));
 }
 
+/** Teams that share a place keep it, but the ones sent to the final stage are listed first. */
+function throughFirst(rows: StandingRow[], matches: MatchState[]): StandingRow[] {
+    const through = new Set(matches.filter((m) => m.stage === 'knockout').flatMap((m) => [m.teamA, m.teamB]));
+    if (!through.size) return rows;
+    return [...rows].sort((a, b) => a.rank - b.rank || Number(through.has(b.teamId)) - Number(through.has(a.teamId)));
+}
+
 export function tournamentTables(rules: TableRules, teams: TeamState[], matches: MatchState[]): TournamentTable[] {
     if (rules.format === 'league' || rules.format === 'rounds') {
-        return [{ rows: computeStandings(teams.map(toEntry), matches.filter((m) => m.stage === 'league'), rules.scoring) }];
+        return [{ rows: throughFirst(computeStandings(teams.map(toEntry), matches.filter((m) => m.stage === 'league'), rules.scoring), matches) }];
     }
     return groupNames(teams).map((group) => {
         const rows = computeStandings(teams.filter((t) => t.group === group).map(toEntry), matches.filter((m) => m.group === group), rules.scoring);
-        return { group, rows: rules.groupMode === 'barrage' ? barrageRows(rows, matches, group) : rows };
+        return { group, rows: rules.groupMode === 'barrage' ? barrageRows(rows, matches, group) : throughFirst(rows, matches) };
     });
-}
-
-/** Two teams level on every criterion across the line of who goes through; the board should know. */
-export function cutoffTie(rows: StandingRow[], qualifiers: number): string | null {
-    const active = rows.filter((r) => !r.withdrawn);
-    const [inside, outside] = [active[qualifiers - 1], active[qualifiers]];
-    return inside && outside && inside.rank === outside.rank ? `${inside.name} e ${outside.name}` : null;
 }

@@ -85,7 +85,7 @@ export async function loadState(ctx: QueryCtx, tournament: Tournament): Promise<
     return { rules: tournament, teams, matches };
 }
 
-const MATCH_FIELDS = ["round", "slot", "group", "table", "teamA", "teamB", "scoreA", "scoreB", "winner", "status", "thirdPlace", "startedAt"] as const;
+const MATCH_FIELDS = ["round", "slot", "group", "table", "teamA", "teamB", "scoreA", "scoreB", "winner", "status", "thirdPlace", "startedAt", "skipped"] as const;
 const TEAM_FIELDS = ["group", "withdrawn"] as const;
 
 function changed<T extends object>(before: T, after: T, fields: readonly (keyof T)[]): Partial<T> | null {

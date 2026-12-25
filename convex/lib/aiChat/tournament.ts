@@ -38,7 +38,7 @@ export function tournamentSummary(data: PublicTournament) {
     estado: PHASE[publicPhase(tournament.status, done.played)],
     equipas: teams.length || undefined,
     jogos: done.total ? `${done.played} de ${done.total} jogados` : undefined,
-    podio: places.flatMap((t, i) => (t ? [`${i + 1}.º ${plain(t.name, 60)}${t.players.length ? ` (${plain(t.players.join(", "), 120)})` : ""}`] : [])),
+    podio: places.map(({ team: t, place }) => `${place}.º ${plain(t.name, 60)}${t.players.length ? ` (${plain(t.players.join(", "), 120)})` : ""}`),
     classificacao: tables(tournament, teams, matches).map((t) => compact({
       grupo: t.group,
       lugares: t.rows.slice(0, MAX_ROWS).map((r) => `${r.rank}.º ${plain(r.name, 60)}: ${r.points} pontos, ${r.played} jogos, ${r.won} vitórias`),

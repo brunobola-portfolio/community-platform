@@ -5,7 +5,8 @@
  * - In a straight knockout: whoever loses the first match they play. That is
  *   the first round, plus the second for teams that were exempt from the first
  *   (with 9 teams, one real first-round match would give a consolation of one).
- *   Semi-finalists never go: they play for the podium.
+ *   Semi-finalists never go: they play for the podium. A walkover does not add
+ *   that second round: those who already lost would wait for it.
  *
  * It is a bracket of its own, drawn once, without a 3rd place match, and never
  * changes the places of the main one.
@@ -17,8 +18,8 @@ import { isPending, stageOf, type TournamentState } from './model';
 /** Knockout rounds whose losers may go to the consolation; 0 when the bracket is too small. */
 export function consolationRounds(state: Pick<TournamentState, 'matches'>): number {
     const knockout = stageOf(state, 'knockout');
-    const unplayed = knockout.some((m) => m.round === 1 && !m.thirdPlace && (m.status === 'bye' || m.status === 'void'));
-    return Math.max(0, Math.min(unplayed ? 2 : 1, knockoutRoundTotal(knockout) - 2));
+    const exempt = knockout.some((m) => m.round === 1 && !m.thirdPlace && m.status === 'bye');
+    return Math.max(0, Math.min(exempt ? 2 : 1, knockoutRoundTotal(knockout) - 2));
 }
 
 /** Teams that lost the first match they played; meaningful once those rounds are over. */
