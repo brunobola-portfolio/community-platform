@@ -7,10 +7,10 @@
 import { propagate, settleWalkover, undoLaterDraws } from './engine';
 import { RuleError, isPending, stageOf, type MatchState, type TeamState, type TournamentState } from './model';
 import { qualifiersPerTable } from './qualify';
-import { byeScore, needsWinner } from './rules';
+import { byeScore, isBracketStage, needsWinner } from './rules';
 import { tournamentTables } from './tables';
 
-const isBracket = (m: MatchState) => m.stage === 'knockout' || m.stage === 'consolation';
+const isBracket = (m: MatchState) => isBracketStage(m.stage);
 const isOut = (state: TournamentState, id: string | undefined) => Boolean(state.teams.find((t) => t._id === id)?.withdrawn);
 const NO_RESULT = { scoreA: undefined, scoreB: undefined, winner: undefined, startedAt: undefined };
 

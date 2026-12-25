@@ -22,6 +22,7 @@ export const ScoringFields: React.FC<RuleSectionProps> = (props) => {
     const games = draft.gamesPerMatch ?? 5;
     const ranking: Ranking = scoring.rankBy === 'scored' ? 'scored' : countsWinsOnly(scoring) ? 'wins' : 'points';
     const hasFinal = draft.format !== 'league' && !(draft.format === 'rounds' && draft.qualifiers === 0);
+    const barrage = draft.format === 'groups' && draft.groupMode === 'barrage';
     const bye = byeScore(scoring);
 
     const setRanking = (value: Ranking) => {
@@ -42,8 +43,13 @@ export const ScoringFields: React.FC<RuleSectionProps> = (props) => {
             ) : (
                 <div className="grid grid-cols-2 gap-3">
                     <Field label="Ganha quem chega a" hint="Vazio: resultado livre.">
-                        <input type="number" inputMode="numeric" min={1} max={999} value={scoring.targetScore ?? ''} onChange={e => setScoring({ targetScore: toNumber(e.target.value), ...(e.target.value === '' ? { targetScoreKnockout: undefined } : {}) })} className={STD_INPUT_CLASS} />
+                        <input type="number" inputMode="numeric" min={1} max={999} value={scoring.targetScore ?? ''} onChange={e => setScoring({ targetScore: toNumber(e.target.value), ...(e.target.value === '' ? { targetScoreKnockout: undefined, targetScoreBarrage: undefined } : {}) })} className={STD_INPUT_CLASS} />
                     </Field>
+                    {barrage && scoring.targetScore !== undefined && (
+                        <Field label="Na barragem" hint="Vazio: igual. Nos campeonatos joga-se a 11.">
+                            <input type="number" inputMode="numeric" min={1} max={999} value={scoring.targetScoreBarrage ?? ''} onChange={e => setScoring({ targetScoreBarrage: toNumber(e.target.value) })} className={STD_INPUT_CLASS} />
+                        </Field>
+                    )}
                     {hasFinal && scoring.targetScore !== undefined && draft.format !== 'knockout' && (
                         <Field label="Na fase final" hint="Vazio: igual.">
                             <input type="number" inputMode="numeric" min={1} max={999} value={scoring.targetScoreKnockout ?? ''} onChange={e => setScoring({ targetScoreKnockout: toNumber(e.target.value) })} className={STD_INPUT_CLASS} />
@@ -55,7 +61,7 @@ export const ScoringFields: React.FC<RuleSectionProps> = (props) => {
                 <AdminSelect value={ranking} onChange={e => setRanking(e.target.value as Ranking)}>
                     <option value="wins">Vitórias</option>
                     <option value="points">Pontos de jogo: vitória, empate, derrota</option>
-                    <option value="scored">Total de pontos marcados (Sueca tradicional)</option>
+                    <option value="scored">Total de pontos marcados</option>
                 </AdminSelect>
             </Field>
             <RuleToggle checked={scoring.allowDraws} disabled={locked} onChange={v => setScoring({ allowDraws: v })} label="Há empates" hint="Nas eliminatórias nunca há: pede-se quem passa." />

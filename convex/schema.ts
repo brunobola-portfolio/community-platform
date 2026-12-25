@@ -574,6 +574,7 @@ export default defineSchema({
       // First to this many points wins (petanca: 13); the knockout may use another (11)
       targetScore: v.optional(v.number()),
       targetScoreKnockout: v.optional(v.number()),
+      targetScoreBarrage: v.optional(v.number()), // the decider of a pool
       // Tie-breaks in order (lib/tournament/rules.ts); unset = the order of each rankBy
       tieBreaks: v.optional(v.array(v.string())),
     }),
@@ -583,6 +584,8 @@ export default defineSchema({
     groupMode: v.optional(v.union(v.literal("all"), v.literal("barrage"))), // barrage: pools of 4, winners/losers/decider
     redraw: v.optional(v.boolean()), // new draw at every knockout round instead of a fixed bracket
     consolation: v.optional(v.boolean()), // second bracket for those out early
+    complementary: v.optional(v.boolean()), // third one, for the early losers of the consolation
+    sideThirdPlace: v.optional(v.boolean()), // those two have a 3rd place match too
     timeLimitMinutes: v.optional(v.number()),
     freeTables: v.optional(v.boolean()), // courts are handed out as they become free
     groupCount: v.optional(v.number()),
@@ -616,7 +619,7 @@ export default defineSchema({
 
   tournamentMatches: defineTable({
     tournamentId: v.id("tournaments"),
-    stage: v.union(v.literal("league"), v.literal("group"), v.literal("knockout"), v.literal("consolation")),
+    stage: v.union(v.literal("league"), v.literal("group"), v.literal("knockout"), v.literal("consolation"), v.literal("complementary")),
     round: v.number(),
     group: v.optional(v.string()),
     slot: v.number(), // order inside the round; knockout: bracket position

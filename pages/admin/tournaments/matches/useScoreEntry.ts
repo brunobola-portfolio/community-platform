@@ -28,7 +28,7 @@ export function useScoreEntry({ match, tournament, notify, run, codes }: ScoreEn
     const { fixedTotal, targetScore } = tournament.scoring;
     const ready = scores.A !== '' && scores.B !== '';
     const input: ResultInput = { scoreA: ready ? Number(scores.A) : NaN, scoreB: ready ? Number(scores.B) : NaN, winner };
-    const problem = ready ? matchResultError(tournament, match.stage, input) : null;
+    const problem = ready ? matchResultError(tournament, match, input) : null;
     // To 13 there is no tie to settle by hand: one more end is played
     const needsTieBreak = ready && input.scoreA === input.scoreB && needsWinner(tournament, match.stage) && targetScore === undefined;
 

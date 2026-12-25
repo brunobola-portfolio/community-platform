@@ -1,12 +1,14 @@
 import React from 'react';
 import { inPlay } from '../../convex/lib/tournament/courts';
+import { SIDE_LABEL } from '../../convex/lib/tournament/rules';
 import { countsWinsOnly, tableProps, tableTitle } from '../../utils/tournamentText';
-import { consolationWinner, currentRound, finalTable, podium, qualifiersOf, roundsOf, tables, teamLabel, type ViewMatch, type ViewTeam, type ViewTournament } from '../../utils/tournamentView';
+import { currentRound, finalTable, podium, qualifiersOf, roundsOf, sideResults, sideStagesOf, tables, type ViewMatch, type ViewTeam, type ViewTournament } from '../../utils/tournamentView';
 import { BracketView } from './BracketView';
 import { CallsBoard } from './CallsBoard';
 import { FinalPlacings } from './FinalPlacings';
 import { PodiumStage } from './PodiumStage';
 import { PublicRounds } from './PublicRounds';
+import { SideResults } from './SideResults';
 import { StandingsTable } from './StandingsTable';
 
 export interface Slide { key: string; title: string; body: React.ReactNode }
@@ -40,8 +42,14 @@ function podiumSlide({ tournament, teams, matches }: SlideData): Slide[] {
     const scored = tournament.scoring.rankBy === 'scored';
     const scores = decidedByTable ? new Map(tables(tournament, teams, matches)[0]?.rows.map(r => [r.teamId, scored ? r.scored : r.points])) : undefined;
     const label = scored ? tournament.scoreLabel : countsWinsOnly(tournament.scoring) ? 'vitórias' : 'pontos';
-    const consolation = consolationWinner(teams, matches);
-    return [{ key: 'podium', title: `Pódio${consolation ? ` · Consolação: ${teamLabel(consolation)}` : ''}`, body: <PodiumStage top={top} scores={scores} scoreLabel={label} /> }];
+    return [{ key: 'podium', title: 'Pódio', body: <PodiumStage top={top} scores={scores} scoreLabel={label} /> }];
+}
+
+/** The winners of the consolation and the complementary get a slide of their own, next to the podium. */
+function sideResultSlides({ teams, matches }: SlideData): Slide[] {
+    const results = sideResults(teams, matches);
+    if (!results.length) return [];
+    return [{ key: 'side-results', title: results.map(r => r.label).join(' e '), body: <SideResults results={results} large /> }];
 }
 
 const rowsPerSlide = (teams: ViewTeam[]) => (teams.some(t => t.players.length || t.club) ? ROWS_WITH_PLAYERS : ROWS);
@@ -86,11 +94,12 @@ export function venueSlides(data: SlideData): Slide[] {
     const calling = tournament.status === 'running' && inPlay(matches).length > 0;
     return [
         ...podiumSlide(data),
+        ...sideResultSlides(data),
         ...(calling ? [{ key: 'calls', title: 'A jogar agora', body: <CallsBoard tournament={tournament} matches={matches} byId={byId} large /> }] : []),
         ...finalSlides(data),
         ...tableSlides(data),
         ...roundSlides(data),
         ...(matches.some(m => m.stage === 'knockout') ? [{ key: 'bracket', title: 'Quadro', body: <BracketView matches={matches} teams={byId} large /> }] : []),
-        ...(matches.some(m => m.stage === 'consolation') ? [{ key: 'consolation', title: 'Quadro da consolação', body: <BracketView matches={matches} teams={byId} stage="consolation" large /> }] : []),
+        ...sideStagesOf(matches).map(side => ({ key: side, title: `Quadro da ${SIDE_LABEL[side].toLowerCase()}`, body: <BracketView matches={matches} teams={byId} stage={side} large /> })),
     ];
 }

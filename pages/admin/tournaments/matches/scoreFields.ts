@@ -7,7 +7,7 @@ const MAX_PAD_TARGET = 21;
 
 /** The points that win this match when they can be tapped instead of typed; undefined otherwise. */
 export function padTarget(tournament: Doc<'tournaments'>, match: ViewMatch): number | undefined {
-    const target = matchTarget(tournament.scoring, match.stage);
+    const target = matchTarget(tournament.scoring, match);
     return target !== undefined && target <= MAX_PAD_TARGET ? target : undefined;
 }
 

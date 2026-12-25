@@ -3,6 +3,7 @@ import { Expand, Megaphone, X } from 'lucide-react';
 import { inPlay } from '../../convex/lib/tournament/courts';
 import { courtNoun } from '../../utils/tournamentText';
 import { LiveQr } from './LiveQr';
+import { HowToPlaySlide } from './HowToPlay';
 import { PhoneSlide, WelcomeSlide } from './VenueWelcome';
 import { venueSlides, type Slide } from './venueSlides';
 import { phaseFor, progress, publicPhase, teamIndex, type PublicPhase, type ViewMatch, type ViewTeam, type ViewTournament } from '../../utils/tournamentView';
@@ -60,9 +61,10 @@ export const VenueScreen: React.FC<VenueScreenProps> = ({ title, when, location,
         setIndex(0);
     }
 
+    const howTo: Slide = { key: 'how-to', title: 'Como se joga', body: <HowToPlaySlide tournament={tournament} /> };
     const slides: Slide[] = phase === 'setup' || !matches.length
-        ? [{ key: 'welcome', title: 'Bem-vindos', body: <WelcomeSlide when={when} location={location} url={url} /> }]
-        : [...venueSlides({ tournament, teams, matches, byId }), { key: 'phone', title: 'Siga no telemóvel', body: <PhoneSlide url={url} /> }];
+        ? [{ key: 'welcome', title: 'Bem-vindos', body: <WelcomeSlide when={when} location={location} url={url} /> }, howTo]
+        : [...(phase === 'drawn' ? [howTo] : []), ...venueSlides({ tournament, teams, matches, byId }), { key: 'phone', title: 'Siga no telemóvel', body: <PhoneSlide url={url} /> }];
     const slide = slides[index % slides.length];
     const fresh = tournament.status === 'running' && slide.key !== 'calls'
         ? inPlay(matches).filter(m => clock.getTime() - (m.startedAt ?? 0) < FRESH_CALL_MS).sort((a, b) => (b.startedAt ?? 0) - (a.startedAt ?? 0)).slice(0, 3)

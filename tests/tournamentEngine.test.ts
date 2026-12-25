@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { drawConsolation, drawFinalIfReady, drawKnockoutRound, drawNextRound, startKnockout, undoLastDraw } from '../convex/lib/tournament/draw';
+import { drawFinalIfReady, drawKnockoutRound, drawNextRound, drawSideBracket, startKnockout, undoLastDraw } from '../convex/lib/tournament/draw';
 import { clearResult, setVoid } from '../convex/lib/tournament/engine';
 import { setWithdrawn } from '../convex/lib/tournament/withdrawal';
 import { isPending, type MatchState, type TournamentState } from '../convex/lib/tournament/model';
@@ -196,10 +196,10 @@ describe('consolation', () => {
     const eight = ordered('petanca-eliminatoria', 8);
     for (const m of eight.matches.filter((x) => x.round === 1)) win(eight, m);
     expect(phaseOf(eight).draws).toEqual([{ kind: 'consolation', teams: 4, label: 'consolação' }]);
-    expect(drawConsolation(eight, seeded(1))).toBe(4);
+    expect(drawSideBracket(eight, 'consolation', seeded(1))).toBe(4);
     const first = find(eight, 'knockout', 1, 0);
     expect(win(eight, first, first.teamB).undone).toBe(true);
-    drawConsolation(eight, seeded(1));
+    drawSideBracket(eight, 'consolation', seeded(1));
     win(eight, find(eight, 'consolation', 1, 0));
     expect(() => win(eight, first, first.teamA)).toThrow(/consolação já tem resultados/);
 
@@ -207,7 +207,7 @@ describe('consolation', () => {
     win(nine, nine.matches.find((m) => m.round === 1 && isPending(m)) as MatchState);
     expect(phaseOf(nine).draws).toEqual([]);
     for (const m of nine.matches.filter((x) => x.round === 2)) win(nine, m);
-    expect(drawConsolation(nine, seeded(1))).toBeGreaterThanOrEqual(4);
+    expect(drawSideBracket(nine, 'consolation', seeded(1))).toBeGreaterThanOrEqual(4);
   });
 
   it('after rounds or groups: everyone who did not go through', () => {

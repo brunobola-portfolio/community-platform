@@ -27,6 +27,7 @@ const scoring = v.object({
     allowDraws: v.boolean(),
     targetScore: v.optional(v.number()),
     targetScoreKnockout: v.optional(v.number()),
+    targetScoreBarrage: v.optional(v.number()),
     tieBreaks: v.optional(v.array(v.string())),
 });
 const format = v.union(v.literal("league"), v.literal("groups"), v.literal("knockout"), v.literal("rounds"));
@@ -139,6 +140,8 @@ export const updateSettings = mutation({
         qualifiers: v.optional(v.number()),
         redraw: v.optional(v.boolean()),
         consolation: v.optional(v.boolean()),
+        complementary: v.optional(v.boolean()),
+        sideThirdPlace: v.optional(v.boolean()),
         timeLimitMinutes: v.optional(v.number()), // 0 clears it
         freeTables: v.optional(v.boolean()),
         tables: v.optional(v.number()),

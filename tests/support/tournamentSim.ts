@@ -1,4 +1,4 @@
-import { drawConsolation, drawFinalIfReady, drawFirst, drawKnockoutRound, drawNextRound, startKnockout, type DrawOptions } from '../../convex/lib/tournament/draw';
+import { drawFinalIfReady, drawFirst, drawKnockoutRound, drawNextRound, drawSideBracket, startKnockout, type DrawOptions } from '../../convex/lib/tournament/draw';
 import { recordResult } from '../../convex/lib/tournament/engine';
 import { isPending, type MatchState, type TournamentState } from '../../convex/lib/tournament/model';
 import { cutoffTies } from '../../convex/lib/tournament/qualify';
@@ -38,7 +38,7 @@ export function drawn(rules: FormatRules, n: number, random: () => number, optio
 
 /** A believable result for a match, drawn when the rules allow it. */
 export function anyResult(rules: FormatRules, match: MatchState, random: () => number) {
-  const target = matchTarget(rules.scoring, match.stage);
+  const target = matchTarget(rules.scoring, match);
   if (rules.scoring.fixedTotal !== undefined) {
     const scoreA = Math.floor(random() * (rules.scoring.fixedTotal / 2));
     return { scoreA, scoreB: rules.scoring.fixedTotal - scoreA };
@@ -86,7 +86,7 @@ export function playAll(state: TournamentState, random: () => number, { leave = 
     if (draw.kind === 'round') drawNextRound(state, random);
     else if (draw.kind === 'knockout') startKnockout(state, random, anyPicks(state));
     else if (draw.kind === 'knockoutRound') drawKnockoutRound(state, random);
-    else drawConsolation(state, random);
+    else drawSideBracket(state, draw.kind, random);
   }
   throw new Error('never ended');
 }

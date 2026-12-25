@@ -4,13 +4,13 @@
  * round share a place (without a 3rd place match, both semi-finalists are
  * 3rd). Below it come the teams that never reached it, by the table; from
  * groups, all the 3rds share a place, then all the 4ths. A team that withdrew
- * before the final stage has no place. The consolation bracket never changes
- * these places: it has its own winner.
+ * before the final stage has no place. The brackets of the losers never change
+ * these places: each has its own, up to 4th.
  */
 
 import { knockoutRoundTotal } from './bracket';
 import type { MatchState, TeamState } from './model';
-import type { FormatRules } from './rules';
+import type { FormatRules, SideStage } from './rules';
 import type { StandingRow } from './standings';
 import { tournamentTables } from './tables';
 
@@ -34,6 +34,23 @@ function knockoutTiers(knockout: MatchState[]): string[][] {
         tiers.push(main.filter((m) => m.round === round && m.teamA && m.teamB).map(loserOf).filter((id) => !placed.has(id)));
     }
     return tiers.map((tier) => tier.filter((id): id is string => Boolean(id))).filter((tier) => tier.length);
+}
+
+/** Results are read out as far as 4th; two semi-finalists who did not meet share 3rd. */
+const SIDE_PLACES = 4;
+
+const withPlaces = (tiers: string[][]): Placing[] => {
+    const out: Placing[] = [];
+    for (const tier of tiers) {
+        const place = out.length + 1;
+        for (const teamId of tier) out.push({ teamId, place });
+    }
+    return out;
+};
+
+/** Places of the consolation or the complementary once its final is decided; empty before. */
+export function sidePlacings(side: SideStage, matches: MatchState[]): Placing[] {
+    return withPlaces(knockoutTiers(matches.filter((m) => m.stage === side))).filter((p) => p.place <= SIDE_PLACES);
 }
 
 /** Rows level on `rank`, best first, without anyone already placed or gone. */
@@ -60,10 +77,5 @@ export function finalPlacings(tournament: PlacingTournament, teams: TeamState[],
         const placed = new Set(tiers.flat());
         tiers.push(...tableTiers(tournamentTables(tournament, teams, matches), placed, tournament.format === 'groups'));
     }
-    const out: Placing[] = [];
-    for (const tier of tiers) {
-        const place = out.length + 1;
-        for (const teamId of tier) out.push({ teamId, place });
-    }
-    return out;
+    return withPlaces(tiers);
 }

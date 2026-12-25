@@ -17,6 +17,10 @@ export interface Plan {
     final: number[];
     /** Matches of the consolation, round by round; a straight knockout only knows them roughly. */
     consolation: number[];
+    /** Matches of the complementary, always roughly: it depends on who loses first in the consolation. */
+    complementary: number[];
+    /** Rounds of the consolation the complementary waits for. */
+    complementaryAfter: number;
     /** Teams in the final stage. */
     qualified: number;
 }
@@ -34,19 +38,25 @@ const sideBySide = (groups: number[][]): number[] => Array.from({ length: Math.m
 
 const everyoneMeets = (size: number, legs: number): number[] => Array(Math.max(0, size % 2 === 0 ? size - 1 : size) * legs).fill(Math.floor(size / 2));
 
-function knockoutConsolation(teams: number): number {
+/** Rounds of a bracket whose losers go to the next one: the second too when some teams are exempt from the first. */
+function losingRounds(teams: number): number {
+    if (teams < 2) return 0;
     const size = bracketSize(teams);
-    const rounds = roundCount(size);
+    return Math.max(0, Math.min(size === teams ? 1 : 2, roundCount(size) - 2));
+}
+
+/** Roughly how many teams lose the first match they play in a bracket this big. */
+function firstLosers(teams: number): number {
+    const early = losingRounds(teams);
+    if (!early) return 0;
+    const size = bracketSize(teams);
     const played = teams - size / 2;
-    const early = Math.min(size === teams ? 1 : 2, rounds - 2);
-    if (early < 1) return 0;
     return early === 1 ? played : Math.round((played + size / 4 + Math.max(played, size / 4)) / 2);
 }
 
 export function planOf(rules: FormatRules, teams: number): Plan {
-    const plan: Plan = { first: [], final: [], consolation: [], qualified: 0 };
+    const plan: Plan = { first: [], final: [], consolation: [], complementary: [], complementaryAfter: 0, qualified: 0 };
     if (teams < 2) return plan;
-    const third = Boolean(rules.thirdPlace);
     if (rules.format === 'league') plan.first = everyoneMeets(teams, rules.legs);
     if (rules.format === 'rounds') {
         plan.first = Array(effectiveRounds(rules.roundCount ?? DEFAULT_ROUNDS, teams)).fill(Math.floor(teams / 2));
@@ -62,19 +72,25 @@ export function planOf(rules: FormatRules, teams: number): Plan {
         plan.qualified = sizes.length * (rules.qualifiersPerGroup ?? 2);
     }
     if (rules.format === 'knockout') plan.qualified = teams;
-    plan.final = bracketRounds(plan.qualified, third);
+    plan.final = bracketRounds(plan.qualified, Boolean(rules.thirdPlace));
     if (rules.consolation && plan.qualified) {
-        plan.consolation = bracketRounds(rules.format === 'knockout' ? knockoutConsolation(teams) : teams - plan.qualified, false);
+        const inConsolation = rules.format === 'knockout' ? firstLosers(teams) : teams - plan.qualified;
+        const third = Boolean(rules.sideThirdPlace);
+        plan.consolation = bracketRounds(inConsolation, third);
+        if (rules.complementary) {
+            plan.complementary = bracketRounds(firstLosers(inConsolation), third);
+            plan.complementaryAfter = losingRounds(inConsolation);
+        }
     }
     return plan;
 }
 
-export const totalMatches = (plan: Plan) => [...plan.first, ...plan.final, ...plan.consolation].reduce((a, b) => a + b, 0);
+export const totalMatches = (plan: Plan) => [...plan.first, ...plan.final, ...plan.consolation, ...plan.complementary].reduce((a, b) => a + b, 0);
 
 /** Minutes one match takes, players to their places included: the time limit, or a figure for the target. */
 export function assumedMinutes(rules: Pick<FormatRules, 'scoring' | 'timeLimitMinutes'>, stage: MatchStage): number {
     if (rules.timeLimitMinutes) return rules.timeLimitMinutes + 5;
-    const target = matchTarget(rules.scoring, stage);
+    const target = matchTarget(rules.scoring, { stage, round: 1 });
     // Petanca: around 45 minutes to 13, 40 to 11; the same pace for other targets
     return target === undefined ? 30 : Math.max(10, Math.round((target * 3.5) / 5) * 5);
 }
@@ -83,8 +99,9 @@ export function assumedMinutes(rules: Pick<FormatRules, 'scoring' | 'timeLimitMi
 export function durationMinutes(rules: FormatRules, plan: Plan, courts: number | undefined, perMatch?: number): number {
     const waves = (matches: number) => (matches === 0 ? 0 : Math.ceil(matches / Math.max(1, courts ?? matches)));
     const first = plan.first.reduce((sum, m) => sum + waves(m), 0) * (perMatch ?? assumedMinutes(rules, 'league'));
-    // The consolation is played alongside the final stage, on the same courts
-    const together = Array.from({ length: Math.max(plan.final.length, plan.consolation.length) }, (_, r) => (plan.final[r] ?? 0) + (plan.consolation[r] ?? 0));
+    // The brackets of the losers are played alongside the final stage, on the same courts
+    const complementary = [...Array(plan.complementaryAfter).fill(0), ...plan.complementary];
+    const together = sideBySide([plan.final, plan.consolation, complementary]);
     return first + together.reduce((sum, m) => sum + waves(m), 0) * (perMatch ?? assumedMinutes(rules, 'knockout'));
 }
 

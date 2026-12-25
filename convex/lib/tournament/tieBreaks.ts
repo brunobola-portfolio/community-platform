@@ -33,6 +33,8 @@ export const SWISS_ONLY: readonly TieBreak[] = ['buchholz', 'buchholzFine'];
 
 export const PETANCA_TIE_BREAKS: TieBreak[] = ['wins', 'headToHead', 'diff', 'scored'];
 export const SWISS_TIE_BREAKS: TieBreak[] = ['wins', 'headToHead', 'diff', 'buchholz', 'scored'];
+/** Rounds ranked by points scored: one very good or very bad match should not settle a tie by itself. */
+export const SCORED_TIE_BREAKS: TieBreak[] = ['diff', 'headToHead', 'diffNoWorst', 'diffNoBest'];
 
 export function isTieBreak(value: string): value is TieBreak {
     return (TIE_BREAKS as readonly string[]).includes(value);

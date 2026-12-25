@@ -1,5 +1,5 @@
 import { DEFAULT_QUALIFIERS, DEFAULT_ROUNDS, SUECA_POINTS_PER_GAME } from './constants';
-import { PETANCA_TIE_BREAKS, SWISS_TIE_BREAKS } from './tieBreaks';
+import { PETANCA_TIE_BREAKS, SCORED_TIE_BREAKS, SWISS_TIE_BREAKS } from './tieBreaks';
 import type { FormatRules, ScoringRules, TournamentFormat } from './rules';
 
 /**
@@ -72,10 +72,16 @@ export const TOURNAMENT_PRESETS: TournamentPreset[] = [
         hint: 'Todos jogam 5 jornadas a 13 pontos. As 8 melhores vão à fase final a 11, com novo sorteio em cada ronda.',
     },
     {
-        ...PETANCA, teamSizes: [...PETANCA.teamSizes], id: 'petanca-grupos', variant: 'Grupos de 4 com barragem', format: 'groups',
+        ...PETANCA, teamSizes: [...PETANCA.teamSizes], id: 'petanca-grupos', variant: 'Séries de 4 com consolação', format: 'groups',
         scoring: petancaScoring(13),
-        rules: { groupMode: 'barrage', qualifiersPerGroup: 2, thirdPlace: true, freeTables: true },
-        hint: 'Em cada grupo passa quem ganha 2 jogos. Quem ganha 1 e perde 1 decide na barragem. Passam 2 por grupo.',
+        rules: { groupMode: 'barrage', qualifiersPerGroup: 2, thirdPlace: true, consolation: true, freeTables: true },
+        hint: 'Grupos de 4 com barragem: passam 2 ao quadro principal e os outros 2 jogam a consolação. Habitual em torneios com equipas de outros clubes.',
+    },
+    {
+        ...PETANCA, teamSizes: [...PETANCA.teamSizes], id: 'petanca-pontos', variant: 'Jornadas por pontos marcados', format: 'rounds',
+        scoring: { ...petancaScoring(11, SCORED_TIE_BREAKS), rankBy: 'scored' },
+        rules: { roundCount: DEFAULT_ROUNDS, pairing: 'random', qualifiers: DEFAULT_QUALIFIERS, redraw: true, thirdPlace: true, freeTables: true },
+        hint: 'Todos jogam 5 jornadas a 13 pontos e a tabela soma os pontos marcados, mesmo nos jogos perdidos. As 8 com mais pontos vão à fase final.',
     },
     {
         ...PETANCA, teamSizes: [...PETANCA.teamSizes], id: 'petanca-suico', variant: 'Suíço', format: 'rounds',
@@ -128,7 +134,7 @@ export function variantsOf(id: string | undefined): TournamentPreset[] {
     return family ? TOURNAMENT_PRESETS.filter((p) => p.family === family) : [];
 }
 
-export type PresetRules = Pick<FormatRules, 'format' | 'legs' | 'scoring' | 'groupCount' | 'qualifiersPerGroup' | 'groupMode' | 'roundCount' | 'pairing' | 'qualifiers' | 'redraw' | 'consolation' | 'freeTables'> & {
+export type PresetRules = Pick<FormatRules, 'format' | 'legs' | 'scoring' | 'groupCount' | 'qualifiersPerGroup' | 'groupMode' | 'roundCount' | 'pairing' | 'qualifiers' | 'redraw' | 'consolation' | 'complementary' | 'sideThirdPlace' | 'freeTables'> & {
     preset: string;
     scoreLabel: string;
     gamesPerMatch?: number;
@@ -153,6 +159,8 @@ export function presetRules(preset: TournamentPreset): PresetRules {
         qualifiers: undefined,
         redraw: undefined,
         consolation: undefined,
+        complementary: undefined,
+        sideThirdPlace: undefined,
         freeTables: undefined,
         ...preset.rules,
         thirdPlace: preset.rules?.thirdPlace ?? (preset.format !== 'league' && preset.format !== 'rounds'),

@@ -9,9 +9,9 @@ import { RuleError, matchById, type MatchState, type TournamentState } from './m
 /** Called to a court and not finished: the team and the court are taken. */
 export const isInPlay = (m: Pick<MatchState, 'status' | 'startedAt'>) => m.status === 'scheduled' && m.startedAt !== undefined;
 
-const STAGE_ORDER = { league: 0, group: 0, knockout: 1, consolation: 2 } as const;
+const STAGE_ORDER = { league: 0, group: 0, knockout: 1, consolation: 2, complementary: 3 } as const;
 
-/** Earlier rounds first, and the main bracket before the consolation. */
+/** Earlier rounds first, and the main bracket before those of the losers. */
 export function byTurn(a: MatchState, b: MatchState): number {
     return STAGE_ORDER[a.stage] - STAGE_ORDER[b.stage] || a.round - b.round || Number(Boolean(b.thirdPlace)) - Number(Boolean(a.thirdPlace)) || a.slot - b.slot;
 }

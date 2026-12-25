@@ -4,7 +4,8 @@ import type { StandingRow } from '../convex/lib/tournament/standings';
 import { bracketBody } from './tournamentPrintBracket';
 import { escapeHtml as escape, header, page, type PrintContext } from './tournamentPrintPage';
 import { qrSvg, shortUrl } from './qr';
-import { finalTable, formatScore, roundsOf, tables, teamIndex, type RoundView, type ViewMatch, type ViewTeam } from './tournamentView';
+import { howToPlay } from './tournamentHowTo';
+import { finalTable, formatScore, roundsOf, sideResults, tables, teamIndex, type PodiumPlace, type RoundView, type ViewMatch, type ViewTeam } from './tournamentView';
 
 /**
  * Printable sheets for the day: one page per round to stick on the wall and
@@ -29,7 +30,7 @@ function liveBox(ctx: PrintContext): string {
 function scoreNote({ tournament }: PrintContext, round: RoundView): string {
     const { fixedTotal } = tournament.scoring;
     if (fixedTotal) return `<div class="rest">Cada encontro soma <b>${fixedTotal}</b> ${escape(tournament.scoreLabel.toLowerCase())}${tournament.gamesPerMatch ? ` (${tournament.gamesPerMatch} jogos × 120)` : ''}.</div>`;
-    const target = matchTarget(tournament.scoring, round.stage);
+    const target = matchTarget(tournament.scoring, round);
     if (!target) return '';
     return `<div class="rest">Jogos até aos <b>${target}</b> pontos${tournament.timeLimitMinutes ? `, com limite de <b>${tournament.timeLimitMinutes} minutos</b>` : ''}.</div>`;
 }
@@ -63,11 +64,16 @@ function standingRow(row: StandingRow, ctx: PrintContext, code: string, started:
         + extra.map((c) => n(c.value(row))).join('') + (rankBy === 'scored' || winsOnly ? '' : n(`<b>${row.points}</b>`)) + '</tr>';
 }
 
-/** Final places once the tournament is over and a bracket had a say in them. */
-function placingsTable(ctx: PrintContext): string {
-    const rows = finalTable(ctx.tournament, ctx.teams, ctx.matches).map(({ team, place }) => `<tr class="${place <= 3 ? 'top3' : ''}"><td class="n">${place}.º</td><td>${escape(team.code)}</td><td>${escape(team.name)}</td><td>${escape(teamSubtitle(team))}</td></tr>`).join('');
-    return rows && `<table><caption>Classificação final</caption><thead><tr><th>#</th><th></th><th>Equipa</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
+function placesTable(caption: string, places: PodiumPlace[]): string {
+    const rows = places.map(({ team, place }) => `<tr class="${place <= 3 ? 'top3' : ''}"><td class="n">${place}.º</td><td>${escape(team.code)}</td><td>${escape(team.name)}</td><td>${escape(teamSubtitle(team))}</td></tr>`).join('');
+    return rows && `<table><caption>${escape(caption)}</caption><thead><tr><th>#</th><th></th><th>Equipa</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
 }
+
+/** Final places once the tournament is over and a bracket had a say in them, then those of the consolation and the complementary. */
+const placingsTables = ({ tournament, teams, matches }: PrintContext): string[] => [
+    placesTable('Classificação final', finalTable(tournament, teams, matches)),
+    ...sideResults(teams, matches).map(({ label, places }) => placesTable(label, places)),
+].filter(Boolean);
 
 /** The table(s) as they stand, with the print time so an old sheet is recognisable. */
 export function standingsHtml(ctx: PrintContext, printedAt: string): string {
@@ -77,7 +83,7 @@ export function standingsHtml(ctx: PrintContext, printedAt: string): string {
     const tail = rankBy === 'scored' || winsOnly ? '' : '<th>Pts</th>';
     const heads = `<th>#</th><th></th><th>Equipa</th><th>J</th><th>V</th>${winsOnly ? '' : '<th>E</th>'}<th>D</th><th>${escape(ctx.tournament.scoreLabel)}</th><th>Sofridos</th><th>Dif.</th>${extra.map((c) => `<th>${escape(c.short)}</th>`).join('')}${tail}`;
     const shown = ctx.tournament.format === 'knockout' ? [] : tables(ctx.tournament, ctx.teams, ctx.matches);
-    const final = placingsTable(ctx);
+    const final = placingsTables(ctx);
     // Next to a bracket, a table without a name would read as a second, different classification
     const bracket = ctx.matches.some((m) => m.stage === 'knockout');
     const caption = (group?: string) => group ? `<caption>Grupo ${escape(group)}</caption>` : bracket ? `<caption>${tableTitle(ctx.tournament, ctx.matches)}</caption>` : '';
@@ -86,11 +92,17 @@ export function standingsHtml(ctx: PrintContext, printedAt: string): string {
         const rows = t.rows.map((r) => standingRow(r, ctx, byId.get(r.teamId)?.code ?? '', started)).join('');
         return `<table>${caption(t.group)}<thead><tr>${heads}</tr></thead><tbody>${rows}</tbody></table>`;
     });
-    if (final) parts.unshift(final);
-    if (ctx.tournament.format === 'knockout' && !final) parts.push(bracketBody(ctx, 'knockout') || '<p>Ainda não há jogos sorteados.</p>');
+    parts.unshift(...final);
+    if (ctx.tournament.format === 'knockout' && !final.length) parts.push(bracketBody(ctx, 'knockout') || '<p>Ainda não há jogos sorteados.</p>');
     // Older tournaments print as they always did; the order is spelled out where the board chose it
     const order = shown.length && ctx.tournament.scoring.tieBreaks ? `<p class="note">${escape(barrage ? BARRAGE_TEXT : orderText(ctx.tournament.scoring))}</p>` : '';
     return page(ctx, 'classificação', `<section class="sheet">${header(ctx)}<h2>Classificação</h2>${parts.join('<br>')}${order}<footer>Impressa em ${escape(printedAt)}</footer></section>`);
+}
+
+/** "Como se joga" for the wall: up before the draw, so nobody argues about who goes where. */
+export function howToHtml(ctx: PrintContext): string {
+    const steps = howToPlay(ctx.tournament).map(({ title, text }) => `<div class="how"><b>${escape(title)}</b><p>${escape(text)}</p></div>`).join('');
+    return page(ctx, 'como se joga', `<section class="sheet">${header(ctx)}<h2>Como se joga</h2>${steps}${liveBox(ctx)}</section>`);
 }
 
 /** Team list for the registration desk: who paid, how much, a phone to call. */

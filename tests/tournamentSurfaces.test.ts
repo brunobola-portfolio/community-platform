@@ -8,7 +8,7 @@ import { nextStep, ofRound } from '../pages/admin/tournaments/nextStep';
 import { certificatesFor, certificatesHtml } from '../utils/tournamentCertificates';
 import { bracketHtml, roundSheetsHtml, standingsHtml, type PrintContext } from '../utils/tournamentPrint';
 import { exemptText, tableTitle } from '../utils/tournamentText';
-import { consolationWinner, cutoffTies, finalTable, phaseFor, podium, progress, roundsOf, undoableDraw, type ViewTeam } from '../utils/tournamentView';
+import { cutoffTies, finalTable, phaseFor, podium, progress, roundsOf, sideResults, undoableDraw, type ViewTeam } from '../utils/tournamentView';
 import { drawn, play, playAll, rulesOf, seeded } from './support/tournamentSim';
 
 /** The state of the engine as the screens and the paper receive it. */
@@ -146,11 +146,13 @@ describe('certificates', () => {
     expect(players[0]).toMatchObject({ name: `Ana ${others[0]._id}`, detail: expect.stringContaining('Equipa') });
   });
 
-  it('podium: the first three places and whoever won the consolation', () => {
+  it('podium: the first three places, and those of the consolation', () => {
     const list = certificatesFor(finished, { kind: 'podium', per: 'team' });
-    expect(list.map((c) => c.place ?? 'consolação')).toEqual([1, 2, 3, 'consolação']);
+    // Without a 3rd place match there, both semi-finalists of the consolation are 3rd
+    expect(list.map((c) => `${c.side ?? 'principal'} ${c.place}`)).toEqual(['principal 1', 'principal 2', 'principal 3', 'consolation 1', 'consolation 2', 'consolation 3', 'consolation 3']);
+    expect(certificatesHtml(finished, { kind: 'podium', per: 'team' })).toContain('1.º lugar da consolação');
     expect(list[0].name).toBe(podium(finished.tournament, finished.teams, finished.matches)[0]?.team.name);
-    expect(list[3].name).toBe(consolationWinner(finished.teams, finished.matches)?.name);
+    expect(list[3].name).toBe(sideResults(finished.teams, finished.matches)[0].places[0].team.name);
   });
 
   it('carry the year when the date is known', () => {

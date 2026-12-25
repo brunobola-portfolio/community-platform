@@ -4,6 +4,7 @@ import { ChevronDown } from 'lucide-react';
 import { api } from '../../../../convex/_generated/api';
 import type { Doc, Id } from '../../../../convex/_generated/dataModel';
 import { isInPlay } from '../../../../convex/lib/tournament/courts';
+import { SIDE_LABEL, isSideStage } from '../../../../convex/lib/tournament/rules';
 import { MatchClock } from '../../../../components/tournament/MatchClock';
 import { statusLabel, type ViewMatch } from '../../../../utils/tournamentView';
 import { courtNoun } from '../../../../utils/tournamentText';
@@ -32,7 +33,7 @@ export const MatchHeader: React.FC<MatchHeaderProps> = ({ match, tournament, tab
         <header className="mb-3 flex items-center justify-between gap-2 text-xs">
             <div className="flex flex-wrap items-center gap-2">
                 {match.group && <span className={TAG}>Grupo {match.group}</span>}
-                {match.stage === 'consolation' && <span className={TAG}>Consolação</span>}
+                {isSideStage(match.stage) && <span className={TAG}>{SIDE_LABEL[match.stage]}</span>}
                 {match.thirdPlace && <span className={TAG}>3.º e 4.º lugar</span>}
                 {choosable && (
                     <label className="flex items-center gap-1 text-slate-400">

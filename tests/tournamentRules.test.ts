@@ -12,32 +12,32 @@ const order = (ids: string, matches: StandingMatch[], tieBreaks: TieBreak[]) =>
 describe('first to 13', () => {
   const rules = rulesOf('petanca');
   it('the winner has exactly the target and the loser less', () => {
-    expect(matchResultError(rules, 'league', { scoreA: 13, scoreB: 8 })).toBeNull();
-    expect(matchResultError(rules, 'league', { scoreA: 0, scoreB: 13 })).toBeNull();
-    expect(matchResultError(rules, 'league', { scoreA: 12, scoreB: 8 })).toMatch(/exatamente 13/);
-    expect(matchResultError(rules, 'league', { scoreA: 14, scoreB: 8 })).toMatch(/ninguém pode ter 14/);
-    expect(matchResultError(rules, 'league', { scoreA: 13, scoreB: 13 })).toMatch(/Só uma equipa/);
+    expect(matchResultError(rules, { stage: 'league', round: 1 }, { scoreA: 13, scoreB: 8 })).toBeNull();
+    expect(matchResultError(rules, { stage: 'league', round: 1 }, { scoreA: 0, scoreB: 13 })).toBeNull();
+    expect(matchResultError(rules, { stage: 'league', round: 1 }, { scoreA: 12, scoreB: 8 })).toMatch(/exatamente 13/);
+    expect(matchResultError(rules, { stage: 'league', round: 1 }, { scoreA: 14, scoreB: 8 })).toMatch(/ninguém pode ter 14/);
+    expect(matchResultError(rules, { stage: 'league', round: 1 }, { scoreA: 13, scoreB: 13 })).toMatch(/Só uma equipa/);
   });
 
   it('the final stage may use another target', () => {
-    expect(matchTarget(rules.scoring, 'knockout')).toBe(11);
-    expect(matchResultError(rules, 'knockout', { scoreA: 11, scoreB: 9 })).toBeNull();
-    expect(matchResultError(rules, 'knockout', { scoreA: 13, scoreB: 9 })).toMatch(/acaba aos 11/);
-    expect(matchTarget({ ...rules.scoring, targetScoreKnockout: undefined }, 'consolation')).toBe(13);
+    expect(matchTarget(rules.scoring, { stage: 'knockout', round: 1 })).toBe(11);
+    expect(matchResultError(rules, { stage: 'knockout', round: 1 }, { scoreA: 11, scoreB: 9 })).toBeNull();
+    expect(matchResultError(rules, { stage: 'knockout', round: 1 }, { scoreA: 13, scoreB: 9 })).toMatch(/acaba aos 11/);
+    expect(matchTarget({ ...rules.scoring, targetScoreKnockout: undefined }, { stage: 'consolation', round: 1 })).toBe(13);
   });
 
   it('against the clock the winner may stop short, never go over, and a level score is played on', () => {
     const timed = { ...rules, timeLimitMinutes: 45 };
-    expect(matchResultError(timed, 'league', { scoreA: 9, scoreB: 7 })).toBeNull();
-    expect(matchResultError(timed, 'league', { scoreA: 14, scoreB: 7 })).toMatch(/acaba aos 13/);
-    expect(matchResultError(timed, 'league', { scoreA: 7, scoreB: 7 })).toMatch(/mais uma mão/);
-    expect(matchResultError(timed, 'knockout', { scoreA: 7, scoreB: 7 })).toMatch(/mais uma mão/);
+    expect(matchResultError(timed, { stage: 'league', round: 1 }, { scoreA: 9, scoreB: 7 })).toBeNull();
+    expect(matchResultError(timed, { stage: 'league', round: 1 }, { scoreA: 14, scoreB: 7 })).toMatch(/acaba aos 13/);
+    expect(matchResultError(timed, { stage: 'league', round: 1 }, { scoreA: 7, scoreB: 7 })).toMatch(/mais uma mão/);
+    expect(matchResultError(timed, { stage: 'knockout', round: 1 }, { scoreA: 7, scoreB: 7 })).toMatch(/mais uma mão/);
   });
 
   it('a pool with a decider needs a winner even in a game with draws', () => {
     const pools = rulesOf('futsal', { groupMode: 'barrage' });
-    expect(matchResultError(pools, 'group', { scoreA: 1, scoreB: 1 })).toMatch(/quem passa/);
-    expect(matchResultError(rulesOf('futsal'), 'group', { scoreA: 1, scoreB: 1 })).toBeNull();
+    expect(matchResultError(pools, { stage: 'group', round: 1 }, { scoreA: 1, scoreB: 1 })).toMatch(/quem passa/);
+    expect(matchResultError(rulesOf('futsal'), { stage: 'group', round: 1 }, { scoreA: 1, scoreB: 1 })).toBeNull();
   });
 
   it('the exempt team wins 13–7, 11–7, and in proportion in other games', () => {
@@ -62,14 +62,14 @@ describe('first to 13', () => {
 describe('presets', () => {
   it('shows one card per game and the ways of playing petanca behind it', () => {
     expect(presetFamilies().filter((p) => p.family === 'petanca').map((p) => p.id)).toEqual(['petanca']);
-    expect(variantsOf('petanca-suico').map((p) => p.variant)).toEqual(['Jornadas e fase final', 'Grupos de 4 com barragem', 'Suíço', 'Eliminatória direta']);
+    expect(variantsOf('petanca-suico').map((p) => p.variant)).toEqual(['Jornadas e fase final', 'Séries de 4 com consolação', 'Jornadas por pontos marcados', 'Suíço', 'Eliminatória direta']);
     expect(variantsOf('sueca')).toEqual([]);
     expect(presetForModality('Torneio de Petanca').id).toBe('petanca');
   });
 
   it('decides every rule, so nothing is left from the preset before', () => {
     const keys = Object.keys(presetRules(findPreset('sueca'))).sort();
-    for (const id of ['petanca', 'petanca-grupos', 'petanca-suico', 'futsal', 'snooker']) expect(Object.keys(presetRules(findPreset(id))).sort()).toEqual(keys);
+    for (const id of ['petanca', 'petanca-grupos', 'petanca-pontos', 'petanca-suico', 'futsal', 'snooker']) expect(Object.keys(presetRules(findPreset(id))).sort()).toEqual(keys);
     expect(presetRules(findPreset('petanca'))).toMatchObject({ format: 'rounds', roundCount: 5, qualifiers: 8, redraw: true, thirdPlace: true });
     expect(presetRules(findPreset('futsal'))).toMatchObject({ groupCount: 2, qualifiersPerGroup: 2, thirdPlace: true, redraw: undefined });
   });

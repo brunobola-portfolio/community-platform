@@ -8,9 +8,9 @@
 
 import { knockoutRoundTotal, nextPosition } from './bracket';
 import { barrageFeeds } from './barrage';
-import { consolationRounds } from './consolation';
+import { FILLED_FROM, drawnFromLosers, firstMatchRounds } from './consolation';
 import { RuleError, matchById, stageOf, type MatchState, type TournamentState } from './model';
-import { matchResultError, needsWinner, resultSide, type ResultInput } from './rules';
+import { SIDE_LABEL, SIDE_STAGES, isBracketStage, matchResultError, needsWinner, resultSide, type ResultInput } from './rules';
 
 const FINISHED = 'O torneio está terminado. Carregue em «Reabrir» para corrigir.';
 
@@ -28,7 +28,7 @@ export function feedsOf(state: TournamentState, match: MatchState): Feed[] {
             return target ? [{ match: target, side: feed.side, takes: feed.takes }] : [];
         });
     }
-    if ((match.stage !== 'knockout' && match.stage !== 'consolation') || match.thirdPlace) return [];
+    if (!isBracketStage(match.stage) || match.thirdPlace) return [];
     if (match.stage === 'knockout' && state.rules.redraw) return [];
     const bracket = stageOf(state, match.stage);
     const rounds = knockoutRoundTotal(bracket);
@@ -96,20 +96,22 @@ export function assertGroupsOpen(state: TournamentState) {
 
 /**
  * Draws made from the outcome that is about to change: the next knockout round
- * when each round is drawn again, and the consolation bracket. Taken back if
- * nobody played them yet, refused otherwise. Returns true when one was undone.
+ * when each round is drawn again, and the bracket its losers go to. Taken back
+ * if nobody played them yet, refused otherwise. Returns true when one was undone.
  */
 export function undoLaterDraws(state: TournamentState, match: MatchState): boolean {
-    if (match.stage !== 'knockout' || match.thirdPlace) return false;
-    const later = state.rules.redraw ? stageOf(state, 'knockout').filter((m) => m.round > match.round) : [];
+    if (!isBracketStage(match.stage) || match.thirdPlace) return false;
+    const later = match.stage === 'knockout' && state.rules.redraw ? stageOf(state, 'knockout').filter((m) => m.round > match.round) : [];
     if (later.some((m) => m.status === 'played')) {
         throw new RuleError('A ronda seguinte já foi sorteada e tem resultados. Anule primeiro esses resultados e depois corrija este.');
     }
-    const consolation = state.rules.format === 'knockout' && match.round <= consolationRounds(state) ? stageOf(state, 'consolation') : [];
-    if (consolation.some((m) => m.status === 'played')) {
-        throw new RuleError('A consolação já tem resultados e depende deste jogo. Anule primeiro os resultados da consolação.');
+    const side = SIDE_STAGES.find((s) => FILLED_FROM[s] === match.stage && drawnFromLosers(state, s));
+    const losers = side && match.round <= firstMatchRounds(state, match.stage) ? stageOf(state, side) : [];
+    if (side && losers.some((m) => m.status === 'played')) {
+        const name = SIDE_LABEL[side].toLowerCase();
+        throw new RuleError(`A ${name} já tem resultados e depende deste jogo. Anule primeiro os resultados da ${name}.`);
     }
-    const gone = new Set([...later, ...consolation]);
+    const gone = new Set([...later, ...losers]);
     state.matches = state.matches.filter((m) => !gone.has(m));
     return gone.size > 0;
 }
@@ -119,9 +121,8 @@ export function recordResult(state: TournamentState, id: string, input: ResultIn
     const match = matchById(state, id);
     if (match.status === 'bye' || match.status === 'void') throw new RuleError('Este jogo não se disputa (folga, desistência ou «Não se joga»).');
     if (!match.teamA || !match.teamB) throw new RuleError('Ainda não se sabe quem joga este jogo.');
-    const bracket = match.stage === 'knockout' || match.stage === 'consolation';
-    if (!bracket) assertGroupsOpen(state);
-    const problem = matchResultError(state.rules, match.stage, input);
+    if (!isBracketStage(match.stage)) assertGroupsOpen(state);
+    const problem = matchResultError(state.rules, match, input);
     if (problem) throw new RuleError(problem);
     const side = resultSide(input);
     const winner = side === 'A' ? match.teamA : side === 'B' ? match.teamB : undefined;
@@ -139,7 +140,7 @@ export function recordResult(state: TournamentState, id: string, input: ResultIn
 export function clearResult(state: TournamentState, id: string): { undone: boolean } {
     const match = matchById(state, id);
     if (match.status !== 'played') return { undone: false };
-    if (match.stage !== 'knockout' && match.stage !== 'consolation') assertGroupsOpen(state);
+    if (!isBracketStage(match.stage)) assertGroupsOpen(state);
     let undone = false;
     if (needsWinner(state.rules, match.stage)) {
         undone = undoLaterDraws(state, match);
@@ -153,7 +154,7 @@ export function clearResult(state: TournamentState, id: string): { undone: boole
 /** "Não se joga": a league or group match that will not take place counts for nobody. */
 export function setVoid(state: TournamentState, id: string, voided: boolean) {
     const match = matchById(state, id);
-    if (match.stage === 'knockout' || match.stage === 'consolation') throw new RuleError('Um jogo da fase final precisa de um vencedor: lance o resultado ou registe a desistência.');
+    if (isBracketStage(match.stage)) throw new RuleError('Um jogo da fase final precisa de um vencedor: lance o resultado ou registe a desistência.');
     if (needsWinner(state.rules, match.stage)) throw new RuleError('Num grupo com barragem cada jogo decide quem joga a seguir: lance o resultado ou registe a desistência.');
     assertGroupsOpen(state);
     if (voided) {

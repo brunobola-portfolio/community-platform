@@ -4,6 +4,7 @@ import { ArrowRight, Loader2, Shuffle, Undo2 } from 'lucide-react';
 import { Button } from '../../../components/ui/UIComponents';
 import { api } from '../../../convex/_generated/api';
 import type { Doc, Id } from '../../../convex/_generated/dataModel';
+import { SIDE_LABEL } from '../../../convex/lib/tournament/rules';
 import type { NextDraw } from '../../../convex/lib/tournament/phase';
 import { cutoffTies, phaseFor, undoableDraw, type ViewMatch, type ViewTeam } from '../../../utils/tournamentView';
 import { ConfirmAction } from './ConfirmAction';
@@ -30,7 +31,8 @@ function describe(draw: NextDraw, tournament: Doc<'tournaments'>): { text: strin
         case 'knockoutRound':
             return { text: 'Ronda completa. Quem ganhou volta a ser sorteado.', button: `Sortear ${plural(draw.label) ? (draw.label.startsWith('Meias') ? 'as ' : 'os ') : 'a '}${lowered(draw.label)}` };
         case 'consolation':
-            return { text: `Já se sabe quem vai à consolação: ${draw.teams} equipas.`, button: 'Sortear a consolação' };
+        case 'complementary':
+            return { text: `Já se sabe quem vai à ${draw.label}: ${draw.teams} equipas. Joga-se ao mesmo tempo, nas pistas ou mesas livres.`, button: `Sortear a ${draw.label}` };
         case 'knockout':
             if (tournament.format === 'rounds') return { text: `Jornadas terminadas. Passam as ${tournament.qualifiers ?? 8} melhores (a verde). Confira a tabela e gere a fase final.`, button: 'Gerar fase final' };
             return { text: `Fase de grupos terminada. Passam ${tournament.groupMode === 'barrage' ? 2 : tournament.qualifiersPerGroup ?? 2} por grupo (a verde). Confira as tabelas e gere a fase final.`, button: 'Gerar fase final' };
@@ -42,7 +44,7 @@ export const NextDraws: React.FC<NextDrawsProps> = ({ tournament, teams, matches
     const startKnockout = useMutation(api.tournamentMatches.startKnockout);
     const nextRound = useMutation(api.tournamentMatches.drawNextRound);
     const nextKnockout = useMutation(api.tournamentMatches.drawKnockoutRound);
-    const consolation = useMutation(api.tournamentMatches.drawConsolation);
+    const sideBracket = useMutation(api.tournamentMatches.drawSideBracket);
     const undo = useMutation(api.tournamentMatches.undoDraw);
     const { busy, run } = useRun(notify);
     const [asking, setAsking] = useState(false);
@@ -60,7 +62,7 @@ export const NextDraws: React.FC<NextDrawsProps> = ({ tournament, teams, matches
     const work = (draw: NextDraw) => {
         if (draw.kind === 'round') return run(() => nextRound(args), n => `${n}.ª jornada sorteada.`);
         if (draw.kind === 'knockoutRound') return run(() => nextKnockout(args), name => `${name}: sorteio feito.`);
-        if (draw.kind === 'consolation') return run(() => consolation(args), n => `Consolação sorteada com ${n} equipas.`);
+        if (draw.kind === 'consolation' || draw.kind === 'complementary') return run(() => sideBracket({ ...args, side: draw.kind }), n => `${SIDE_LABEL[draw.kind]} sorteada com ${n} equipas.`);
         return run(() => startKnockout({ ...args, picks: chosen.length ? chosen as Id<'tournamentTeams'>[] : undefined }), r => `Fase final gerada com ${r.count} equipas.${r.consolation ? ` As outras ${r.consolation} vão à consolação.` : ''}`);
     };
 

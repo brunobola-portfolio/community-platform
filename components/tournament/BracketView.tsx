@@ -2,13 +2,14 @@ import React from 'react';
 import { Trophy } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { knockoutRoundTotal, roundName } from '../../convex/lib/tournament/bracket';
+import type { BracketStage } from '../../convex/lib/tournament/rules';
 import { formatScore, type ViewMatch, type ViewTeam } from '../../utils/tournamentView';
 
 interface BracketViewProps {
     matches: ViewMatch[];
     teams: Map<string, ViewTeam>;
-    /** The main bracket, or the one of the consolation. */
-    stage?: 'knockout' | 'consolation';
+    /** The main bracket, or one of those of the losers. */
+    stage?: BracketStage;
     /** Backoffice: clicking a match opens it for the result. */
     onSelect?: (match: ViewMatch) => void;
     large?: boolean;

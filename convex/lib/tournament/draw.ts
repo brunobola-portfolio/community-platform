@@ -1,18 +1,18 @@
 /**
  * Every draw of a tournament: the first one, the next Swiss round, the final
- * stage, the next knockout round when each is drawn again, the consolation.
+ * stage, the next knockout round when each is drawn again, the brackets of the losers.
  * Pure: it adds matches to the tournament in memory and refuses, in words,
  * what cannot be drawn.
  */
 
 import { bracketSize, buildBracket, knockoutRoundTotal, roundName, seedOrder, type BracketMatch } from './bracket';
 import { addBarrageGroups, barrageError, barrageGroups } from './barrage';
-import { consolationDue, knockoutConsolationTeams } from './consolation';
+import { FILLED_FROM, drawnFromLosers, firstMatchLosers, sideDrawDue } from './consolation';
 import { settleWalkover } from './engine';
 import { RuleError, activeTeams, addMatch, isPending, stageOf, type MatchState, type TournamentState } from './model';
 import { clubKey, effectiveRounds, historyOf, randomRounds, reduceClashes, sharing, swissOrder, swissRound, type Meeting, type Random } from './pairing';
 import { qualified } from './qualify';
-import { DEFAULT_ROUNDS, byeScore } from './rules';
+import { DEFAULT_ROUNDS, SIDE_LABEL, byeScore, isBracketStage, type BracketStage, type SideStage } from './rules';
 import { MAX_MATCHES, assignTables, groupName, groupsError, roundRobin, roundRobinMatchCount, shuffle, splitIntoGroups, type Round } from './schedule';
 import { tournamentTables } from './tables';
 
@@ -28,7 +28,7 @@ function tablesFor(state: TournamentState, count: number): (number | undefined)[
     return state.rules.freeTables ? Array(count).fill(undefined) : assignTables(count, state.rules.tables);
 }
 
-function addBracket(state: TournamentState, stage: 'knockout' | 'consolation', bracket: BracketMatch[]) {
+function addBracket(state: TournamentState, stage: BracketStage, bracket: BracketMatch[]) {
     const tables = tablesFor(state, bracket.filter((m) => m.round === 1 && !m.bye).length);
     let next = 0;
     for (const m of bracket) {
@@ -190,7 +190,7 @@ export function startKnockout(state: TournamentState, random: Random, picks: str
     if (through.length < 2) throw new RuleError('Não há equipas apuradas suficientes para a fase final.');
     addKnockout(state, state.rules.redraw ? drawSeeds(state, through, random) : through);
     const consolation = state.rules.consolation && rest.length >= 2 ? rest.length : 0;
-    if (consolation) addBracket(state, 'consolation', buildBracket(rest, false));
+    if (consolation) addBracket(state, 'consolation', buildBracket(rest, Boolean(state.rules.sideThirdPlace)));
     return { count: through.length, consolation };
 }
 
@@ -228,12 +228,14 @@ export function drawFinalIfReady(state: TournamentState, random: Random): boolea
     return true;
 }
 
-export function drawConsolation(state: TournamentState, random: Random): number {
-    if (!state.rules.consolation) throw new RuleError('Este torneio não tem consolação: não foi ligada em Regras antes do sorteio.');
-    if (stageOf(state, 'consolation').length) throw new RuleError('A consolação já foi sorteada.');
-    if (!consolationDue(state)) throw new RuleError('Ainda não se sabe quem vai à consolação: acabe primeiro os jogos da ronda.');
-    const teams = knockoutConsolationTeams(state);
-    addBracket(state, 'consolation', buildBracket(shuffle(teams, random), false));
+/** Draws a bracket for the teams that lost early in another; returns how many are in it. */
+export function drawSideBracket(state: TournamentState, side: SideStage, random: Random): number {
+    const name = SIDE_LABEL[side].toLowerCase();
+    if (stageOf(state, side).length) throw new RuleError(`A ${name} já foi sorteada.`);
+    if (!drawnFromLosers(state, side)) throw new RuleError(`Este torneio não tem ${name} por sortear: não foi ligada em Regras antes do sorteio.`);
+    if (!sideDrawDue(state, side)) throw new RuleError(`Ainda não se sabe quem vai à ${name}: acabe primeiro os jogos da ronda.`);
+    const teams = firstMatchLosers(state, FILLED_FROM[side]);
+    addBracket(state, side, buildBracket(shuffle(teams, random), Boolean(state.rules.sideThirdPlace)));
     return teams.length;
 }
 
@@ -259,7 +261,7 @@ export function undoLastDraw(state: TournamentState): string {
         return label;
     }
     if (knockout.length && state.rules.format !== 'knockout') {
-        takeBack(state, [...knockout, ...stageOf(state, 'consolation')]);
+        takeBack(state, state.matches.filter((m) => isBracketStage(m.stage)));
         return 'Fase final';
     }
     throw new RuleError('Não há nenhum sorteio seguinte para anular. Para repetir o primeiro, use «Refazer sorteio».');

@@ -1,6 +1,7 @@
 import { finalPlacings } from '../convex/lib/tournament/placings';
+import { SIDE_LABEL, type SideStage } from '../convex/lib/tournament/rules';
 import { brandColor, escapeHtml, type PrintContext } from './tournamentPrintPage';
-import { consolationWinner, type ViewTeam } from './tournamentView';
+import { sideResults, type ViewTeam } from './tournamentView';
 
 /**
  * Certificates to hand out at the prize-giving: A4 landscape, in the
@@ -18,13 +19,13 @@ export interface Certificate {
     detail: string;
     /** 1, 2 or 3 on a podium certificate. */
     place?: number;
-    /** Winner of the consolation. */
-    consolation?: boolean;
+    /** The place is one of the consolation or of the complementary. */
+    side?: SideStage;
 }
 
 const joined = (parts: (string | undefined)[]) => parts.filter(Boolean).join(' · ');
 
-function forTeam(team: ViewTeam, per: CertificateOptions['per'], prize: Pick<Certificate, 'place' | 'consolation'>): Certificate[] {
+function forTeam(team: ViewTeam, per: CertificateOptions['per'], prize: Pick<Certificate, 'place' | 'side'>): Certificate[] {
     const players = team.players.map((p) => p.trim()).filter(Boolean);
     if (per === 'team' || !players.length) {
         // In individual games the team is the player: do not print the same name twice
@@ -44,8 +45,9 @@ export function certificatesFor(ctx: Pick<PrintContext, 'tournament' | 'teams' |
         const team = byId.get(teamId);
         return team ? forTeam(team, per, { place }) : [];
     });
-    const consolation = tournament.status === 'finished' ? consolationWinner(teams, matches) : undefined;
-    return [...podium, ...(consolation ? forTeam(consolation, per, { consolation: true }) : [])];
+    if (tournament.status !== 'finished') return podium;
+    const sides = sideResults(teams, matches).flatMap(({ stage, places }) => places.filter((p) => p.place <= 3).flatMap(({ team, place }) => forTeam(team, per, { place, side: stage })));
+    return [...podium, ...sides];
 }
 
 const MEDAL: Record<number, [string, string]> = { 1: ['#f5c542', '#8a6410'], 2: ['#cfd6de', '#5b6672'], 3: ['#dd9a5b', '#7a4413'] };
@@ -67,8 +69,9 @@ const nameSize = (name: string) => (name.length > 44 ? 'xs' : name.length > 28 ?
 
 function sheet(ctx: PrintContext, c: Certificate): string {
     const logo = ctx.brand.logoUrl ? `<img class="logo" src="${escapeHtml(ctx.brand.logoUrl)}" alt="">` : '';
-    const heading = c.place ? 'Diploma de honra' : c.consolation ? 'Diploma da consolação' : 'Certificado de participação';
-    const deed = c.place ? `pelo <b>${c.place}.º lugar</b> em` : c.consolation ? 'por <b>vencer a consolação</b> em' : 'pela participação em';
+    const side = c.side ? ` da ${SIDE_LABEL[c.side].toLowerCase()}` : '';
+    const heading = !c.place ? 'Certificado de participação' : side ? `Diploma${side}` : 'Diploma de honra';
+    const deed = c.place ? `pelo <b>${c.place}.º lugar${side}</b> em` : 'pela participação em';
     return `<section class="cert"><div class="frame"><div class="brand">${logo}<span>${escapeHtml(ctx.brand.siteName)}</span></div>${c.place ? medal(c.place) : ''}<h1>${heading}</h1><p class="to">Atribuído a</p><p class="who ${nameSize(c.name)}">${escapeHtml(c.name)}</p>${c.detail ? `<p class="detail">${escapeHtml(c.detail)}</p>` : ''}<p class="deed">${deed}</p><p class="event">${escapeHtml(ctx.title)}</p><p class="when">${escapeHtml(certificateDate(ctx))}</p><div class="sign"><span>A Direção</span><span>A organização</span></div></div></section>`;
 }
 

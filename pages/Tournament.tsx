@@ -6,6 +6,8 @@ import { api } from '../convex/_generated/api';
 import { PageMeta } from '../components/PageMeta';
 import { Button } from '../components/ui/UIComponents';
 import { FinalPlacings } from '../components/tournament/FinalPlacings';
+import { HowToPlay } from '../components/tournament/HowToPlay';
+import { SideResults } from '../components/tournament/SideResults';
 import { StandingsTable } from '../components/tournament/StandingsTable';
 import { BracketView } from '../components/tournament/BracketView';
 import { CallsBoard } from '../components/tournament/CallsBoard';
@@ -13,8 +15,9 @@ import { PublicRounds } from '../components/tournament/PublicRounds';
 import { PodiumStrip } from '../components/tournament/PodiumStrip';
 import { VenueScreen } from '../components/tournament/VenueScreen';
 import { absoluteUrl, eventPath, formatEventDate, tournamentPath } from '../utils/share';
-import { consolationWinner, finalTable, phaseFor, podium, progress, publicPhase, qualifiersOf, tables, teamIndex, teamLabel, type PublicPhase } from '../utils/tournamentView';
+import { finalTable, phaseFor, podium, progress, publicPhase, qualifiersOf, sideResults, sideStagesOf, tables, teamIndex, type PublicPhase } from '../utils/tournamentView';
 import { inPlay } from '../convex/lib/tournament/courts';
+import { SIDE_LABEL } from '../convex/lib/tournament/rules';
 import { BARRAGE_TEXT, orderText, tableProps, tableTitle } from '../utils/tournamentText';
 import { cn } from '../utils/cn';
 
@@ -44,7 +47,7 @@ export const TournamentPage: React.FC = () => {
     const derived = useMemo(() => {
         if (!data?.tournament) return null;
         const { tournament, teams, matches } = data;
-        return { byId: teamIndex(teams), groupTables: tables(tournament, teams, matches), top: podium(tournament, teams, matches), final: finalTable(tournament, teams, matches), consolation: consolationWinner(teams, matches), progress: progress(matches, phaseFor(tournament, teams, matches).undrawn) };
+        return { byId: teamIndex(teams), groupTables: tables(tournament, teams, matches), top: podium(tournament, teams, matches), final: finalTable(tournament, teams, matches), sides: sideResults(teams, matches), progress: progress(matches, phaseFor(tournament, teams, matches).undrawn) };
     }, [data]);
 
     if (data === undefined) {
@@ -82,6 +85,7 @@ export const TournamentPage: React.FC = () => {
 
     const hasTable = tournament.format !== 'knockout';
     const hasBracket = matches.some(m => m.stage === 'knockout');
+    const sides = sideStagesOf(matches);
     const views: { id: View; label: string }[] = [
         ...(hasTable || derived.final.length ? [{ id: 'table' as const, label: 'Classificação' }] : []),
         { id: 'rounds', label: hasTable ? 'Jornadas' : 'Jogos' },
@@ -112,11 +116,7 @@ export const TournamentPage: React.FC = () => {
             </header>
 
             {derived.top[0] && <PodiumStrip top={derived.top} className="mt-8" />}
-            {derived.consolation && (
-                <p className="mt-3 flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300">
-                    <Trophy size={16} className="shrink-0 text-brand-600 dark:text-brand-400" aria-hidden="true" /> Vencedor da consolação: <b className="text-slate-900 dark:text-white">{teamLabel(derived.consolation)}</b>
-                </p>
-            )}
+            <SideResults results={derived.sides} className="mt-3" />
             {tournament.status === 'running' && inPlay(matches).length > 0 && (
                 <section className="mt-8 space-y-3">
                     <h2 className={SECTION_TITLE}>A jogar agora</h2>
@@ -147,13 +147,19 @@ export const TournamentPage: React.FC = () => {
                 )) : <p className="text-slate-600 dark:text-slate-400">As equipas aparecem aqui depois do sorteio.</p>)}
                 {active === 'table' && hasTable && teams.length > 0 && <p className="text-xs text-slate-500 dark:text-slate-400">{tournament.format === 'groups' && tournament.groupMode === 'barrage' ? BARRAGE_TEXT : orderText(tournament.scoring)}</p>}
                 {active === 'rounds' && <PublicRounds tournament={tournament} teams={teams} matches={matches} byId={derived.byId} />}
-                {active === 'bracket' && <BracketView matches={matches} teams={derived.byId} />}
-                {active === 'bracket' && matches.some(m => m.stage === 'consolation') && (
+                {active === 'bracket' && (
                     <section className="space-y-3">
-                        <h2 className={SECTION_TITLE}>Consolação</h2>
-                        <BracketView matches={matches} teams={derived.byId} stage="consolation" />
+                        {sides.length > 0 && <h2 className={SECTION_TITLE}>Principal</h2>}
+                        <BracketView matches={matches} teams={derived.byId} />
                     </section>
                 )}
+                {active === 'bracket' && sides.map(side => (
+                    <section key={side} className="space-y-3">
+                        <h2 className={SECTION_TITLE}>{SIDE_LABEL[side]}</h2>
+                        <BracketView matches={matches} teams={derived.byId} stage={side} />
+                    </section>
+                ))}
+                <HowToPlay tournament={tournament} open={phase === 'setup'} />
                 <p className="text-xs text-slate-500 dark:text-slate-400">Atualiza sozinho a cada resultado lançado pela organização.</p>
             </div>
         </div>

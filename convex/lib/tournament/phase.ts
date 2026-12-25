@@ -5,16 +5,17 @@
  */
 
 import { knockoutRoundTotal, roundName } from './bracket';
-import { consolationDue, knockoutConsolationTeams } from './consolation';
+import { FILLED_FROM, firstMatchLosers, sideDrawDue } from './consolation';
 import { planOf } from './estimate';
 import { knockoutRoundToDraw, roundsToDraw } from './draw';
 import { activeTeams, isPending, stageOf, type TournamentState } from './model';
+import { SIDE_LABEL, SIDE_STAGES, type SideStage } from './rules';
 
 export type NextDraw =
     | { kind: 'round'; round: number; label: string }
     | { kind: 'knockout'; label: string }
     | { kind: 'knockoutRound'; round: number; label: string }
-    | { kind: 'consolation'; teams: number; label: string };
+    | { kind: SideStage; teams: number; label: string };
 
 export interface Phase {
     pending: number;
@@ -70,7 +71,9 @@ export function phaseOf(state: TournamentState): Phase {
         } else if (!pending && awaitsKnockout(state)) draws.push({ kind: 'knockout', label: 'fase final' });
         const next = knockoutRoundToDraw(state);
         if (next !== null) draws.push({ kind: 'knockoutRound', round: next, label: roundName(next, knockoutRoundTotal(stageOf(state, 'knockout'))) });
-        if (consolationDue(state)) draws.push({ kind: 'consolation', teams: knockoutConsolationTeams(state).length, label: 'consolação' });
+        for (const side of SIDE_STAGES) {
+            if (sideDrawDue(state, side)) draws.push({ kind: side, teams: firstMatchLosers(state, FILLED_FROM[side]).length, label: SIDE_LABEL[side].toLowerCase() });
+        }
     }
     return { pending, draws, canFinish: state.matches.length > 0 && pending === 0 && draws.length === 0, undrawn: state.matches.length ? undrawnMatches(state) : 0 };
 }

@@ -1,4 +1,5 @@
 import { knockoutRoundTotal, roundName } from '../convex/lib/tournament/bracket';
+import { SIDE_LABEL, SIDE_STAGES, type BracketStage } from '../convex/lib/tournament/rules';
 import { escapeHtml, header, page, type PrintContext } from './tournamentPrintPage';
 import { formatScore, teamIndex, type ViewMatch, type ViewTeam } from './tournamentView';
 
@@ -15,7 +16,7 @@ function tie(m: ViewMatch, byId: Map<string, ViewTeam>): string {
 }
 
 /** The columns of one bracket, or an empty string while it does not exist. */
-export function bracketBody(ctx: PrintContext, stage: 'knockout' | 'consolation'): string {
+export function bracketBody(ctx: PrintContext, stage: BracketStage): string {
     const bracket = ctx.matches.filter((m) => m.stage === stage);
     const total = knockoutRoundTotal(bracket);
     if (!total) return '';
@@ -31,9 +32,9 @@ export function bracketBody(ctx: PrintContext, stage: 'knockout' | 'consolation'
     return `<div class="bracket">${columns.join('')}</div>`;
 }
 
-/** The main bracket on one landscape page, and the consolation on another when there is one. */
+/** The main bracket on one landscape page, and each bracket of the losers on its own. */
 export function bracketHtml(ctx: PrintContext): string {
-    const sheets = ([['knockout', 'Quadro'], ['consolation', 'Consolação']] as const).flatMap(([stage, title]) => {
+    const sheets = ([['knockout', 'Quadro'], ...SIDE_STAGES.map((side) => [side, SIDE_LABEL[side]] as const)] as const).flatMap(([stage, title]) => {
         const body = bracketBody(ctx, stage);
         return body ? [`<section class="sheet">${header(ctx)}<h2>${title}</h2>${body}</section>`] : [];
     });
