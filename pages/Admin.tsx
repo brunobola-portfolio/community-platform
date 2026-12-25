@@ -375,7 +375,11 @@ export const AdminPage: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
         setIsSavingSettings(true);
         try {
             const result = await updateSettings(settingsForm);
-            if (result.success) notify(`${label} guardadas.`);
+            if (result.success) {
+                notify(`${label} guardadas.`);
+                // Stored keys never come back from the server, so nothing else would empty these fields
+                setSettingsForm(form => ({ ...form, openrouterApiKey: undefined, customApiKey: undefined }));
+            }
             else notify(describeActionError(failureText(result), 'Não foi possível guardar as definições.'), 'error');
         } finally { setIsSavingSettings(false); }
     };

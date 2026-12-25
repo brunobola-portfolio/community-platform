@@ -9,86 +9,90 @@ import { GEMINI_CHAT_MODELS } from "./lib/aiDefaults";
 import { action } from "./_generated/server";
 import { v, ConvexError } from "convex/values";
 import { api, internal } from "./_generated/api";
-import {
-    resolveProvider,
-    openAiCompatibleChat,
-    type ResolvedProvider,
-} from "./lib/aiProvider";
-import { DEFAULT_CHAT_MODEL } from "./lib/aiDefaults";
+import { createCostMeter } from "./lib/aiCost";
+import { logAiUsage } from "./lib/aiGuards";
+import { AI_FEATURE } from "./lib/aiUsageStats";
+import { explainFailure, missingSetup } from "./lib/aiChat/diagnose";
+import { ProviderError, errorText } from "./lib/aiChat/errors";
+import { chatCandidates } from "./lib/aiChat/models";
+import { converse, type AssistantSettings } from "./lib/aiChat/run";
 
 const MODELS_TIMEOUT_MS = 15_000;
+const TEST_QUESTION = "Quais são os próximos eventos e onde fica a sede?";
 
-interface ProviderOverrides {
-    provider: string;
+const providerKind = v.union(v.literal("gemini"), v.literal("openrouter"), v.literal("custom"));
+
+interface FormValues {
+    provider: "gemini" | "openrouter" | "custom";
+    quality?: string;
     model?: string;
     apiUrl?: string;
     apiKey?: string;
 }
 
-/** Merge form overrides with stored settings/env into a ResolvedProvider. */
-function buildProvider(
-    stored: {
-        openrouterApiKey?: string;
-        openrouterModel?: string;
-        customApiUrl?: string;
-        customApiKey?: string;
-        customModel?: string;
-    } | null,
-    o: ProviderOverrides,
-): ResolvedProvider {
-    const merged = {
-        aiProvider: o.provider,
-        openrouterApiKey: o.apiKey || stored?.openrouterApiKey,
-        openrouterModel: o.model || stored?.openrouterModel,
-        customApiUrl: o.apiUrl || stored?.customApiUrl,
-        customApiKey: o.apiKey || stored?.customApiKey,
-        customModel: o.model || stored?.customModel,
+/** The stored settings with what is typed in the form on top, so a test needs no saving first. */
+function withForm(stored: AssistantSettings | null, form: FormValues): AssistantSettings {
+    const { provider, model, apiKey } = form;
+    return {
+        ...stored,
+        aiProvider: provider,
+        chatQuality: form.quality,
+        ...(provider === "gemini" && model ? { chatModel: model } : {}),
+        ...(provider === "openrouter" ? { openrouterApiKey: apiKey || stored?.openrouterApiKey, openrouterModel: model || stored?.openrouterModel } : {}),
+        ...(provider === "custom" ? {
+            customApiUrl: form.apiUrl || stored?.customApiUrl,
+            customApiKey: apiKey || stored?.customApiKey,
+            customModel: model || stored?.customModel,
+        } : {}),
     };
-    return resolveProvider(merged);
 }
 
+export interface ProviderTest {
+    ok: boolean;
+    model: string;
+    question: string;
+    /** What a visitor waits before reading anything. */
+    firstTokenMs?: number;
+    totalMs: number;
+    answer?: string;
+    costUsd?: number;
+    error?: string;
+}
+
+/**
+ * Asks the chosen model a real question with the site's real data, through the
+ * same code a visitor's question takes. Only that model is asked: a fallback
+ * answering for it would hide the problem the admin is testing for.
+ */
 export const testProvider = action({
     args: {
-        provider: v.string(),
+        provider: providerKind,
+        quality: v.optional(v.string()),
         model: v.optional(v.string()),
         apiUrl: v.optional(v.string()),
         apiKey: v.optional(v.string()),
     },
-    handler: async (ctx, args): Promise<{ ok: boolean; latencyMs: number; model: string; error?: string }> => {
-        await ctx.runQuery(api.lib.actionAuth.checkAdminAuth);
-        const started = Date.now();
+    handler: async (ctx, args): Promise<ProviderTest> => {
+        const userId: string = await ctx.runQuery(api.lib.actionAuth.checkAdminAuth);
+        const now = Date.now();
+        const stored: AssistantSettings | null = await ctx.runQuery(internal.settings.getForAI);
+        const settings = withForm(stored, args);
+        const [candidate] = chatCandidates(settings);
+        const base = { question: TEST_QUESTION, model: candidate?.model ?? "" };
+        // chatCandidates adds Gemini behind OpenRouter; reaching it first means the chosen provider has no key
+        if (!candidate || candidate.kind !== args.provider) return { ...base, ok: false, totalMs: 0, error: missingSetup(args.provider) };
 
-        if (args.provider === "gemini") {
-            if (!process.env.GEMINI_API_KEY) {
-                return { ok: false, latencyMs: 0, model: "gemini", error: "GEMINI_API_KEY não configurada no Convex Dashboard." };
-            }
-            // Test the model the chat will actually use: form override, then
-            // stored setting, then the platform default
-            const storedGemini = await ctx.runQuery(internal.settings.getForAI);
-            const model = args.model || storedGemini?.chatModel || DEFAULT_CHAT_MODEL;
-            try {
-                const { GoogleGenAI } = await import("@google/genai");
-                const genAI = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-                const result = await genAI.models.generateContent({
-                    model,
-                    contents: [{ role: "user", parts: [{ text: "Responde apenas: OK" }] }],
-                });
-                if (!result.text) throw new Error("Resposta vazia.");
-                return { ok: true, latencyMs: Date.now() - started, model };
-            } catch (e) {
-                return { ok: false, latencyMs: Date.now() - started, model, error: shortError(e) };
-            }
-        }
-
-        const stored = await ctx.runQuery(internal.settings.getForAI);
-        const provider = buildProvider(stored, args);
+        const meter = createCostMeter();
+        const log = { userId, action: "chat", feature: AI_FEATURE.chat, model: candidate.model, startedAt: now, classification: "TESTE" };
         try {
-            await openAiCompatibleChat(provider, [
-                { role: "user", content: "Responde apenas com a palavra: OK" },
-            ]);
-            return { ok: true, latencyMs: Date.now() - started, model: provider.model ?? "" };
-        } catch (e) {
-            return { ok: false, latencyMs: Date.now() - started, model: provider.model ?? "", error: shortError(e) };
+            const essentials = await ctx.runQuery(internal.lib.aiChat.data.essentials, { now });
+            const result = await converse(ctx, { message: TEST_QUESTION, settings, essentials, candidates: [candidate], signedIn: false, now, addCost: meter.add }, () => undefined);
+            if (result.timedOut) throw new ProviderError("timeout: sem resposta");
+            await logAiUsage(ctx, { ...log, costUsd: meter.total });
+            return { ...base, ok: true, firstTokenMs: result.firstTextMs, totalMs: Date.now() - now, answer: result.text, costUsd: meter.total };
+        } catch (error) {
+            await logAiUsage(ctx, { ...log, costUsd: meter.total, error: errorText(error) });
+            return { ...base, ok: false, totalMs: Date.now() - now, error: explainFailure(error, args.provider) };
         }
     },
 });
@@ -115,7 +119,7 @@ export const listModels = action({
         if (args.provider === "custom") {
             const stored = await ctx.runQuery(internal.settings.getForAI);
             const baseUrl = (args.apiUrl || stored?.customApiUrl || process.env.CUSTOM_AI_URL || "").replace(/\/$/, "");
-            if (!baseUrl) throw new ConvexError("Configura primeiro o URL base do endpoint.");
+            if (!baseUrl) throw new ConvexError("Preencha primeiro o URL do servidor.");
             const apiKey = args.apiKey || stored?.customApiKey || process.env.CUSTOM_AI_API_KEY;
             const headers: Record<string, string> = {};
             if (apiKey) headers["Authorization"] = `Bearer ${apiKey}`;
