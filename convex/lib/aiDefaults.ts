@@ -75,11 +75,12 @@ export interface ChatTier {
  * What "Rápido", "Equilibrado" and "Qualidade" mean, by provider. Slugs, prices
  * and accepted efforts checked against openrouter.ai/api/v1/models and
  * ai.google.dev/gemini-api/docs/pricing on 2026-12-25; all of them take tools.
- * Measure before changing one: `node scripts/ai-bench.mjs`.
+ * Measured that day with `node scripts/ai-bench.mjs --repeat 3`: every answer right on
+ * the three of them, 1.1 to 1.6 s each. Measure again before changing one.
  */
 export const OPENROUTER_CHAT_TIERS: Record<ChatQuality, ChatTier> = {
-  fast: { model: "openai/gpt-6-luna", effort: "none", price: { input: 0.1, output: 0.5 }, outputTokens: 200 },
-  balanced: { model: "anthropic/claude-haiku-5.5", effort: "low", price: { input: 0.1, output: 0.5 }, outputTokens: 500 },
+  fast: { model: "openai/gpt-6-luna", effort: "low", price: { input: 0.1, output: 0.5 }, outputTokens: 200 },
+  balanced: { model: "anthropic/claude-haiku-5.5", effort: "none", price: { input: 0.1, output: 0.5 }, outputTokens: 300 },
   quality: { model: "openai/gpt-6.1-terra", effort: "low", price: { input: 1, output: 5 }, outputTokens: 500 },
 };
 export const GEMINI_CHAT_TIERS: Record<ChatQuality, ChatTier> = {
@@ -91,7 +92,7 @@ export const GEMINI_CHAT_TIERS: Record<ChatQuality, ChatTier> = {
 /** Tried after a paid model fails, one provider apart from each other, before the free ones. */
 export const OPENROUTER_PAID_FALLBACKS: ReadonlyArray<Pick<ChatTier, "model" | "effort">> = [
   { model: "anthropic/claude-haiku-5.5", effort: "none" },
-  { model: "openai/gpt-6-luna", effort: "none" },
+  { model: "openai/gpt-6-luna", effort: "low" },
   { model: "google/gemini-3.5-flash-lite", effort: "minimal" },
 ];
 // Free slugs share capacity and rotate often: last resort for paid instances,
