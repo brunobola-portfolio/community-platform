@@ -99,10 +99,14 @@ export function standingsHtml(ctx: PrintContext, printedAt: string): string {
     return page(ctx, 'classificação', `<section class="sheet">${header(ctx)}<h2>Classificação</h2>${parts.join('<br>')}${order}<footer>Impressa em ${escape(printedAt)}</footer></section>`);
 }
 
+/** Up to this many parts still fit one A4 page in type that reads from across the room. */
+const WALL_PARTS = 7;
+
 /** "Como se joga" for the wall: up before the draw, so nobody argues about who goes where. */
 export function howToHtml(ctx: PrintContext): string {
-    const steps = howToPlay(ctx.tournament).map(({ title, text }) => `<div class="how"><b>${escape(title)}</b><p>${escape(text)}</p></div>`).join('');
-    return page(ctx, 'como se joga', `<section class="sheet">${header(ctx)}<h2>Como se joga</h2>${steps}${liveBox(ctx)}</section>`);
+    const parts = howToPlay(ctx.tournament);
+    const steps = parts.map(({ title, text }) => `<div class="how"><b>${escape(title)}</b><p>${escape(text)}</p></div>`).join('');
+    return page(ctx, 'como se joga', `<section class="sheet${parts.length <= WALL_PARTS ? ' wall' : ''}">${header(ctx)}<h2>Como se joga</h2>${steps}${liveBox(ctx)}</section>`);
 }
 
 /** Team list for the registration desk: who paid, how much, a phone to call. */
