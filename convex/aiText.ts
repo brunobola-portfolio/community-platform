@@ -105,7 +105,7 @@ export const enhanceText = action({
     const meter = createCostMeter();
     try {
       // Admin auth + rate limiting
-      const userId = await ctx.runQuery(api.lib.actionAuth.checkAdminAuth);
+      const userId = await ctx.runQuery(api.lib.actionAuth.checkStaffAuth);
       logUserId = userId as string;
       await ctx.runMutation(internal.lib.rateLimit.checkAndConsume, {
         key: "ai:enhanceText",

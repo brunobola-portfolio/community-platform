@@ -2,7 +2,8 @@ import { query, mutation, internalMutation } from "./_generated/server";
 import { ConvexError, v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import type { Id } from "./_generated/dataModel";
-import { requireAuth, requireAdmin, isAdmin } from "./lib/auth";
+import { inClubScope } from "./lib/permissions";
+import { getAccess, getEventAccess, requireArea, requireAuth, requireEventAccess } from "./lib/auth";
 import { internal } from "./_generated/api";
 import { DuplicateRegistration, assertPlaceForReactivation, insertRegistration, normalizeEmail, syncParticipantCount } from "./lib/registrationRules";
 import { parseEventDate } from "./lib/time";
@@ -12,15 +13,23 @@ import { notifyRegistration } from "./lib/email/notify";
 export const list = query({
     args: { eventId: v.optional(v.id("events")) },
     handler: async (ctx, args) => {
-        if (!(await isAdmin(ctx))) return [];
+        const access = await getAccess(ctx, "events");
+        if (!access) return [];
         const eventId = args.eventId;
         if (eventId) {
+            if (!(await getEventAccess(ctx, eventId))) return [];
             return await ctx.db
                 .query("registrations")
                 .withIndex("by_event", (q) => q.eq("eventId", eventId))
                 .collect();
         }
-        return await ctx.db.query("registrations").order("desc").take(500);
+        const recent = await ctx.db.query("registrations").order("desc").take(500);
+        if (access.clubIds === undefined) return recent;
+        const allowed = new Map<Id<"events">, boolean>();
+        for (const { eventId: id } of recent) {
+            if (!allowed.has(id)) allowed.set(id, inClubScope(access.clubIds, (await ctx.db.get(id))?.clubId));
+        }
+        return recent.filter((r) => allowed.get(r.eventId));
     },
 });
 
@@ -182,7 +191,7 @@ export const addByAdmin = mutation({
         teamMembers,
     },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireEventAccess(ctx, args.eventId);
         const id = await insertRegistration(ctx, { ...args, email: args.email ?? "", addedByAdmin: true });
         // Written down by the board, so already confirmed: the person gets the confirmation
         await notifyRegistration(ctx, id, "confirmed");
@@ -213,9 +222,10 @@ export const cancelMine = mutation({
 export const updateStatus = mutation({
     args: { id: v.id("registrations"), status },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "events");
         const existing = await ctx.db.get(args.id);
         if (!existing) throw new ConvexError("Inscrição não encontrada.");
+        await requireEventAccess(ctx, existing.eventId);
         await assertPlaceForReactivation(ctx, existing, args.status);
         await ctx.db.patch(args.id, { status: args.status });
         await syncParticipantCount(ctx, existing.eventId);
@@ -227,12 +237,13 @@ export const updateStatus = mutation({
 export const bulkUpdateStatus = mutation({
     args: { ids: v.array(v.id("registrations")), status },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "events");
         if (args.ids.length > 500) throw new ConvexError("Demasiadas inscrições de uma vez.");
         const events = new Set<Id<"events">>();
         for (const id of args.ids) {
             const row = await ctx.db.get(id);
             if (!row) continue;
+            await requireEventAccess(ctx, row.eventId);
             await assertPlaceForReactivation(ctx, row, args.status);
             await ctx.db.patch(id, { status: args.status });
             events.add(row.eventId);
@@ -247,9 +258,10 @@ export const bulkUpdateStatus = mutation({
 export const remove = mutation({
     args: { id: v.id("registrations") },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "events");
         const existing = await ctx.db.get(args.id);
         if (!existing) return;
+        await requireEventAccess(ctx, existing.eventId);
         await ctx.db.delete(args.id);
         await syncParticipantCount(ctx, existing.eventId);
     },

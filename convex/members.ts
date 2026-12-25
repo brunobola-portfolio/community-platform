@@ -1,6 +1,6 @@
 import { query, mutation } from "./_generated/server";
 import { v, ConvexError } from "convex/values";
-import { requireAdmin } from "./lib/auth";
+import { requireArea } from "./lib/auth";
 import { internal } from "./_generated/api";
 import { cleanupStorageOnDelete, reconcileImageUpdate } from "./lib/cascade";
 import { validateRequired, validateMaxLength, sanitizeContentServer } from "./lib/validation";
@@ -45,7 +45,7 @@ export const create = mutation({
         order: v.number(),
     },
     handler: async (ctx, args) => {
-        const { userId } = await requireAdmin(ctx);
+        const { userId } = await requireArea(ctx, "people");
         validateRequired(args, ["name", "role"]);
         validateMaxLength(args.name, "name", 200);
         validateMaxLength(args.role, "role", 200);
@@ -78,7 +78,7 @@ export const update = mutation({
         order: v.optional(v.number()),
     },
     handler: async (ctx, args) => {
-        const { userId } = await requireAdmin(ctx);
+        const { userId } = await requireArea(ctx, "people");
         if (args.name) validateMaxLength(args.name, "name", 200);
         if (args.role) validateMaxLength(args.role, "role", 200);
         if (args.bio !== undefined) {
@@ -104,7 +104,7 @@ export const update = mutation({
 export const remove = mutation({
     args: { id: v.id("members") },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "people");
         const doc = await ctx.db.get(args.id);
         if (doc) {
             await cleanupStorageOnDelete(ctx, doc, ["photo"], ["externalPhoto"]);

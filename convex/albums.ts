@@ -1,7 +1,7 @@
 import { query, mutation, internalMutation, type QueryCtx, type MutationCtx } from "./_generated/server";
 import { v, ConvexError } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
-import { requireAdmin } from "./lib/auth";
+import { requireArea } from "./lib/auth";
 import { cascadeDeleteAlbum, reconcileImageUpdate } from "./lib/cascade";
 import { validateRequired, validateMaxLength } from "./lib/validation";
 import { retainUrl } from "./lib/uploads";
@@ -98,7 +98,7 @@ export const create = mutation({
         description: v.optional(v.string()),
     },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "gallery");
         validateRequired(args, ["title", "date"]);
         validateMaxLength(args.title, "title", 200);
         if (args.description) validateMaxLength(args.description, "description", 2000);
@@ -115,7 +115,7 @@ export const addImage = mutation({
         caption: v.optional(v.string()),
     },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "gallery");
         if (args.caption) validateMaxLength(args.caption, "caption", 500);
         if (args.externalUrl) validateMaxLength(args.externalUrl, "foto", 2000);
         if (!args.storageId && !args.externalUrl) throw new ConvexError("Foto sem ficheiro nem URL.");
@@ -132,7 +132,7 @@ export const addImage = mutation({
 export const updateImage = mutation({
     args: { id: v.id("galleryImages"), caption: v.optional(v.string()) },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "gallery");
         if (args.caption) validateMaxLength(args.caption, "caption", 500);
         await ctx.db.patch(args.id, { caption: args.caption?.trim() || undefined });
     },
@@ -141,7 +141,7 @@ export const updateImage = mutation({
 export const removeImage = mutation({
     args: { id: v.id("galleryImages") },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "gallery");
         const img = await ctx.db.get(args.id);
         if (!img) return;
         if (img.storageId) {
@@ -160,7 +160,7 @@ export const removeImage = mutation({
 export const reorderImages = mutation({
     args: { albumId: v.id("albums"), ids: v.array(v.id("galleryImages")) },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "gallery");
         const images = await albumImages(ctx, args.albumId);
         const allowed = new Set(images.map((i) => String(i._id)));
         let position = 0;
@@ -175,7 +175,7 @@ export const reorderImages = mutation({
 export const setCoverImage = mutation({
     args: { albumId: v.id("albums"), imageId: v.union(v.id("galleryImages"), v.null()) },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "gallery");
         if (args.imageId) {
             const img = await ctx.db.get(args.imageId);
             if (!img || img.albumId !== args.albumId) throw new ConvexError("A foto não pertence a este álbum.");
@@ -194,7 +194,7 @@ export const setImages = mutation({
         photos: v.array(v.string()),
     },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "gallery");
         for (const url of args.photos) validateMaxLength(url, "foto", 2000);
 
         const existing = await albumImages(ctx, args.albumId);
@@ -234,7 +234,7 @@ export const update = mutation({
         description: v.optional(v.string()),
     },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "gallery");
         if (args.title) validateMaxLength(args.title, "title", 200);
         if (args.description) validateMaxLength(args.description, "description", 2000);
         const { id, ...updates } = args;
@@ -251,7 +251,7 @@ export const update = mutation({
 export const remove = mutation({
     args: { id: v.id("albums") },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "gallery");
         await cascadeDeleteAlbum(ctx, args.id);
     },
 });

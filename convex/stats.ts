@@ -1,6 +1,6 @@
 import { v, ConvexError } from "convex/values";
 import { query, mutation } from "./_generated/server";
-import { requireAdmin } from "./lib/auth";
+import { requireArea } from "./lib/auth";
 import { validateMaxLength } from "./lib/validation";
 
 export const list = query({
@@ -17,7 +17,7 @@ export const upsert = mutation({
         order: v.number(),
     },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "homepage");
         validateMaxLength(args.label, "label", 100);
         validateMaxLength(args.value, "value", 100);
         const { id, ...data } = args;
@@ -38,7 +38,7 @@ export const upsert = mutation({
 export const remove = mutation({
     args: { id: v.id("stats") },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "homepage");
         await ctx.db.delete(args.id);
     },
 });

@@ -1,6 +1,6 @@
 import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
-import { requireAdmin } from "./lib/auth";
+import { requireArea } from "./lib/auth";
 import { cleanupStorageOnDelete, reconcileImageUpdate } from "./lib/cascade";
 import { validateMaxLength, validateRequired } from "./lib/validation";
 import { retainUrl } from "./lib/uploads";
@@ -33,7 +33,7 @@ export const create = mutation({
         order: v.number(),
     },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "people");
         validateRequired(args, ["title", "description"]);
         validateMaxLength(args.title, "título", 200);
         validateMaxLength(args.description, "descrição", 2000);
@@ -53,7 +53,7 @@ export const update = mutation({
         order: v.optional(v.number()),
     },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "people");
         if (args.title !== undefined) validateMaxLength(args.title, "título", 200);
         if (args.description !== undefined) validateMaxLength(args.description, "descrição", 2000);
         const { id, ...updates } = args;
@@ -65,7 +65,7 @@ export const update = mutation({
 export const remove = mutation({
     args: { id: v.id("milestones") },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "people");
         const milestone = await ctx.db.get(args.id);
         if (milestone) {
             await cleanupStorageOnDelete(ctx, milestone, ["image"], ["externalImage"]);

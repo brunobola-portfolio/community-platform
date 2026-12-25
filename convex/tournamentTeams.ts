@@ -2,12 +2,11 @@ import { mutation } from "./_generated/server";
 import { ConvexError, v } from "convex/values";
 import type { MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
-import { requireAdmin } from "./lib/auth";
 import { validateMaxLength } from "./lib/validation";
 import { MAX_TEAMS } from "./lib/tournament/rules";
 import { cleanPlayers, cleanTeamName as cleanName, isAutoName } from "./lib/tournament/teamNames";
 import { nextFreeCode } from "./lib/tournament/schedule";
-import { assertSetup, getTournament, hasKnockout, matchesOf, settleWalkover, teamsOf, touch, type Tournament } from "./lib/tournament/store";
+import { assertSetup, hasKnockout, matchesOf, settleWalkover, teamsOf, touch, getTournament, requireTournament, requireTeam, type Tournament } from "./lib/tournament/store";
 
 /**
  * Teams of a tournament: brought in from the event's confirmed registrations
@@ -27,8 +26,7 @@ async function assertRoom(ctx: MutationCtx, tournament: Tournament, adding: numb
 export const importRegistrations = mutation({
     args: { tournamentId: v.id("tournaments") },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
-        const tournament = await getTournament(ctx, args.tournamentId);
+        const tournament = await requireTournament(ctx, args.tournamentId);
         assertSetup(tournament, "Importar inscrições");
         const registrations = await ctx.db
             .query("registrations")
@@ -65,8 +63,7 @@ export const importRegistrations = mutation({
 export const add = mutation({
     args: { tournamentId: v.id("tournaments"), name: v.string(), players: v.array(v.string()), phone: v.optional(v.string()), paid: v.optional(v.boolean()) },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
-        const tournament = await getTournament(ctx, args.tournamentId);
+        const tournament = await requireTournament(ctx, args.tournamentId);
         assertSetup(tournament, "Acrescentar equipas");
         await assertRoom(ctx, tournament, 1);
         const players = cleanPlayers(args.players);
@@ -98,8 +95,7 @@ export const update = mutation({
         seed: v.optional(v.number()),
     },
     handler: async (ctx, { id, ...args }) => {
-        await requireAdmin(ctx);
-        const team = await ctx.db.get(id);
+        const team = await requireTeam(ctx, id);
         if (!team) throw new ConvexError("Equipa não encontrada.");
         const players = args.players !== undefined ? cleanPlayers(args.players) : team.players;
         if (!players.length) throw new ConvexError("Escreva o nome de pelo menos um jogador.");
@@ -123,8 +119,7 @@ export const update = mutation({
 export const remove = mutation({
     args: { id: v.id("tournamentTeams") },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
-        const team = await ctx.db.get(args.id);
+        const team = await requireTeam(ctx, args.id);
         if (!team) return;
         const tournament = await getTournament(ctx, team.tournamentId);
         assertSetup(tournament, "Apagar equipas");
@@ -142,8 +137,7 @@ export const remove = mutation({
 export const setWithdrawn = mutation({
     args: { id: v.id("tournamentTeams"), withdrawn: v.boolean() },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
-        const team = await ctx.db.get(args.id);
+        const team = await requireTeam(ctx, args.id);
         if (!team) throw new ConvexError("Equipa não encontrada.");
         const tournament = await getTournament(ctx, team.tournamentId);
         if (tournament.status === "setup") throw new ConvexError("Antes do sorteio, apague a equipa em vez de registar a desistência.");

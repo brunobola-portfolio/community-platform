@@ -1,6 +1,6 @@
 import { query, mutation, internalQuery } from "./_generated/server";
 import { v, ConvexError } from "convex/values";
-import { requireAuth, requireAdmin, isAdmin } from "./lib/auth";
+import { requireAuth, requireArea, getAccess } from "./lib/auth";
 import { validateEmail, validateMaxLength } from "./lib/validation";
 import { swapUrl } from "./lib/uploads";
 
@@ -89,7 +89,7 @@ export const getAdmin = query({
     handler: async (ctx) => {
         // Null for non-admins (instead of throwing) so the reactive client can
         // subscribe unconditionally and overlay when the role allows it
-        if (!(await isAdmin(ctx).catch(() => false))) return null;
+        if (!(await getAccess(ctx, "settings"))) return null;
         const doc = await ctx.db.query("settings").first();
         if (!doc) return null;
         // Secrets are write-only: replaced with a presence flag so the admin
@@ -210,7 +210,7 @@ export const update = mutation({
         customModel: v.optional(v.string()),
     },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "settings");
         if (args.aiProvider !== undefined && !["gemini", "openrouter", "custom"].includes(args.aiProvider)) {
             throw new ConvexError("aiProvider inválido: usa gemini, openrouter ou custom.");
         }

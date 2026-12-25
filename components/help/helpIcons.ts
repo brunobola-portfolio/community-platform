@@ -1,6 +1,6 @@
 import {
     Bot, Calendar, IdCard, Image as ImageIcon, KeyRound, LifeBuoy, Newspaper, Palette, Rocket,
-    ShieldCheck, Sparkles, Ticket, Trophy, User, Users, Wallet, type LucideIcon, Mail } from 'lucide-react';
+    ShieldCheck, Sparkles, Ticket, Trophy, Flag, Gift, User, Users, Wallet, type LucideIcon, Mail } from 'lucide-react';
 import type { HelpIconKey } from '../../content/help';
 
 export const HELP_ICONS: Record<HelpIconKey, LucideIcon> = {
@@ -21,4 +21,6 @@ export const HELP_ICONS: Record<HelpIconKey, LucideIcon> = {
     'life-buoy': LifeBuoy,
     mail: Mail,
     trophy: Trophy,
+    flag: Flag,
+    gift: Gift,
 };

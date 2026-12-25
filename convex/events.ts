@@ -1,6 +1,8 @@
 import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
-import { requireAdmin, isAdmin } from "./lib/auth";
+import { assertClubScope, getAccess, getEventAccess, requireArea, requireEventAccess } from "./lib/auth";
+import { inClubScope } from "./lib/permissions";
+import type { Doc } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { cascadeDeleteEvent, reconcileImageUpdate } from "./lib/cascade";
 import { assertCategoryExists, assertUniqueSlug, uniqueSlug, validateMaxLength, validateRequired, sanitizeContentServer } from "./lib/validation";
@@ -58,8 +60,8 @@ export const listSummary = query({
 export const listAll = query({
     args: {},
     handler: async (ctx) => {
-        const admin = await isAdmin(ctx).catch(() => false);
-        if (!admin) return null;
+        const access = await getAccess(ctx, "events");
+        if (!access) return null;
 
         const all = await ctx.db
             .query("events")
@@ -68,7 +70,7 @@ export const listAll = query({
             .take(500);
 
         return Promise.all(
-            all.map(async (event) => ({
+            all.filter((event) => inClubScope(access.clubIds, event.clubId)).map(async (event) => ({
                 ...event,
                 imageUrl: event.image ? await ctx.storage.getUrl(event.image) : event.externalImage,
             }))
@@ -85,7 +87,7 @@ export const getById = query({
         // Protect unpublished content from non-admin users
         if (event.status !== "published") {
             try {
-                const admin = await isAdmin(ctx);
+                const admin = (await getEventAccess(ctx, args.id)) !== null;
                 if (!admin) return null;
             } catch {
                 return null;
@@ -120,6 +122,7 @@ export const create = mutation({
         allowGuestRegistration: v.optional(v.boolean()),
         teamSize: v.optional(v.number()),
         registrationDeadline: v.optional(v.string()),
+        clubId: v.optional(v.id("clubs")),
         registrationFields: v.optional(v.array(v.object({
             id: v.string(),
             label: v.string(),
@@ -129,7 +132,9 @@ export const create = mutation({
         }))),
     },
     handler: async (ctx, args) => {
-        const { userId } = await requireAdmin(ctx);
+        const access = await requireArea(ctx, "events");
+        const { userId } = access;
+        assertClubScope(access, args.clubId);
         validateRequired(args, ["title", "description", "location", "date"]);
         await ctx.runMutation(internal.lib.rateLimit.checkAndConsume, {
             key: "content:create",
@@ -174,6 +179,8 @@ export const update = mutation({
         allowGuestRegistration: v.optional(v.boolean()),
         teamSize: v.optional(v.number()),
         registrationDeadline: v.optional(v.string()),
+        // null takes the event out of its club
+        clubId: v.optional(v.union(v.id("clubs"), v.null())),
         registrationFields: v.optional(v.array(v.object({
             id: v.string(),
             label: v.string(),
@@ -183,7 +190,9 @@ export const update = mutation({
         }))),
     },
     handler: async (ctx, args) => {
-        const { userId } = await requireAdmin(ctx);
+        const access = await requireEventAccess(ctx, args.id);
+        const { userId } = access;
+        if (args.clubId !== undefined) assertClubScope(access, args.clubId ?? undefined);
         await ctx.runMutation(internal.lib.rateLimit.checkAndConsume, {
             key: "content:update",
             userId,
@@ -193,7 +202,8 @@ export const update = mutation({
         }
         if (args.title !== undefined) validateMaxLength(args.title, "título", 200);
         if (args.description !== undefined) validateMaxLength(args.description, "descrição", 10000);
-        const { id, ...updates } = args;
+        const { id, clubId, ...fields } = args;
+        const updates: Partial<Doc<"events">> = { ...fields, ...(clubId !== undefined ? { clubId: clubId ?? undefined } : {}) };
         const current = await ctx.db.get(id);
         // Only a changed category is checked: legacy rows may reference a slug or name
         // that no longer exists, and they must stay editable
@@ -218,7 +228,7 @@ export const update = mutation({
 export const remove = mutation({
     args: { id: v.id("events") },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireEventAccess(ctx, args.id);
         await cascadeDeleteEvent(ctx, args.id);
     },
 });

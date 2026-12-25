@@ -1,5 +1,6 @@
 import { query } from "./_generated/server";
 import { getCurrentUser } from "./lib/auth";
+import { areasFor } from "./lib/permissions";
 
 // Public "who am I" query for personalizing the member area.
 // Returns null when unauthenticated so callers can render guest state.
@@ -12,6 +13,11 @@ export const me = query({
             name: user.name ?? null,
             email: user.email ?? null,
             role: user.role ?? "user",
+            profile: user.profile ?? null,
+            areas: [...areasFor(user)],
+            // Set only for staff limited to some clubs
+            clubIds: user.role === "staff" ? user.clubIds ?? null : null,
+            mustChangePassword: user.mustChangePassword ?? false,
             createdAt: user._creationTime,
         };
     },

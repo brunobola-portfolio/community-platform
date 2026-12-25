@@ -1,11 +1,14 @@
 import { query, mutation } from "./_generated/server";
 import { ConvexError, v } from "convex/values";
-import { isAdmin, requireAdmin } from "./lib/auth";
+import { getAccess, getEventAccess, requireEventAccess } from "./lib/auth";
 import { validateMaxLength } from "./lib/validation";
 import { cascadeDeleteTournament } from "./lib/cascade";
 import { findPreset, presetForModality, validateScoring, SUECA_POINTS_PER_GAME, MAX_SCORE } from "./lib/tournament/rules";
 import { groupsError } from "./lib/tournament/schedule";
-import { assertSetup, getTournament, matchesOf, teamsOf } from "./lib/tournament/store";
+import { assertSetup, matchesOf, teamsOf, requireTournament, type Tournament } from "./lib/tournament/store";
+import { inClubScope } from "./lib/permissions";
+import type { QueryCtx } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
 
 /**
  * A tournament lives on top of an event: the event is what the public sees and
@@ -21,14 +24,17 @@ const scoring = v.object({
     drawPoints: v.number(),
     lossPoints: v.number(),
     allowDraws: v.boolean(),
+    targetScore: v.optional(v.number()),
+    targetScoreKnockout: v.optional(v.number()),
+    tieBreaks: v.optional(v.array(v.string())),
 });
-const format = v.union(v.literal("league"), v.literal("groups"), v.literal("knockout"));
+const format = v.union(v.literal("league"), v.literal("groups"), v.literal("knockout"), v.literal("rounds"));
 
 /** Everything the backoffice workspace needs for one event, or null before it is prepared. */
 export const forEvent = query({
     args: { eventId: v.id("events") },
     handler: async (ctx, args) => {
-        if (!(await isAdmin(ctx))) return null;
+        if (!(await getEventAccess(ctx, args.eventId))) return null;
         const tournament = await ctx.db
             .query("tournaments")
             .withIndex("by_event", (q) => q.eq("eventId", args.eventId))
@@ -46,12 +52,20 @@ export const forEvent = query({
     },
 });
 
+/** Only the tournaments of events that belong to one of these clubs. */
+async function inScope(ctx: QueryCtx, all: Tournament[], clubIds: Id<"clubs">[]): Promise<Tournament[]> {
+    const events = await Promise.all(all.map((t) => ctx.db.get(t.eventId)));
+    return all.filter((_, i) => inClubScope(clubIds, events[i]?.clubId));
+}
+
 /** One line per tournament for the picker: progress at a glance. */
 export const listSummaries = query({
     args: {},
     handler: async (ctx) => {
-        if (!(await isAdmin(ctx))) return [];
-        const tournaments = await ctx.db.query("tournaments").take(200);
+        const access = await getAccess(ctx, "events");
+        if (!access) return [];
+        const all = await ctx.db.query("tournaments").take(200);
+        const tournaments = access.clubIds === undefined ? all : await inScope(ctx, all, access.clubIds);
         return await Promise.all(tournaments.map(async (t) => {
             // Finished tournaments pile up over the years; only the live ones need counting
             if (t.status === "finished") return { _id: t._id, eventId: t.eventId, status: t.status, preset: t.preset, teams: 0, played: 0, total: 0 };
@@ -74,7 +88,7 @@ export const listSummaries = query({
 export const create = mutation({
     args: { eventId: v.id("events"), preset: v.optional(v.string()) },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireEventAccess(ctx, args.eventId);
         const event = await ctx.db.get(args.eventId);
         if (!event) throw new ConvexError("Evento não encontrado.");
         const existing = await ctx.db
@@ -133,8 +147,7 @@ export const updateSettings = mutation({
         notes: v.optional(v.string()),
     },
     handler: async (ctx, { id, ...args }) => {
-        await requireAdmin(ctx);
-        const tournament = await getTournament(ctx, id);
+        const tournament = await requireTournament(ctx, id);
         const structural = args.preset !== undefined || args.format !== undefined || args.legs !== undefined || args.teamSize !== undefined
             || args.gamesPerMatch !== undefined || args.scoring !== undefined || args.groupCount !== undefined || args.qualifiersPerGroup !== undefined || args.thirdPlace !== undefined;
         const changes: Partial<typeof tournament> = { ...args };
@@ -188,8 +201,7 @@ export const updateSettings = mutation({
 export const setFinished = mutation({
     args: { id: v.id("tournaments"), finished: v.boolean() },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
-        const tournament = await getTournament(ctx, args.id);
+        const tournament = await requireTournament(ctx, args.id);
         if (tournament.status === "setup") throw new ConvexError("Faça primeiro o sorteio dos jogos.");
         if (args.finished) {
             const matches = await matchesOf(ctx, args.id);
@@ -207,8 +219,7 @@ export const setFinished = mutation({
 export const remove = mutation({
     args: { id: v.id("tournaments") },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
-        await getTournament(ctx, args.id);
+        await requireTournament(ctx, args.id);
         await cascadeDeleteTournament(ctx, args.id);
     },
 });

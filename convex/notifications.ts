@@ -1,15 +1,15 @@
 import { query, mutation } from "./_generated/server";
 import { v, ConvexError } from "convex/values";
 import type { Id } from "./_generated/dataModel";
-import { requireAdmin, requireAuth, getCurrentUser } from "./lib/auth";
+import { requireAuth, getCurrentUser, requireArea } from "./lib/auth";
+import { isBackofficeUser } from "./lib/permissions";
 import { validateMaxLength, sanitizeContentServer } from "./lib/validation";
 
 export const list = query({
     args: {},
     handler: async (ctx) => {
         const user = await getCurrentUser(ctx);
-        const userWithRole = user as unknown as { role?: string };
-        const isAdmin = user && userWithRole.role === "admin";
+        const isStaff = isBackofficeUser(user);
 
         const all = await ctx.db
             .query("notifications")
@@ -18,7 +18,7 @@ export const list = query({
             .take(200);
 
         let filtered;
-        if (isAdmin) filtered = all;
+        if (isStaff) filtered = all;
         else if (user) filtered = all.filter(n => n.target === "all" || n.target === "user");
         else filtered = all.filter(n => n.target === "all");
 
@@ -57,10 +57,7 @@ export const markRead = mutation({
 
         // Permission check
         const user = await ctx.db.get(typedUserId);
-        const userWithRole = user as unknown as { role?: string };
-        const isAdminUser = user && userWithRole.role === "admin";
-
-        if (!isAdminUser) {
+        if (!isBackofficeUser(user)) {
             if (notification.target !== "all" && notification.target !== "user") {
                 throw new ConvexError("Sem permissão para esta notificação.");
             }
@@ -92,7 +89,7 @@ export const create = mutation({
         target: v.union(v.literal("all"), v.literal("admin"), v.literal("user")),
     },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "notifications");
         validateMaxLength(args.title, "title", 200);
         validateMaxLength(args.message, "message", 2000);
         const sanitizedMessage = sanitizeContentServer(args.message);
@@ -115,7 +112,7 @@ export const update = mutation({
         read: v.optional(v.boolean()),
     },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "notifications");
         if (args.title !== undefined) validateMaxLength(args.title, "title", 200);
         if (args.message !== undefined) validateMaxLength(args.message, "message", 2000);
         const { id, ...updates } = args;
@@ -127,7 +124,7 @@ export const update = mutation({
 export const remove = mutation({
     args: { id: v.id("notifications") },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "notifications");
         // Cascade delete associated read records
         const reads = await ctx.db
             .query("notificationReads")

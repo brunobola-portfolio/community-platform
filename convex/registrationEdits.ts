@@ -1,6 +1,6 @@
 import { mutation, query } from "./_generated/server";
 import { ConvexError, v } from "convex/values";
-import { isAdmin, requireAdmin } from "./lib/auth";
+import { getEventAccess, requireArea, requireEventAccess } from "./lib/auth";
 import { validateEmail, validateMaxLength } from "./lib/validation";
 import { cleanAnswers, cleanTeam, normalizeEmail } from "./lib/registrationRules";
 import { autoTeamName, cleanPlayers, isAutoName, playerKey } from "./lib/tournament/teamNames";
@@ -34,9 +34,10 @@ export const updateByAdmin = mutation({
         customData: v.optional(v.record(v.string(), v.union(v.string(), v.number(), v.boolean()))),
     },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "events");
         const row = await ctx.db.get(args.id);
         if (!row) throw new ConvexError("Inscrição não encontrada.");
+        await requireEventAccess(ctx, row.eventId);
         const event = await ctx.db.get(row.eventId);
         if (!event) throw new ConvexError("Evento não encontrado.");
 
@@ -89,7 +90,7 @@ export const updateByAdmin = mutation({
 export const sameNames = query({
     args: { eventId: v.id("events"), names: v.array(v.string()), exceptId: v.optional(v.id("registrations")) },
     handler: async (ctx, args) => {
-        if (!(await isAdmin(ctx))) return [];
+        if (!(await getEventAccess(ctx, args.eventId))) return [];
         const wanted = new Set(args.names.slice(0, 12).map(playerKey).filter((k) => k.length >= 3));
         if (!wanted.size) return [];
         const rows = await ctx.db

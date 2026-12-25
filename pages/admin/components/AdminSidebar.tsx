@@ -3,10 +3,61 @@ import React from 'react';
 import {
     LogOut, LayoutDashboard, Calendar, FileText, Users, Image as ImageIcon,
     Settings as SettingsIcon, Handshake, Bell, Layers, Award, ChevronRight,
-    Shield, FileBox, PenTool, Bot, Inbox, Landmark, Wallet, X, ClipboardCheck, KeyRound, LifeBuoy, Mail, Trophy } from 'lucide-react';
+    Shield, FileBox, PenTool, Bot, Inbox, Landmark, Wallet, X, ClipboardCheck, KeyRound, LifeBuoy, Mail, Trophy, Flag, Gift } from 'lucide-react';
 import { ChangePasswordModal } from '../../../components/ChangePasswordModal';
 import { Button, cn } from '../../../components/ui/UIComponents';
+import { canOpenTab } from '../constants';
 import type { Tab } from '../types';
+
+const SECTIONS: { title: string; items: { id: Tab; icon: React.ElementType; label: string }[] }[] = [
+    {
+        title: 'Geral',
+        items: [
+            { id: 'dashboard', icon: LayoutDashboard, label: 'Início' },
+            { id: 'homepage', icon: PenTool, label: 'Página inicial' },
+        ],
+    },
+    {
+        title: 'Eventos e clubes',
+        items: [
+            { id: 'events', icon: Calendar, label: 'Eventos' },
+            { id: 'registrations', icon: ClipboardCheck, label: 'Inscrições' },
+            { id: 'clubs', icon: Flag, label: 'Clubes' },
+            { id: 'tournaments', icon: Trophy, label: 'Torneios' },
+            { id: 'raffles', icon: Gift, label: 'Sorteios' },
+        ],
+    },
+    {
+        title: 'Conteúdos',
+        items: [
+            { id: 'news', icon: FileText, label: 'Notícias' },
+            { id: 'gallery', icon: ImageIcon, label: 'Galeria' },
+            { id: 'members', icon: Users, label: 'Membros' },
+            { id: 'historia', icon: Landmark, label: 'História' },
+            { id: 'sponsors', icon: Handshake, label: 'Parceiros' },
+        ],
+    },
+    {
+        title: 'Sócios',
+        items: [
+            { id: 'leads', icon: Inbox, label: 'Mensagens recebidas' },
+            { id: 'member-quotas', icon: Wallet, label: 'Sócios & Quotas' },
+            { id: 'documents', icon: FileBox, label: 'Documentos' },
+            { id: 'notifications', icon: Bell, label: 'Avisos aos sócios' },
+        ],
+    },
+    {
+        title: 'Sistema',
+        items: [
+            { id: 'categories', icon: Layers, label: 'Categorias' },
+            { id: 'tiers', icon: Award, label: 'Níveis de Parceria' },
+            { id: 'access', icon: KeyRound, label: 'Acessos' },
+            { id: 'email', icon: Mail, label: 'Email' },
+            { id: 'ai', icon: Bot, label: 'Assistente virtual' },
+            { id: 'settings', icon: SettingsIcon, label: 'Definições' },
+        ],
+    },
+];
 
 interface SidebarItemProps {
     id: Tab;
@@ -62,9 +113,15 @@ export interface AdminSidebarProps {
     onClose: () => void;
     onLogout: () => void;
     pendingRegistrations?: number;
+    /** Areas of the signed-in person; tabs outside them are not shown. */
+    areas: readonly string[];
 }
 
-export const AdminSidebar: React.FC<AdminSidebarProps> = ({ activeTab, mobileMenuOpen, onTabSelect, onClose, onLogout, pendingRegistrations }) => (
+export const AdminSidebar: React.FC<AdminSidebarProps> = ({ activeTab, mobileMenuOpen, onTabSelect, onClose, onLogout, pendingRegistrations, areas }) => {
+    const sections = SECTIONS
+        .map(section => ({ ...section, items: section.items.filter(item => canOpenTab(item.id, areas)) }))
+        .filter(section => section.items.length > 0);
+    return (
     <aside className={cn(
         "fixed inset-y-0 left-0 z-60 w-72 bg-dark-surface border-r border-white/5 flex flex-col transition-transform duration-300 md:translate-x-0 md:static",
         mobileMenuOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full md:translate-x-0"
@@ -89,41 +146,16 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ activeTab, mobileMen
         </div>
 
         <nav aria-label="Menu de administração" className="flex-1 px-4 space-y-6 overflow-y-auto py-4 custom-scrollbar">
-            <div>
-                <h2 className="px-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Geral</h2>
-                <div className="space-y-1">
-                    <SidebarItem id="dashboard" icon={LayoutDashboard} label="Início" activeTab={activeTab} onSelect={onTabSelect} />
-                    <SidebarItem id="homepage" icon={PenTool} label="Página inicial" activeTab={activeTab} onSelect={onTabSelect} />
+            {sections.map(section => (
+                <div key={section.title}>
+                    <h2 className="px-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">{section.title}</h2>
+                    <div className="space-y-1">
+                        {section.items.map(item => (
+                            <SidebarItem key={item.id} {...item} activeTab={activeTab} onSelect={onTabSelect} badge={item.id === 'registrations' ? pendingRegistrations : undefined} />
+                        ))}
+                    </div>
                 </div>
-            </div>
-            <div>
-                <h2 className="px-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Conteúdos</h2>
-                <div className="space-y-1">
-                    <SidebarItem id="events" icon={Calendar} label="Eventos" activeTab={activeTab} onSelect={onTabSelect} />
-                    <SidebarItem id="registrations" icon={ClipboardCheck} label="Inscrições" activeTab={activeTab} onSelect={onTabSelect} badge={pendingRegistrations} />
-                    <SidebarItem id="tournaments" icon={Trophy} label="Torneios" activeTab={activeTab} onSelect={onTabSelect} />
-                    <SidebarItem id="news" icon={FileText} label="Notícias" activeTab={activeTab} onSelect={onTabSelect} />
-                    <SidebarItem id="members" icon={Users} label="Membros" activeTab={activeTab} onSelect={onTabSelect} />
-                    <SidebarItem id="sponsors" icon={Handshake} label="Parceiros" activeTab={activeTab} onSelect={onTabSelect} />
-                    <SidebarItem id="gallery" icon={ImageIcon} label="Galeria" activeTab={activeTab} onSelect={onTabSelect} />
-                    <SidebarItem id="historia" icon={Landmark} label="História" activeTab={activeTab} onSelect={onTabSelect} />
-                    <SidebarItem id="leads" icon={Inbox} label="Mensagens recebidas" activeTab={activeTab} onSelect={onTabSelect} />
-                    <SidebarItem id="member-quotas" icon={Wallet} label="Sócios & Quotas" activeTab={activeTab} onSelect={onTabSelect} />
-                </div>
-            </div>
-            <div>
-                <h2 className="px-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Sistema</h2>
-                <div className="space-y-1">
-                    <SidebarItem id="documents" icon={FileBox} label="Documentos" activeTab={activeTab} onSelect={onTabSelect} />
-                    <SidebarItem id="notifications" icon={Bell} label="Avisos aos sócios" activeTab={activeTab} onSelect={onTabSelect} />
-                    <SidebarItem id="categories" icon={Layers} label="Categorias" activeTab={activeTab} onSelect={onTabSelect} />
-                    <SidebarItem id="tiers" icon={Award} label="Níveis de Parceria" activeTab={activeTab} onSelect={onTabSelect} />
-                    <SidebarItem id="access" icon={KeyRound} label="Acessos" activeTab={activeTab} onSelect={onTabSelect} />
-                    <SidebarItem id="email" icon={Mail} label="Email" activeTab={activeTab} onSelect={onTabSelect} />
-                    <SidebarItem id="ai" icon={Bot} label="Assistente virtual" activeTab={activeTab} onSelect={onTabSelect} />
-                    <SidebarItem id="settings" icon={SettingsIcon} label="Definições" activeTab={activeTab} onSelect={onTabSelect} />
-                </div>
-            </div>
+            ))}
         </nav>
 
         <div className="p-4 border-t border-white/5 bg-black/20 space-y-1">
@@ -134,4 +166,5 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ activeTab, mobileMen
             </Button>
         </div>
     </aside>
-);
+    );
+};

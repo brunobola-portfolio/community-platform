@@ -22,6 +22,9 @@ const HistoryPage = React.lazy(() => import('./pages/History').then(m => ({ defa
 const TeamPage = React.lazy(() => import('./pages/Team').then(m => ({ default: m.TeamPage })));
 const EventsPage = React.lazy(() => import('./pages/Events').then(m => ({ default: m.EventsPage })));
 const TournamentPage = React.lazy(() => import('./pages/Tournament').then(m => ({ default: m.TournamentPage })));
+const ClubsPage = React.lazy(() => import('./pages/Clubs').then(m => ({ default: m.ClubsPage })));
+const ClubPage = React.lazy(() => import('./pages/Club').then(m => ({ default: m.ClubPage })));
+const RafflePage = React.lazy(() => import('./pages/Raffle').then(m => ({ default: m.RafflePage })));
 const PrivacyPage = React.lazy(() => import('./pages/Privacy').then(m => ({ default: m.PrivacyPage })));
 const HelpPage = React.lazy(() => import('./pages/Help').then(m => ({ default: m.HelpPage })));
 const BlogPageWrapper = React.lazy(() => import('./pages/Blog').then(m => ({ default: m.BlogPageWrapper })));
@@ -74,6 +77,9 @@ export const router = createBrowserRouter([
           { path: 'events', element: <PageErrorBoundary>{suspended(<EventsPage />)}</PageErrorBoundary> },
           { path: 'events/:slug', element: <PageErrorBoundary>{suspended(<EventsPage />)}</PageErrorBoundary> },
           { path: 'events/:slug/torneio', element: <PageErrorBoundary>{suspended(<TournamentPage />)}</PageErrorBoundary> },
+          { path: 'clubes', element: <PageErrorBoundary>{suspended(<ClubsPage />)}</PageErrorBoundary> },
+          { path: 'clubes/:slug', element: <PageErrorBoundary>{suspended(<ClubPage />)}</PageErrorBoundary> },
+          { path: 'sorteios/:slug', element: <PageErrorBoundary>{suspended(<RafflePage />)}</PageErrorBoundary> },
           { path: 'blog', element: <PageErrorBoundary>{suspended(<BlogPageWrapper />)}</PageErrorBoundary> },
           { path: 'blog/:slug', element: <PageErrorBoundary>{suspended(<PostDetailsPageWrapper />)}</PageErrorBoundary> },
           { path: 'gallery', element: <PageErrorBoundary>{suspended(<GalleryPageWrapper />)}</PageErrorBoundary> },

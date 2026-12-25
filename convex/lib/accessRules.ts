@@ -56,7 +56,7 @@ function cryptoRandom(max: number): number {
     }
 }
 
-export type AccessRole = "admin" | "user";
+export type AccessRole = "admin" | "staff" | "user";
 
 /** Why a role change or removal must be refused, or null when it is allowed. */
 export function roleChangeProblem(args: {

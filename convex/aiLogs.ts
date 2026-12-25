@@ -1,6 +1,6 @@
 import { internalMutation, query, type QueryCtx } from "./_generated/server";
 import { v } from "convex/values";
-import { isAdmin, requireAdmin } from "./lib/auth";
+import { requireArea, getAccess } from "./lib/auth";
 import { clampSince, failureReason, featureOf, summarizeUsage } from "./lib/aiUsageStats";
 
 /** Enough for months of a community portal; past it the panel says the numbers are partial. */
@@ -32,7 +32,7 @@ export const getStats = query({
     days: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    await requireAdmin(ctx);
+    await requireArea(ctx, "ai");
     const days = args.days ?? 7;
     const since = Date.now() - days * 24 * 60 * 60 * 1000;
 
@@ -121,7 +121,7 @@ async function whoIs(ctx: QueryCtx, userId: string): Promise<string> {
 export const usage = query({
   args: { since: v.number(), tzOffsetMinutes: v.number() },
   handler: async (ctx, args) => {
-    await requireAdmin(ctx);
+    await requireArea(ctx, "ai");
     const now = Date.now();
     const rows = await rowsSince(ctx, args.since);
     const summary = summarizeUsage(rows, { since: clampSince(args.since, now), until: now, tzOffsetMinutes: args.tzOffsetMinutes });
@@ -149,7 +149,7 @@ export const usage = query({
 export const monthSummary = query({
   args: { since: v.number() },
   handler: async (ctx, args) => {
-    if (!(await isAdmin(ctx).catch(() => false))) return null;
+    if (!(await getAccess(ctx, "any"))) return null;
     const rows = await rowsSince(ctx, args.since);
     const costUsd = rows.reduce((s, r) => s + (r.costUsd ?? 0), 0);
     const settings = await ctx.db.query("settings").first();

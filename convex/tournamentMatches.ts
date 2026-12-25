@@ -2,12 +2,11 @@ import { mutation } from "./_generated/server";
 import { ConvexError, v } from "convex/values";
 import type { MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
-import { requireAdmin } from "./lib/auth";
 import { resultError, resultSide } from "./lib/tournament/rules";
 import { MAX_MATCHES, assignTables, groupName, groupsError, roundRobin, roundRobinMatchCount, shuffle, splitIntoGroups } from "./lib/tournament/schedule";
 import { buildBracket, seedFromGroups } from "./lib/tournament/bracket";
 import { computeStandings } from "./lib/tournament/standings";
-import { getTournament, hasKnockout, matchesOf, propagate, teamsOf, touch, type Match, type Team, type Tournament } from "./lib/tournament/store";
+import { hasKnockout, matchesOf, propagate, teamsOf, touch, getTournament, requireTournament, requireMatch, type Match, type Team, type Tournament } from "./lib/tournament/store";
 
 /**
  * The draw and the results. Generating is only allowed on an empty schedule
@@ -80,8 +79,7 @@ async function assertGroupsOpen(ctx: MutationCtx, match: Match) {
 export const generate = mutation({
     args: { tournamentId: v.id("tournaments"), random: v.boolean() },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
-        const tournament = await getTournament(ctx, args.tournamentId);
+        const tournament = await requireTournament(ctx, args.tournamentId);
         if (tournament.status !== "setup" || (await matchesOf(ctx, tournament._id)).length) {
             throw new ConvexError("O sorteio já foi feito. Para o repetir, use «Refazer sorteio».");
         }
@@ -113,8 +111,7 @@ export const generate = mutation({
 export const reset = mutation({
     args: { tournamentId: v.id("tournaments"), discardResults: v.boolean() },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
-        const tournament = await getTournament(ctx, args.tournamentId);
+        const tournament = await requireTournament(ctx, args.tournamentId);
         const matches = await matchesOf(ctx, tournament._id);
         const results = matches.filter((m) => m.status === "played").length;
         if (results && !args.discardResults) throw new ConvexError(`Há ${results} ${results === 1 ? "resultado lançado" : "resultados lançados"}. Confirme que os quer apagar.`);
@@ -131,8 +128,7 @@ export const reset = mutation({
 export const recordResult = mutation({
     args: { id: v.id("tournamentMatches"), scoreA: v.number(), scoreB: v.number(), winner: v.optional(v.union(v.literal("A"), v.literal("B"))) },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
-        const match = await ctx.db.get(args.id);
+        const match = await requireMatch(ctx, args.id);
         if (!match) throw new ConvexError("Jogo não encontrado.");
         const tournament = await getTournament(ctx, match.tournamentId);
         if (tournament.status === "finished") throw new ConvexError("O torneio está terminado. Carregue em «Reabrir» para corrigir.");
@@ -165,8 +161,7 @@ export const recordResult = mutation({
 export const clearResult = mutation({
     args: { id: v.id("tournamentMatches") },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
-        const match = await ctx.db.get(args.id);
+        const match = await requireMatch(ctx, args.id);
         if (!match || match.status !== "played") return;
         const tournament = await getTournament(ctx, match.tournamentId);
         if (tournament.status === "finished") throw new ConvexError("O torneio está terminado. Carregue em «Reabrir» para corrigir.");
@@ -185,8 +180,7 @@ export const clearResult = mutation({
 export const setVoid = mutation({
     args: { id: v.id("tournamentMatches"), voided: v.boolean() },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
-        const match = await ctx.db.get(args.id);
+        const match = await requireMatch(ctx, args.id);
         if (!match) throw new ConvexError("Jogo não encontrado.");
         const tournament = await getTournament(ctx, match.tournamentId);
         if (tournament.status === "finished") throw new ConvexError("O torneio está terminado. Carregue em «Reabrir» para corrigir.");
@@ -209,8 +203,7 @@ export const setVoid = mutation({
 export const setPostponed = mutation({
     args: { id: v.id("tournamentMatches"), postponed: v.boolean() },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
-        const match = await ctx.db.get(args.id);
+        const match = await requireMatch(ctx, args.id);
         if (!match) throw new ConvexError("Jogo não encontrado.");
         if (match.status !== "scheduled" && match.status !== "postponed") throw new ConvexError("Só um jogo por disputar pode ser adiado.");
         await ctx.db.patch(args.id, { status: args.postponed ? "postponed" : "scheduled", updatedAt: Date.now() });
@@ -220,7 +213,7 @@ export const setPostponed = mutation({
 export const setTable = mutation({
     args: { id: v.id("tournamentMatches"), table: v.number() },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireMatch(ctx, args.id);
         if (!Number.isInteger(args.table) || args.table < 0 || args.table > 200) throw new ConvexError("A mesa vai de 1 a 200.");
         await ctx.db.patch(args.id, { table: args.table || undefined, updatedAt: Date.now() });
     },
@@ -230,8 +223,7 @@ export const setTable = mutation({
 export const startKnockout = mutation({
     args: { tournamentId: v.id("tournaments") },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
-        const tournament = await getTournament(ctx, args.tournamentId);
+        const tournament = await requireTournament(ctx, args.tournamentId);
         if (tournament.format !== "groups") throw new ConvexError("Este torneio não tem fase de grupos.");
         if (tournament.status !== "running") throw new ConvexError("Reabra o torneio antes de gerar a fase final.");
         const matches = await matchesOf(ctx, tournament._id);

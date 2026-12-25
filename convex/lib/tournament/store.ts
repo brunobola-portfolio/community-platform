@@ -1,6 +1,7 @@
 import { ConvexError } from "convex/values";
 import type { MutationCtx, QueryCtx } from "../../_generated/server";
 import type { Doc, Id } from "../../_generated/dataModel";
+import { requireArea, requireEventAccess } from "../auth";
 import { knockoutRoundTotal, nextPosition } from "./bracket";
 
 /**
@@ -16,6 +17,29 @@ export async function getTournament(ctx: QueryCtx, id: Id<"tournaments">): Promi
     const tournament = await ctx.db.get(id);
     if (!tournament) throw new ConvexError("Torneio não encontrado.");
     return tournament;
+}
+
+/** First line of every tournament mutation: the caller may run this tournament's event. */
+export async function requireTournament(ctx: MutationCtx, id: Id<"tournaments">): Promise<Tournament> {
+    await requireArea(ctx, "events");
+    const tournament = await getTournament(ctx, id);
+    await requireEventAccess(ctx, tournament.eventId);
+    return tournament;
+}
+
+/** The same for a match or a team; null when it is already gone. */
+export async function requireMatch(ctx: MutationCtx, id: Id<"tournamentMatches">): Promise<Match | null> {
+    await requireArea(ctx, "events");
+    const match = await ctx.db.get(id);
+    if (match) await requireTournament(ctx, match.tournamentId);
+    return match;
+}
+
+export async function requireTeam(ctx: MutationCtx, id: Id<"tournamentTeams">): Promise<Team | null> {
+    await requireArea(ctx, "events");
+    const team = await ctx.db.get(id);
+    if (team) await requireTournament(ctx, team.tournamentId);
+    return team;
 }
 
 export async function teamsOf(ctx: QueryCtx, tournamentId: Id<"tournaments">): Promise<Team[]> {

@@ -16,7 +16,7 @@ import { useAuthActions } from "@convex-dev/auth/react";
 
 import type { Tab, ToastState, AIStats, AdminFormData, AdminRecord, GenerateImageOptions } from './admin/types';
 import type { ActionResult, Registration } from '../types';
-import { TAB_NAMES, TAB_DESCRIPTIONS, NEW_LABELS, formatDateForInput, getGreeting } from './admin/constants';
+import { canOpenTab, TAB_NAMES, TAB_DESCRIPTIONS, NEW_LABELS, formatDateForInput, getGreeting } from './admin/constants';
 import { describeActionError } from './admin/errors';
 import { Toast } from './admin/components/Toast';
 import { AdminSidebar } from './admin/components/AdminSidebar';
@@ -25,6 +25,8 @@ import { DeleteConfirmDialog } from './admin/components/DeleteConfirmDialog';
 import type { DeleteConfirmState } from './admin/components/DeleteConfirmDialog';
 import { RegistrationModal } from './admin/components/RegistrationModal';
 import { RegistrationsTab } from './admin/tabs/RegistrationsTab';
+import { ClubsTab } from './admin/clubs/ClubsTab';
+import { RafflesTab } from './admin/raffles/RafflesTab';
 import { TournamentsTab } from './admin/tournaments/TournamentsTab';
 import { AdminDashboard } from './admin/AdminDashboard';
 import { AdminSettingsTab } from './admin/AdminSettingsTab';
@@ -119,7 +121,8 @@ export const AdminPage: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
     const generateImageAction = useAction(api.aiMedia.generateImage);
     const enhanceTextAction = useAction(api.aiText.enhanceText);
     const me = useQuery(api.users.me);
-    const aiStats = useQuery(api.aiLogs.getStats, { days: 7 }) as AIStats | undefined;
+    const areas: readonly string[] = me?.areas ?? [];
+    const aiStats = useQuery(api.aiLogs.getStats, areas.includes('ai') ? { days: 7 } : 'skip') as AIStats | undefined;
 
     // ── State ────────────────────────────────────────────────────────────────
     const helpParam = useHelpParam();
@@ -400,7 +403,7 @@ export const AdminPage: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
         if (type) openModalFor(type);
     };
 
-    const handleTabSelect = (tab: Tab) => { setActiveTab(tab); setMobileMenuOpen(false); if (tab === 'help' || helpParam.isOpen) helpParam.set(tab === 'help' ? '' : null); };
+    const handleTabSelect = (tab: Tab) => { if (!canOpenTab(tab, areas)) { notify('O seu perfil não inclui esta área.', 'info'); return; } setActiveTab(tab); setMobileMenuOpen(false); if (tab === 'help' || helpParam.isOpen) helpParam.set(tab === 'help' ? '' : null); };
     const openHelp = (id: string | null) => { setActiveTab('help'); helpParam.set(id ?? ''); };
     const showNewButton = NEW_ENTITY_BY_TAB[activeTab] !== undefined;
     // Header counter for list tabs; the toolbar inside each tab shows the filtered subset
@@ -417,7 +420,7 @@ export const AdminPage: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
     return (
         <div className="dark flex h-screen overflow-hidden bg-dark-bg font-sans text-slate-200">
             {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
-            <AdminSidebar activeTab={activeTab} mobileMenuOpen={mobileMenuOpen} onTabSelect={handleTabSelect} onClose={() => setMobileMenuOpen(false)} onLogout={onLogout} pendingRegistrations={dashboardStats.pendingRegistrations.length} />
+            <AdminSidebar activeTab={activeTab} mobileMenuOpen={mobileMenuOpen} onTabSelect={handleTabSelect} onClose={() => setMobileMenuOpen(false)} onLogout={onLogout} pendingRegistrations={dashboardStats.pendingRegistrations.length} areas={areas} />
             {mobileMenuOpen && <div className="fixed inset-0 z-55 bg-black/60 md:hidden" onClick={() => setMobileMenuOpen(false)} />}
 
             <main className="relative flex-1 overflow-y-auto bg-dark-bg pt-16 md:pt-0">
@@ -441,7 +444,7 @@ export const AdminPage: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
                             { label: 'Notícia', icon: PenTool, tab: 'news' as Tab, type: 'post' },
                             { label: 'Evento', icon: Calendar, tab: 'events' as Tab, type: 'event' },
                             { label: 'Aviso', icon: Bell, tab: 'notifications' as Tab, type: 'notification' },
-                        ].map(shortcut => (
+                        ].filter(shortcut => canOpenTab(shortcut.tab, areas)).map(shortcut => (
                             <button
                                 key={shortcut.type}
                                 onClick={() => { setActiveTab(shortcut.tab); openModalFor(shortcut.type); }}
@@ -462,6 +465,8 @@ export const AdminPage: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
                     {activeTab === 'homepage' && <HomepageTab actionAreas={actionAreas} stats={stats} {...handlers} onNewStat={() => openModalFor('stat')} />}
                     {activeTab === 'events' && <EventsTab events={events} registrations={registrations} onOpenRegistrations={id => { setRegistrationsEventId(id); setActiveTab('registrations'); }} onOpenTournament={id => { setTournamentEventId(id); setActiveTab('tournaments'); }} {...handlers} />}
                     {activeTab === 'tournaments' && <TournamentsTab key={tournamentEventId} initialEventId={tournamentEventId} events={events} notify={notify} onOpenRegistrations={id => { setRegistrationsEventId(id); setActiveTab('registrations'); }} onNewEvent={() => { setActiveTab('events'); openModalFor('event'); }} />}
+                    {activeTab === 'clubs' && <ClubsTab notify={notify} onOpenTournament={id => { setTournamentEventId(id); setActiveTab('tournaments'); }} />}
+                    {activeTab === 'raffles' && <RafflesTab notify={notify} />}
                     {activeTab === 'registrations' && <RegistrationsTab key={registrationsEventId} initialEventId={registrationsEventId} events={events} registrations={registrations} onView={setViewRegistration} onSetStatus={(id, status) => updateRegistrationStatus(id, status)} onBulkStatus={bulkUpdateRegistrationStatus} onRemove={removeRegistration} notify={notify} />}
                     {activeTab === 'news' && <NewsTab posts={posts} {...handlers} />}
                     {activeTab === 'members' && <MembersTab members={members} {...handlers} />}

@@ -9,7 +9,7 @@ import type { ScoringRules, TournamentFormat } from '../convex/lib/tournament/ru
  * shape covers the admin query and the public one (which omits private fields).
  */
 
-export type MatchStage = 'league' | 'group' | 'knockout';
+export type MatchStage = 'league' | 'group' | 'knockout' | 'consolation';
 export type MatchStatus = 'scheduled' | 'played' | 'postponed' | 'void' | 'bye';
 
 export interface ViewTeam {

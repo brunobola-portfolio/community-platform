@@ -1,6 +1,6 @@
 import { v, ConvexError } from "convex/values";
 import { query, mutation } from "./_generated/server";
-import { requireAdmin } from "./lib/auth";
+import { requireArea } from "./lib/auth";
 import { validateMaxLength } from "./lib/validation";
 
 export const list = query({
@@ -20,7 +20,7 @@ export const upsert = mutation({
         textColor: v.optional(v.string()),
     },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "sponsors");
         validateMaxLength(args.name, "name", 100);
         const { id, ...data } = args;
         if (id) {
@@ -39,7 +39,7 @@ export const upsert = mutation({
 export const remove = mutation({
     args: { id: v.id("sponsorTiers") },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "sponsors");
         const tier = await ctx.db.get(args.id);
         if (tier) {
             // Sponsors store the tier id; rows seeded before that hold the name

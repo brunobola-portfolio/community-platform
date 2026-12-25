@@ -1,5 +1,5 @@
 import { query } from "./_generated/server";
-import { isAdmin } from "./lib/auth";
+import { getAccess } from "./lib/auth";
 import { DEFAULT_IMAGE_MODEL, DEFAULT_OPENROUTER_IMAGE_MODEL } from "./lib/aiDefaults";
 
 /**
@@ -11,7 +11,7 @@ import { DEFAULT_IMAGE_MODEL, DEFAULT_OPENROUTER_IMAGE_MODEL } from "./lib/aiDef
 export const capabilities = query({
   args: {},
   handler: async (ctx) => {
-    if (!(await isAdmin(ctx).catch(() => false))) return null;
+    if (!(await getAccess(ctx, "any"))) return null;
     const doc = await ctx.db.query("settings").first();
     const gemini = Boolean(process.env.GEMINI_API_KEY);
     const openrouter = Boolean(doc?.openrouterApiKey || process.env.OPENROUTER_API_KEY);

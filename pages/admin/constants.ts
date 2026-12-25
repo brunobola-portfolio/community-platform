@@ -4,6 +4,7 @@
  */
 
 import { Users, Lightbulb, Target, Heart, Sparkles, Handshake, Activity, Shield, Trophy, LucideIcon } from 'lucide-react';
+import type { Area } from '../../convex/lib/permissions';
 import type { Tab } from './types';
 
 export const ICON_MAP: Record<string, LucideIcon> = {
@@ -32,6 +33,8 @@ export const TAB_DESCRIPTIONS: Partial<Record<Tab, string>> = {
     homepage: 'Áreas de atuação e números em destaque da página inicial.',
     events: 'Agenda pública, inscrições e torneios. Rascunhos ficam invisíveis no portal.',
     registrations: 'Quem se inscreveu em cada evento: confirmar, cancelar, exportar a lista.',
+    clubs: 'Clubes e secções da associação: página própria, torneios e ranking da época.',
+    raffles: 'Sorteios de prémios com números, do primeiro bilhete ao vencedor no ecrã.',
     tournaments: 'Equipas, sorteio, resultados e classificação ao vivo dos torneios.',
     news: 'Notícias do blog. Só as publicadas aparecem no portal.',
     members: 'Corpos sociais mostrados na página Equipa, pela ordem definida.',
@@ -51,11 +54,26 @@ export const TAB_DESCRIPTIONS: Partial<Record<Tab, string>> = {
     help: 'Guias passo a passo para tudo o que se faz no backoffice.',
 };
 
+/** What each tab needs (convex/lib/permissions.ts); tabs not listed are open to every backoffice profile. */
+export const TAB_AREAS: Partial<Record<Tab, Area>> = {
+    homepage: 'homepage', events: 'events', registrations: 'events', clubs: 'events', tournaments: 'events', raffles: 'raffles',
+    news: 'news', gallery: 'gallery', members: 'people', historia: 'people', sponsors: 'sponsors', tiers: 'sponsors',
+    leads: 'messages', 'member-quotas': 'members', documents: 'documents', notifications: 'notifications',
+    categories: 'categories', access: 'access', email: 'email', ai: 'ai', settings: 'settings',
+};
+
+export const canOpenTab = (tab: Tab, areas: readonly string[]): boolean => {
+    const area = TAB_AREAS[tab];
+    return area === undefined || areas.includes(area);
+};
+
 export const TAB_NAMES: Record<Tab, string> = {
     dashboard: "Início",
     events: "Eventos",
     registrations: "Inscrições",
+    clubs: "Clubes",
     tournaments: "Torneios",
+    raffles: "Sorteios de prémios",
     news: "Notícias",
     members: "Membros",
     sponsors: "Parceiros",

@@ -4,7 +4,7 @@
  * before saving and the server refuses the same things.
  */
 
-export type TournamentFormat = 'league' | 'groups' | 'knockout';
+export type TournamentFormat = 'league' | 'groups' | 'knockout' | 'rounds';
 /** "scored": the table follows total points scored (traditional Sueca); "points": 3/1/0 style. */
 export type RankBy = 'scored' | 'points';
 
@@ -17,6 +17,12 @@ export interface ScoringRules {
     lossPoints: number;
     /** League and group matches may end level; knockout matches never do. */
     allowDraws: boolean;
+    /** First to this many points wins (petanca: 13). */
+    targetScore?: number;
+    /** The knockout may be shorter (petanca: 11); unset = targetScore. */
+    targetScoreKnockout?: number;
+    /** Tie-breaks in order; unset = the usual order of `rankBy`. */
+    tieBreaks?: string[];
 }
 
 export interface TournamentPreset {
@@ -100,6 +106,7 @@ export const FORMAT_LABELS: Record<TournamentFormat, string> = {
     league: 'Todos contra todos (liga)',
     groups: 'Grupos e eliminatórias',
     knockout: 'Eliminatória direta',
+    rounds: 'Jornadas e fase final',
 };
 
 /** Checks the rules an admin saves; returns the message to show, or null. */

@@ -1,6 +1,6 @@
 import { query } from "../_generated/server";
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { isAdmin } from "./auth";
+import { getAccess, isAdmin } from "./auth";
 
 /**
  * Query that checks if the current user is authenticated.
@@ -43,15 +43,23 @@ export const checkAdminAuth = query({
     if (!userId) {
       throw new Error("Autenticação necessária.");
     }
-    const user = await ctx.db.get(userId);
-    if (!user) {
-      throw new Error("Autenticação necessária.");
-    }
-    const userWithRole = user as unknown as { role?: string };
-    if (userWithRole.role !== "admin") {
+    if (!(await isAdmin(ctx))) {
       throw new Error("Acesso negado. Permissões de administrador necessárias.");
     }
     return userId;
+  },
+});
+
+/**
+ * For actions any backoffice profile may use (AI drafts, image generation).
+ * Throws like checkAdminAuth so callers handle both the same way.
+ */
+export const checkStaffAuth = query({
+  args: {},
+  handler: async (ctx) => {
+    const access = await getAccess(ctx, "any");
+    if (!access) throw new Error("Acesso negado. O seu perfil não inclui esta área.");
+    return access.userId;
   },
 });
 

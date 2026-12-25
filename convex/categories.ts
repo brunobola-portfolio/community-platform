@@ -1,6 +1,6 @@
 import { query, mutation } from "./_generated/server";
 import { ConvexError, v } from "convex/values";
-import { requireAdmin } from "./lib/auth";
+import { requireArea } from "./lib/auth";
 import { assertUniqueSlug, validateMaxLength } from "./lib/validation";
 
 export const list = query({
@@ -18,7 +18,7 @@ export const create = mutation({
         color: v.optional(v.string()),
     },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "categories");
         validateMaxLength(args.name, "name", 100);
         validateMaxLength(args.slug, "slug", 100);
         const existing = await ctx.db
@@ -41,7 +41,7 @@ export const update = mutation({
         color: v.optional(v.string()),
     },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "categories");
         if (args.name) validateMaxLength(args.name, "name", 100);
         if (args.slug) validateMaxLength(args.slug, "slug", 100);
         if (args.slug) await assertUniqueSlug(ctx, "categories", args.slug, String(args.id));
@@ -63,7 +63,7 @@ export const getBySlug = query({
 export const remove = mutation({
     args: { id: v.id("categories") },
     handler: async (ctx, args) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "categories");
         const category = await ctx.db.get(args.id);
         if (!category) return;
 
@@ -87,7 +87,7 @@ export const remove = mutation({
 export const cleanupDuplicates = mutation({
     args: {},
     handler: async (ctx) => {
-        await requireAdmin(ctx);
+        await requireArea(ctx, "categories");
         const all = await ctx.db.query("categories").collect();
         const seen = new Map<string, string>(); // name -> id
         const deleted: string[] = [];

@@ -6,6 +6,7 @@ import { api } from '../convex/_generated/api';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
+  /** "admin": anyone with a backoffice profile; each tab and mutation then checks its own area. */
   role?: 'admin';
 }
 
@@ -31,7 +32,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, role }
 
   // Defense-in-depth: backend mutations already enforce requireAdmin, this
   // stops non-admins from loading the admin shell in the first place
-  if (role === 'admin' && me?.role !== 'admin') {
+  if (role === 'admin' && !me?.areas.length) {
     return <Navigate to="/" replace />;
   }
 

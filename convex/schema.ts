@@ -15,7 +15,14 @@ export default defineSchema({
     name: v.optional(v.string()),
     phone: v.optional(v.string()),
     phoneVerificationTime: v.optional(v.number()),
-    role: v.optional(v.union(v.literal("admin"), v.literal("user"))),
+    // "staff" needs a profile (lib/permissions.ts); every check that asks for "admin" keeps refusing it
+    role: v.optional(v.union(v.literal("admin"), v.literal("staff"), v.literal("user"))),
+    profile: v.optional(v.union(v.literal("direcao"), v.literal("eventos"), v.literal("comunicacao"), v.literal("tesouraria"))),
+    // Limits a staff profile to these clubs; unset = every club and event
+    clubIds: v.optional(v.array(v.id("clubs"))),
+    // Set with a temporary password; the backoffice stays closed until the person replaces it
+    mustChangePassword: v.optional(v.boolean()),
+    lastSeenAt: v.optional(v.number()),
   })
     .index("email", ["email"])
     // First-run probe (setup.ts) asks "is there an admin" on every page load
@@ -54,6 +61,7 @@ export default defineSchema({
     teamSize: v.optional(v.number()),
     // Wall-clock time at the venue, like `date`; unset = open until the event starts
     registrationDeadline: v.optional(v.string()),
+    clubId: v.optional(v.id("clubs")),
     registrationFields: v.optional(v.array(v.object({
       id: v.string(),
       label: v.string(),
@@ -65,7 +73,72 @@ export default defineSchema({
     .index("by_date", ["date"])
     .index("by_slug", ["slug"])
     .index("by_status", ["status", "date"])
-    .index("by_category", ["categoryId"]),
+    .index("by_category", ["categoryId"])
+    .index("by_club", ["clubId", "date"]),
+
+  // Sections of the association: petanca, sueca, futsal, theatre…
+  clubs: defineTable({
+    name: v.string(),
+    slug: v.string(),
+    modality: v.string(), // free text; matches a tournament preset when it can
+    tagline: v.optional(v.string()),
+    description: v.optional(v.string()), // sanitised HTML
+    rules: v.optional(v.string()), // house rules, sanitised HTML
+    schedule: v.optional(v.string()), // "Sábados, 15:00"
+    venue: v.optional(v.string()),
+    contactName: v.optional(v.string()),
+    contactPhone: v.optional(v.string()),
+    contactEmail: v.optional(v.string()),
+    image: v.optional(v.union(v.id("_storage"), v.null())),
+    externalImage: v.optional(v.string()),
+    published: v.boolean(),
+    order: v.number(),
+    // Season ranking: points by final place (index 0 = 1st) and whether names are public
+    rankingPoints: v.optional(v.array(v.number())),
+    rankingParticipation: v.optional(v.number()),
+    showRanking: v.optional(v.boolean()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_slug", ["slug"])
+    .index("by_order", ["order"]),
+
+  // Prize draws with numbered tickets
+  raffles: defineTable({
+    title: v.string(),
+    slug: v.string(),
+    description: v.optional(v.string()),
+    clubId: v.optional(v.id("clubs")),
+    eventId: v.optional(v.id("events")),
+    image: v.optional(v.union(v.id("_storage"), v.null())),
+    externalImage: v.optional(v.string()),
+    ticketPrice: v.number(), // 0 = free draw
+    firstNumber: v.number(),
+    ticketCount: v.number(),
+    drawDate: v.optional(v.string()), // wall-clock time at the venue, like events.date
+    prizes: v.array(v.object({
+      id: v.string(),
+      name: v.string(),
+      winningNumber: v.optional(v.number()),
+      drawnAt: v.optional(v.number()),
+    })),
+    permitReference: v.optional(v.string()), // the authorisation the association got, when one is needed
+    status: v.union(v.literal("draft"), v.literal("open"), v.literal("drawn"), v.literal("cancelled")),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_slug", ["slug"])
+    .index("by_status", ["status"]),
+
+  raffleTickets: defineTable({
+    raffleId: v.id("raffles"),
+    number: v.number(),
+    buyerName: v.string(),
+    buyerPhone: v.optional(v.string()),
+    seller: v.optional(v.string()),
+    paid: v.boolean(),
+    createdAt: v.number(),
+  }).index("by_raffle_number", ["raffleId", "number"]),
 
   // Blog Posts
   posts: defineTable({
@@ -463,7 +536,8 @@ export default defineSchema({
   tournaments: defineTable({
     eventId: v.id("events"),
     preset: v.string(),
-    format: v.union(v.literal("league"), v.literal("groups"), v.literal("knockout")),
+    // "rounds": a fixed number of rounds for everyone, then the best go to the knockout
+    format: v.union(v.literal("league"), v.literal("groups"), v.literal("knockout"), v.literal("rounds")),
     legs: v.number(), // 1 = single round robin, 2 = home and away
     teamSize: v.number(),
     scoreLabel: v.string(),
@@ -475,7 +549,20 @@ export default defineSchema({
       drawPoints: v.number(),
       lossPoints: v.number(),
       allowDraws: v.boolean(),
+      // First to this many points wins (petanca: 13); the knockout may use another (11)
+      targetScore: v.optional(v.number()),
+      targetScoreKnockout: v.optional(v.number()),
+      // Tie-breaks in order (lib/tournament/rules.ts); unset = the order of each rankBy
+      tieBreaks: v.optional(v.array(v.string())),
     }),
+    roundCount: v.optional(v.number()), // format "rounds": how many
+    pairing: v.optional(v.union(v.literal("random"), v.literal("swiss"))),
+    qualifiers: v.optional(v.number()), // format "rounds": how many go to the knockout; 0 = the table decides
+    groupMode: v.optional(v.union(v.literal("all"), v.literal("barrage"))), // barrage: pools of 4, winners/losers/decider
+    redraw: v.optional(v.boolean()), // new draw at every knockout round instead of a fixed bracket
+    consolation: v.optional(v.boolean()), // second bracket for those out early
+    timeLimitMinutes: v.optional(v.number()),
+    freeTables: v.optional(v.boolean()), // courts are handed out as they become free
     groupCount: v.optional(v.number()),
     qualifiersPerGroup: v.optional(v.number()),
     thirdPlace: v.boolean(),
@@ -495,6 +582,7 @@ export default defineSchema({
     players: v.array(v.string()),
     registrationId: v.optional(v.id("registrations")),
     phone: v.optional(v.string()),
+    club: v.optional(v.string()), // the club a visiting team represents
     paid: v.boolean(),
     seed: v.optional(v.number()),
     group: v.optional(v.string()),
@@ -506,7 +594,7 @@ export default defineSchema({
 
   tournamentMatches: defineTable({
     tournamentId: v.id("tournaments"),
-    stage: v.union(v.literal("league"), v.literal("group"), v.literal("knockout")),
+    stage: v.union(v.literal("league"), v.literal("group"), v.literal("knockout"), v.literal("consolation")),
     round: v.number(),
     group: v.optional(v.string()),
     slot: v.number(), // order inside the round; knockout: bracket position
@@ -518,6 +606,7 @@ export default defineSchema({
     winner: v.optional(v.id("tournamentTeams")), // set for knockout; a level match names who goes through
     status: v.union(v.literal("scheduled"), v.literal("played"), v.literal("postponed"), v.literal("void"), v.literal("bye")),
     thirdPlace: v.optional(v.boolean()),
+    startedAt: v.optional(v.number()), // called to a court; drives the clock and the call on the venue screen
     updatedAt: v.number(),
   }).index("by_tournament", ["tournamentId", "stage", "round"]),
 
