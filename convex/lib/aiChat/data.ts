@@ -8,11 +8,12 @@
 import { v } from "convex/values";
 import { internalQuery, type QueryCtx } from "../../_generated/server";
 import { getCurrentUser } from "../auth";
+import { seasonRanking } from "../clubs/store";
 import type { Doc, Id } from "../../_generated/dataModel";
 import { todayIso } from "./dates";
 import type { Essentials } from "./prompt";
 import { findItem, matchItems } from "./search";
-import { clubDetails, compact, eventDetails, eventLine, eventText, plain, postLine, raffleDetails, type EventExtras } from "./shape";
+import { clubDetails, compact, eventDetails, eventLine, eventText, plain, postLine, raffleDetails, raffleLine, type EventExtras } from "./shape";
 
 const MAX_EVENTS = 200;
 const MAX_CLUBS = 50;
@@ -43,14 +44,15 @@ async function namesFor(ctx: QueryCtx) {
   return (event: Event): EventExtras => ({ category: category.get(event.categoryId), club: event.clubId && club.get(event.clubId) });
 }
 
-/** Same condition as the public tournament page (tournamentPublic.ts). */
-async function hasPublicTournament(ctx: QueryCtx, eventId: Id<"events">): Promise<boolean> {
+/** Same conditions as the public tournament page (tournamentPublic.ts) and as isDrawDone (registrationRules.ts). */
+async function tournamentExtras(ctx: QueryCtx, eventId: Id<"events">): Promise<EventExtras> {
   const row = await ctx.db.query("tournaments").withIndex("by_event", (q) => q.eq("eventId", eventId)).first();
-  return Boolean(row?.publicResults && row.status !== "setup");
+  const drawn = row !== null && row.status !== "setup";
+  return { drawn, publicTournament: drawn && row.publicResults };
 }
 
 async function toLines(ctx: QueryCtx, events: Event[], extrasOf: (e: Event) => EventExtras, now: number) {
-  return await Promise.all(events.map(async (e) => eventLine(e, { ...extrasOf(e), publicTournament: await hasPublicTournament(ctx, e._id) }, now)));
+  return await Promise.all(events.map(async (e) => eventLine(e, { ...extrasOf(e), ...(await tournamentExtras(ctx, e._id)) }, now)));
 }
 
 /** The facts that go with every question. */
@@ -85,7 +87,7 @@ export const essentials = internalQuery({
       moreUpcoming: Math.max(0, next.length - LISTED_UPCOMING),
       recent: await toLines(ctx, past, extrasOf, now),
       clubs: clubs.map((c) => ({ name: c.name, slug: c.slug, modality: c.modality, schedule: c.schedule })),
-      raffles: open.map((r) => ({ title: r.title, slug: r.slug })),
+      raffles: open.map((r) => ({ title: r.title, slug: r.slug, summary: raffleLine(r, now) })),
       hasRaffles: open.length > 0 || drawn !== null,
       hasNews: post !== null,
     };
@@ -121,7 +123,7 @@ export const eventByRef = internalQuery({
     const extrasOf = await namesFor(ctx);
     const event = await resolveEvent(ctx, ref, now, extrasOf);
     if (!event) return null;
-    return eventDetails(event, { ...extrasOf(event), publicTournament: await hasPublicTournament(ctx, event._id) }, now);
+    return eventDetails(event, { ...extrasOf(event), ...(await tournamentExtras(ctx, event._id)) }, now);
   },
 });
 
@@ -138,8 +140,8 @@ export const tournamentSlug = internalQuery({
 });
 
 export const clubByRef = internalQuery({
-  args: { now: v.number(), ref: v.string() },
-  handler: async (ctx, { now, ref }) => {
+  args: { now: v.number(), ref: v.string(), year: v.optional(v.number()) },
+  handler: async (ctx, { now, ref, year }) => {
     const clubs = await publishedClubs(ctx);
     const club = findItem(clubs, ref, (c) => [c.name, c.modality, c.tagline].join(" "));
     if (!club) return { erro: "Não há nenhum clube com esse nome.", clubes: clubs.map((c) => c.name) };
@@ -147,7 +149,9 @@ export const clubByRef = internalQuery({
       .withIndex("by_club", (q) => q.eq("clubId", club._id).gte("date", todayIso(now)))
       .order("asc").take(20);
     const extrasOf = await namesFor(ctx);
-    return clubDetails(club, await toLines(ctx, events.filter((e) => e.status === "published").slice(0, 5), extrasOf, now));
+    // Same condition and same table as the club's page (clubs.ranking)
+    const ranking = club.showRanking === true ? await seasonRanking(ctx, club, "public", year) : null;
+    return clubDetails(club, await toLines(ctx, events.filter((e) => e.status === "published").slice(0, 5), extrasOf, now), ranking);
   },
 });
 

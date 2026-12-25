@@ -55,7 +55,7 @@ export function createSite(now, { shape, search, tournament, help }) {
     phone: '234 000 000', email: 'geral@vilanova.example', quotaAmount: '12 € por ano',
     upcoming: upcoming.map(line), moreUpcoming: 0, recent: past.map(line),
     clubs: [{ name: CLUB.name, slug: CLUB.slug, modality: CLUB.modality, schedule: CLUB.schedule }],
-    raffles: [{ title: RAFFLE.title, slug: RAFFLE.slug }], hasRaffles: true, hasNews: true,
+    raffles: [{ title: RAFFLE.title, slug: RAFFLE.slug, summary: shape.raffleLine(RAFFLE, now) }], hasRaffles: true, hasNews: true,
   };
   const find = (ref) => search.findItem(events, ref ?? '', text);
   const tools = {

@@ -30,7 +30,7 @@ const TOOLS: Record<ToolName, ToolDefinition> = {
   }),
   ver_evento: tool("ver_evento", "Detalhes de um evento: programa, preço, inscrições e como se inscrever.", { evento: EVENT_REF }, ["evento"]),
   ver_torneio: tool("ver_torneio", "Estado de um torneio: classificação, próximos jogos, resultados e pódio.", { evento: EVENT_REF }, ["evento"]),
-  ver_clube: tool("ver_clube", "Horário, regulamento e próximos eventos de um clube ou secção da associação.", { clube: text("Nome ou modalidade.") }, ["clube"]),
+  ver_clube: tool("ver_clube", "Horário, regulamento, próximos eventos e ranking da época de um clube: quem vai à frente no ano, somando os torneios. Para um só torneio, ver_torneio.", { clube: text("Nome ou modalidade."), ano: text("Ano do ranking, se for perguntado.") }, ["clube"]),
   ver_sorteios: tool("ver_sorteios", "Sorteios de prémios a decorrer e os últimos já sorteados.", {}),
   procurar_noticias: tool("procurar_noticias", "Procura nas notícias publicadas no site.", { texto: text("Assunto. Vazio para as mais recentes.") }),
   sobre_associacao: tool("sobre_associacao", "Direção e equipa, história, áreas de atuação, números, parceiros ou missão.", {
