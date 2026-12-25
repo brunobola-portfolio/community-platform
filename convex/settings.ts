@@ -3,6 +3,7 @@ import { v, ConvexError } from "convex/values";
 import { requireAuth, requireArea, getAccess } from "./lib/auth";
 import { validateEmail, validateMaxLength } from "./lib/validation";
 import { swapUrl } from "./lib/uploads";
+import { dropsStoredKey, endpointProblem } from "./lib/customEndpoint";
 
 export const getPublic = query({
     args: {},
@@ -131,6 +132,7 @@ export const getForAI = internalQuery({
             venueName: doc.venueName,
             contentTone: doc.contentTone,
             aiProvider: doc.aiProvider,
+            chatQuality: doc.chatQuality,
             openrouterApiKey: doc.openrouterApiKey,
             openrouterModel: doc.openrouterModel,
             customApiUrl: doc.customApiUrl,
@@ -203,6 +205,7 @@ export const update = mutation({
         showChatbotBubble: v.optional(v.boolean()),
         ttsModel: v.optional(v.string()),
         aiProvider: v.optional(v.string()),
+        chatQuality: v.optional(v.union(v.literal("fast"), v.literal("balanced"), v.literal("quality"), v.literal("manual"))),
         openrouterApiKey: v.optional(v.string()),
         openrouterModel: v.optional(v.string()),
         customApiUrl: v.optional(v.string()),
@@ -289,13 +292,20 @@ export const update = mutation({
             throw new ConvexError("O orçamento mensal de IA tem de ser um valor entre 0 e 100 000 $.");
         }
         const existing = await ctx.db.query("settings").first();
+        // Only when it changes: an address saved before this rule must not block every other setting
+        if (args.customApiUrl?.trim() && args.customApiUrl !== existing?.customApiUrl) {
+            const problem = endpointProblem(args.customApiUrl);
+            if (problem) throw new ConvexError(problem);
+        }
         // Site photos uploaded from the MediaStudio are counted like any record's image
         const release = { leaving: [existing?._id], staying: [{ ...existing, ...args }] };
         if (args.heroImageUrl !== undefined) await swapUrl(ctx, existing?.heroImageUrl, args.heroImageUrl, release);
         if (args.logoUrl !== undefined) await swapUrl(ctx, existing?.logoUrl, args.logoUrl, release);
         if (existing) {
             const budgetPatch = args.aiMonthlyBudgetUsd === 0 ? { aiMonthlyBudgetUsd: undefined } : {};
-            await ctx.db.patch(existing._id, { ...args, ...budgetPatch });
+            // The stored key belongs to the old address; at the new one it would reach another server
+            const keyPatch = dropsStoredKey(existing, args) ? { customApiKey: undefined } : {};
+            await ctx.db.patch(existing._id, { ...args, ...budgetPatch, ...keyPatch });
         } else {
             await ctx.db.insert("settings", {
                 siteName: args.siteName ?? "Associação",
@@ -354,6 +364,7 @@ export const update = mutation({
                 showChatbotBubble: args.showChatbotBubble,
                 ttsModel: args.ttsModel,
                 aiProvider: args.aiProvider,
+                chatQuality: args.chatQuality,
                 openrouterApiKey: args.openrouterApiKey,
                 openrouterModel: args.openrouterModel,
                 customApiUrl: args.customApiUrl,

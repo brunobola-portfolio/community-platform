@@ -396,6 +396,7 @@ export interface SettingsUpdateArgs {
   showChatbotBubble?: boolean;
   ttsModel?: string;
   aiProvider?: string;
+  chatQuality?: 'fast' | 'balanced' | 'quality' | 'manual';
   openrouterApiKey?: string;
   openrouterModel?: string;
   customApiUrl?: string;

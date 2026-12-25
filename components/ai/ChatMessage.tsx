@@ -1,210 +1,134 @@
-/**
- * Chat Message
- *
- * Renders a single assistant/user turn of the AI assistant: bubble, grounding
- * sources, read-aloud action and follow-up suggestions. Kept apart from the
- * modal shell so AIModal stays focused on conversation state.
- */
-
 import React from 'react';
-import { ArrowUpRight, CloudOff, Globe, MapPin, Sparkles, Volume2 } from 'lucide-react';
+import { ArrowUpRight, CloudOff, RotateCcw, Sparkles, Volume2 } from 'lucide-react';
 import { cn } from '../../utils/cn';
-import { sanitizeUrl } from '../../utils/security';
-
-export interface GroundingChunk {
-  web?: { uri: string; title?: string };
-  maps?: { uri: string };
-}
+import { withoutPartialMarkup } from '../../utils/assistantMarkdown';
+import { AssistantText } from './AssistantText';
+import type { AssistantDraft } from '../../hooks/useAssistant';
 
 export interface ChatMessageData {
   role: 'user' | 'model';
   text: string;
-  links?: GroundingChunk[];
   suggestedActions?: Array<{ label: string; action: string }>;
   isError?: boolean;
+  /** Stopped by the visitor or cut short by the server. */
+  incomplete?: boolean;
+  /** No answer came out of it, so it is not context for the next question. */
+  failed?: boolean;
 }
 
 interface ChatMessageProps {
   message: ChatMessageData;
-  /** Suggestions are only actionable on the last turn, to avoid stale branches. */
+  /** Suggestions and retry only make sense on the last turn. */
   isLast: boolean;
   isSpeaking: boolean;
   speechBusy: boolean;
   onSpeak: () => void;
   onNavigate: (path: string) => void;
   onAsk: (question: string) => void;
+  onRetry: () => void;
 }
 
-export const AssistantAvatar: React.FC<{ className?: string }> = ({ className }) => (
-  <div
-    className={cn(
-      'flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-600/10 ring-1 ring-brand-600/20 dark:bg-brand-500/15 dark:ring-brand-500/25',
-      className,
-    )}
-  >
+const BUBBLE = 'w-fit max-w-full rounded-2xl rounded-tl-sm px-4 py-3 text-sm leading-relaxed shadow-xs ring-1';
+const ANSWER = 'bg-white text-slate-700 ring-slate-900/6 dark:bg-white/5 dark:text-slate-200 dark:ring-white/10';
+const FOCUS = 'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500';
+const CHIP = cn(
+  'group flex min-h-11 items-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-left text-xs font-medium text-slate-600 ring-1 ring-slate-900/10 transition-all hover:bg-brand-600/5 hover:text-brand-700 hover:ring-brand-500/40 sm:min-h-9 dark:bg-white/4 dark:text-slate-300 dark:ring-white/10 dark:hover:bg-brand-500/10 dark:hover:text-brand-200',
+  FOCUS,
+);
+
+const AssistantAvatar: React.FC = () => (
+  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-600/10 ring-1 ring-brand-600/20 dark:bg-brand-500/15 dark:ring-brand-500/25">
     <Sparkles size={15} className="text-brand-700 dark:text-brand-400" aria-hidden="true" />
   </div>
 );
 
-/** Renders the light markdown subset the model is allowed to emit. */
-const renderText = (text: string, onNavigate: (path: string) => void): React.ReactNode => {
-  const lines = text.split('\n');
+const Dots: React.FC = () => (
+  <span className="flex items-center gap-1.5" aria-hidden="true">
+    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-brand-500" />
+    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-brand-500 [animation-delay:150ms]" />
+    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-brand-500 [animation-delay:300ms]" />
+  </span>
+);
 
-  const parseInline = (str: string, lineIdx: number): React.ReactNode[] => {
-    const parts = str.split(/(\[[^\]]+\]\([^)]+\)|\*\*[^*]+\*\*)/g);
-    return parts.map((part, i) => {
-      const linkMatch = part.match(/\[([^\]]+)\]\(([^)]+)\)/);
-      if (linkMatch) {
-        const [, linkText, linkPath] = linkMatch;
-        if (linkPath.startsWith('/')) {
-          return (
-            <button
-              key={`${lineIdx}-${i}`}
-              onClick={() => onNavigate(linkPath)}
-              className="rounded-sm font-medium text-brand-700 underline decoration-brand-500/40 underline-offset-2 transition-colors hover:decoration-brand-500 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500 dark:text-brand-300"
-            >
-              {linkText}
-            </button>
-          );
-        }
-        return (
-          <a
-            key={`${lineIdx}-${i}`}
-            href={sanitizeUrl(linkPath)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-medium text-brand-700 underline decoration-brand-500/40 underline-offset-2 hover:decoration-brand-500 dark:text-brand-300"
-          >
-            {linkText}
-          </a>
-        );
-      }
-      const boldMatch = part.match(/^\*\*(.+)\*\*$/);
-      if (boldMatch) return <strong key={`${lineIdx}-${i}`}>{boldMatch[1]}</strong>;
-      return <span key={`${lineIdx}-${i}`}>{part}</span>;
-    });
-  };
-
-  return lines.map((line, lineIdx) => {
-    const trimmed = line.trim();
-    const heading = trimmed.match(/^#{1,6}\s+(.*)$/);
-    const isBullet = trimmed.startsWith('- ') || trimmed.startsWith('* ');
-    const isNumbered = /^\d+\.\s/.test(trimmed);
-    const content = isBullet ? trimmed.slice(2) : isNumbered ? trimmed.replace(/^\d+\.\s/, '') : line;
-
-    // Models occasionally answer with markdown headings; render them as a
-    // lead-in line instead of leaking the hashes into the bubble
-    if (heading) {
-      return (
-        <span key={lineIdx} className="block pt-1 font-semibold text-slate-900 first:pt-0 dark:text-white">
-          {parseInline(heading[1], lineIdx)}
-        </span>
-      );
-    }
-
-    if (isBullet || isNumbered) {
-      return (
-        <span key={lineIdx} className="flex gap-2">
-          <span className="shrink-0 text-brand-700 dark:text-brand-400">
-            {isBullet ? '•' : `${trimmed.match(/^\d+/)?.[0]}.`}
-          </span>
-          <span>{parseInline(content, lineIdx)}</span>
-        </span>
-      );
-    }
-    if (trimmed === '') return <span key={lineIdx} className="block h-2" />;
-    return <span key={lineIdx}>{parseInline(content, lineIdx)}</span>;
-  });
+/** The answer while it is being written, or what is being looked up before it. */
+export const DraftMessage: React.FC<{ draft: AssistantDraft; onNavigate: (path: string) => void }> = ({ draft, onNavigate }) => {
+  const text = withoutPartialMarkup(draft.text);
+  return (
+    <div className="flex gap-3">
+      <AssistantAvatar />
+      <div className={cn(BUBBLE, ANSWER)}>
+        {text.trim()
+          ? <AssistantText text={text} onNavigate={onNavigate} />
+          : <span className="flex min-h-5 items-center gap-2.5"><Dots />{draft.status}</span>}
+      </div>
+    </div>
+  );
 };
 
-export const ChatMessage: React.FC<ChatMessageProps> = ({
-  message,
-  isLast,
-  isSpeaking,
-  speechBusy,
-  onSpeak,
-  onNavigate,
-  onAsk,
-}) => {
+const Suggestions: React.FC<Pick<ChatMessageProps, 'onNavigate' | 'onAsk'> & { actions: NonNullable<ChatMessageData['suggestedActions']> }> = ({ actions, onNavigate, onAsk }) => (
+  <div className="flex flex-wrap gap-2 pt-1">
+    {actions.map(({ label, action }) => {
+      const isRoute = action.startsWith('/');
+      return (
+        <button key={action} type="button" onClick={() => (isRoute ? onNavigate(action) : onAsk(action))} className={CHIP}>
+          {label}
+          {isRoute && <ArrowUpRight size={12} aria-hidden="true" className="text-slate-400 transition-colors group-hover:text-brand-500" />}
+        </button>
+      );
+    })}
+  </div>
+);
+
+const AnswerBubble: React.FC<Pick<ChatMessageProps, 'message' | 'onNavigate'>> = ({ message, onNavigate }) => (
+  <div className={cn(BUBBLE, message.isError ? 'bg-amber-500/10 text-amber-800 ring-amber-500/25 dark:text-amber-200' : ANSWER)}>
+    {message.isError && (
+      <span className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-400">
+        <CloudOff size={13} aria-hidden="true" className="shrink-0" /> Sem resposta
+      </span>
+    )}
+    <AssistantText text={message.incomplete ? withoutPartialMarkup(message.text) : message.text} onNavigate={onNavigate} />
+    {message.incomplete && !message.failed && <span className="mt-2 block text-xs text-slate-500 dark:text-slate-400">A resposta ficou incompleta.</span>}
+  </div>
+);
+
+/** One turn of the conversation: bubble, read-aloud, retry and follow-up suggestions. */
+export const ChatMessage: React.FC<ChatMessageProps> = ({ message, isLast, isSpeaking, speechBusy, onSpeak, onNavigate, onAsk, onRetry }) => {
   if (message.role === 'user') {
     return (
       <div className="flex justify-end pl-8">
-        <div className="rounded-2xl rounded-br-sm bg-linear-to-br from-brand-500 to-brand-700 px-4 py-2.5 text-sm leading-relaxed text-white shadow-[0_8px_20px_-10px_rgb(var(--brand-600)/0.9)]">
+        <div className="rounded-2xl rounded-br-sm bg-linear-to-br from-brand-600 to-brand-700 px-4 py-2.5 text-sm leading-relaxed text-white shadow-[0_8px_20px_-10px_rgb(var(--brand-600)/0.9)] wrap-anywhere">
           {message.text}
         </div>
       </div>
     );
   }
 
+  const suggestions = isLast ? message.suggestedActions : undefined;
   return (
     <div className="flex gap-3">
       <AssistantAvatar />
       <div className="min-w-0 flex-1 space-y-2">
-        <div
-          className={cn(
-            'w-fit max-w-full rounded-2xl rounded-tl-sm px-4 py-3 text-sm leading-relaxed shadow-xs ring-1',
-            message.isError
-              ? 'bg-amber-500/10 text-amber-800 ring-amber-500/25 dark:text-amber-200'
-              : 'bg-white text-slate-700 ring-slate-900/6 dark:bg-white/5 dark:text-slate-200 dark:ring-white/10',
+        <AnswerBubble message={message} onNavigate={onNavigate} />
+        <div className="flex flex-wrap gap-2 empty:hidden">
+          {!message.failed && (
+            <button
+              type="button"
+              onClick={onSpeak}
+              disabled={speechBusy}
+              aria-label={isSpeaking ? 'A ler a resposta' : 'Ouvir resposta'}
+              className={cn('flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-slate-600 transition-colors hover:text-brand-700 disabled:opacity-50 sm:min-h-8 dark:text-slate-400 dark:hover:text-brand-400', FOCUS)}
+            >
+              <Volume2 size={14} aria-hidden="true" className={isSpeaking ? 'animate-pulse text-brand-500' : ''} />
+              {isSpeaking ? 'A ler…' : 'Ouvir'}
+            </button>
           )}
-        >
-          {message.isError && (
-            <span className="mb-1.5 flex items-center gap-1.5 text-amber-600 dark:text-amber-400">
-              <CloudOff size={13} className="shrink-0" />
-              <span className="text-[10px] font-semibold uppercase tracking-wider">Assistente indisponível</span>
-            </span>
+          {isLast && (message.isError || message.incomplete) && (
+            <button type="button" onClick={onRetry} className={CHIP}>
+              <RotateCcw size={13} aria-hidden="true" /> Tentar de novo
+            </button>
           )}
-          <span className="flex flex-col gap-0.5 wrap-anywhere">{renderText(message.text, onNavigate)}</span>
         </div>
-
-        {!message.isError && (
-          <button
-            onClick={onSpeak}
-            disabled={speechBusy}
-            aria-label="Ouvir resposta"
-            className="flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-[11px] font-medium uppercase tracking-wider text-slate-600 dark:text-slate-400 transition-colors hover:text-brand-700 disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500 dark:hover:text-brand-400"
-          >
-            <Volume2 size={13} className={isSpeaking ? 'animate-pulse text-brand-500' : ''} />
-            {isSpeaking ? 'A ler...' : 'Ouvir'}
-          </button>
-        )}
-
-        {message.links && message.links.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {message.links.map((link, lIdx) => (
-              <a
-                key={lIdx}
-                href={sanitizeUrl(link.web?.uri || link.maps?.uri || '')}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex max-w-full items-center gap-1 rounded-lg bg-slate-900/5 px-2 py-1 text-[10px] text-slate-600 ring-1 ring-slate-900/5 transition-colors hover:text-brand-700 dark:bg-white/5 dark:text-slate-400 dark:ring-white/10 dark:hover:text-brand-400"
-              >
-                {link.maps ? <MapPin size={10} /> : <Globe size={10} />}
-                <span className="truncate">{link.web?.title || 'Ver fonte'}</span>
-              </a>
-            ))}
-          </div>
-        )}
-
-        {isLast && message.suggestedActions && message.suggestedActions.length > 0 && (
-          <div className="flex flex-wrap gap-2 pt-1">
-            {message.suggestedActions.map((sa, saIdx) => {
-              const isRoute = sa.action.startsWith('/');
-              return (
-                <button
-                  key={saIdx}
-                  onClick={() => (isRoute ? onNavigate(sa.action) : onAsk(sa.action))}
-                  className="group flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-medium text-slate-600 ring-1 ring-slate-900/10 transition-all hover:bg-brand-600/5 hover:text-brand-700 hover:ring-brand-500/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500 dark:bg-white/4 dark:text-slate-300 dark:ring-white/10 dark:hover:bg-brand-500/10 dark:hover:text-brand-200"
-                >
-                  {sa.label}
-                  {isRoute && (
-                    <ArrowUpRight size={12} className="text-slate-400 transition-colors group-hover:text-brand-500" />
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        )}
+        {suggestions && suggestions.length > 0 && <Suggestions actions={suggestions} onNavigate={onNavigate} onAsk={onAsk} />}
       </div>
     </div>
   );

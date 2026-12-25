@@ -122,6 +122,8 @@ export interface Settings {
 
   // AI Provider Selection ('gemini' | 'openrouter' | 'custom')
   aiProvider?: string;
+  /** Assistant option (convex/lib/aiDefaults.ts); unset or 'manual' keeps the model chosen by hand. */
+  chatQuality?: 'fast' | 'balanced' | 'quality' | 'manual';
   openrouterApiKey?: string; // Write-only: stripped from getAdmin response
   openrouterModel?: string;
   customApiUrl?: string;

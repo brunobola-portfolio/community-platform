@@ -35,13 +35,13 @@ describe('buildCsp', () => {
 
   it('lets the portal reach its own Convex backend and nothing else by default', () => {
     expect(directive(buildCsp(HTML), 'connect-src'))
-      .toBe("connect-src 'self' https://*.convex.cloud wss://*.convex.cloud");
+      .toBe("connect-src 'self' https://*.convex.cloud wss://*.convex.cloud https://*.convex.site");
   });
 
   it('adds only the monitoring origin an instance actually configured', () => {
     const policy = buildCsp(HTML, 'header', ['https://o4508.ingest.de.sentry.io']);
     expect(directive(policy, 'connect-src'))
-      .toBe("connect-src 'self' https://*.convex.cloud wss://*.convex.cloud https://o4508.ingest.de.sentry.io");
+      .toBe("connect-src 'self' https://*.convex.cloud wss://*.convex.cloud https://*.convex.site https://o4508.ingest.de.sentry.io");
     // No wildcard host: an instance without monitoring keeps the tighter policy
     expect(policy).not.toContain('*.sentry.io');
   });

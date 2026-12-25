@@ -3,6 +3,7 @@ import { internalMutation, internalQuery } from "./_generated/server";
 import { v } from "convex/values";
 import { sanitizeContentServer } from "./lib/validation";
 import { cleanupStorageOnDelete } from "./lib/cascade";
+import { dropsStoredKey } from "./lib/customEndpoint";
 
 // Identity the seed writes; anything else in settings means a configured instance
 const DEMO_SITE_NAME = "ACR Vila Nova";
@@ -391,6 +392,7 @@ export const updateSettings = internalMutation({
         // Provider selection and model slugs (never the keys) so an operator
         // can repair a retired model from the CLI without the admin UI
         aiProvider: v.optional(v.string()),
+        chatQuality: v.optional(v.union(v.literal("fast"), v.literal("balanced"), v.literal("quality"), v.literal("manual"))),
         openrouterModel: v.optional(v.string()),
         customApiUrl: v.optional(v.string()),
         customModel: v.optional(v.string()),
@@ -398,7 +400,7 @@ export const updateSettings = internalMutation({
     handler: async (ctx, args) => {
         const existing = await ctx.db.query("settings").first();
         if (existing) {
-            await ctx.db.patch(existing._id, args);
+            await ctx.db.patch(existing._id, { ...args, ...(dropsStoredKey(existing, args) ? { customApiKey: undefined } : {}) });
         } else {
             await ctx.db.insert("settings", {
                 siteName: args.siteName ?? "Associação",

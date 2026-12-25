@@ -67,7 +67,7 @@ export const ImageEngineSection: React.FC<ImageEngineSectionProps> = ({ settings
                         <span className="mt-1 block text-xs text-slate-400">{option.description}</span>
                         {!available(option.id) && (
                             <span className="mt-2 block text-xs text-amber-300">
-                                {option.id === 'gemini' ? 'Falta a GEMINI_API_KEY no servidor.' : 'Falta a chave OpenRouter (secção Fornecedor de IA).'}
+                                {option.id === 'gemini' ? 'Falta a GEMINI_API_KEY no servidor.' : 'Falta a chave OpenRouter (secção Ligação à IA).'}
                             </span>
                         )}
                     </button>

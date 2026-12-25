@@ -65,20 +65,20 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({ provider, model, onMod
 
     return (
         <div>
-            <label htmlFor={`model-picker-${provider}`} className={LABEL_CLASS}>Modelo</label>
+            <label htmlFor={`model-picker-${provider}`} className={LABEL_CLASS}>Modelo à mão</label>
             <input
                 id={`model-picker-${provider}`}
                 value={model}
                 onChange={e => onModelChange(e.target.value)}
                 className={STD_INPUT_CLASS}
-                placeholder={provider === 'openrouter' ? 'openai/gpt-4o-mini' : 'llama3.1'}
+                placeholder={provider === 'openrouter' ? 'fornecedor/modelo' : 'llama3.1'}
             />
             <div className="flex items-center justify-between mt-1.5 gap-2">
                 <button
                     type="button"
                     onClick={browse}
                     disabled={disabled}
-                    title={disabled ? 'Preenche primeiro o URL Base.' : undefined}
+                    title={disabled ? 'Preencha primeiro o URL do servidor.' : undefined}
                     className="inline-flex items-center gap-1.5 text-xs text-brand-400 hover:text-brand-300 disabled:opacity-40 disabled:cursor-not-allowed transition-all focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500 rounded-sm"
                 >
                     <Search size={12} /> Ver modelos disponíveis
@@ -90,11 +90,11 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({ provider, model, onMod
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 text-xs text-slate-400 hover:text-slate-400 transition-all focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500 rounded-sm"
                     >
-                        Catálogo completo em openrouter.ai/models <ExternalLink size={11} />
+                        Catálogo em openrouter.ai <ExternalLink size={11} />
                     </a>
                 )}
             </div>
-            <p className="text-slate-600 text-xs mt-1">{help}</p>
+            <p className="text-slate-400 text-xs mt-1">{help}</p>
 
             {open && (
                 <div className="mt-2 bg-black/40 border border-white/10 rounded-lg p-3">

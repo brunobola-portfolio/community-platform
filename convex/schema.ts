@@ -446,6 +446,9 @@ export default defineSchema({
     // (any OpenAI-compatible endpoint, e.g. Ollama/LM Studio). Keys are
     // write-only: stripped from getPublic/getAdmin responses.
     aiProvider: v.optional(v.string()),
+    // Assistant option picked in the backoffice (tiers in lib/aiDefaults.ts); unset or
+    // "manual" = the model chosen by hand, as every instance before 2.26 has it
+    chatQuality: v.optional(v.union(v.literal("fast"), v.literal("balanced"), v.literal("quality"), v.literal("manual"))),
     openrouterApiKey: v.optional(v.string()),
     openrouterModel: v.optional(v.string()),
     customApiUrl: v.optional(v.string()),
