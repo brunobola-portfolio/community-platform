@@ -89,7 +89,6 @@ export const PETANCA_CLUB_MANUAL: Manual = {
                     title: 'Exemplo: torneio de dupletes',
                     head: ['Campo', 'Valor', 'Porquê'],
                     rows: [
-                        ['É um torneio', 'Marcado · «Petanca»', 'O site propõe logo as regras certas.'],
                         ['Cada inscrição é de', '**Uma equipa** · 2 jogadores', 'Uma pessoa inscreve a dupla toda.'],
                         ['Equipas disponíveis', 'O dobro das pistas', 'Assim jogam todos ao mesmo tempo.'],
                         ['Inscrições até', 'A véspera, ao fim do dia', 'Dá tempo para confirmar e preparar as pistas.'],

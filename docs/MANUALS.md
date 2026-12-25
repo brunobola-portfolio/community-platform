@@ -93,7 +93,7 @@ Nomes usados pelos dois manuais de torneios:
 | Telemóvel do público (390×844) | `publico-sorteio-feito`, `publico-classificacao`, `publico-jornadas`, `publico-podio` |
 | Fecho | `torneio-terminar`, `torneio-classificacao`, `torneio-quadro` |
 
-Nomes usados pelo manual `clube-petanca` (computador a 1440×900, telemóvel a 390×844, televisor a 1920×1080):
+Nomes usados pelo manual `clube-petanca` (computador a 1200×760, telemóvel a 390×844, televisor a 1920×1080):
 
 | Momento | Capturas |
 |---|---|
