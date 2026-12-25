@@ -1,3 +1,4 @@
+import { image, video } from './media';
 import type { HelpTutorial } from './types';
 
 /** Petanca from the first registration to the certificates: the choice of format, and the day by the courts. */
@@ -42,6 +43,7 @@ export const PETANCA_TUTORIALS: HelpTutorial[] = [
         tab: 'tournaments',
         related: ['petanca-organizar', 'torneio-regras'],
         keywords: ['petanca', 'formato', 'suíço', 'barragem', 'grupos de 4', 'poules', 'consolação', 'buchholz', 'desempate', 'eliminatória', 'jornadas'],
+        media: [image('petanca-formatos', 'As quatro formas de jogar a petanca no separador Torneios, com a escolha de equipas e pistas')],
         steps: [
             { text: '**Jornadas e fase final**: cinco jogos para todos; as oito melhores equipas jogam a eliminar.', why: 'É o mais usado em convívios. As jornadas são a 13 pontos e a fase final a 11.' },
             { text: '**Grupos de 4 com barragem**: ganhar dois jogos apura; perder dois elimina.', why: 'Quem ganha um e perde um joga a barragem. O site faz grupos de 3 quando o número não dá certo. Com 5 equipas não é possível.' },
@@ -63,6 +65,10 @@ export const PETANCA_TUTORIALS: HelpTutorial[] = [
         tab: 'tournaments',
         related: ['petanca-organizar', 'torneio-imprevistos', 'torneio-televisor'],
         keywords: ['pista', 'pistas', 'chamar', 'chamada', 'relógio', 'tempo', 'resultado', 'telemóvel', 'ganhou', 'dois toques', 'fila', 'petanca'],
+        media: [
+            video('petanca-resultado', 'No telemóvel, carrega-se em Chamar os próximos para encher as pistas. Quando um jogo acaba, toca-se em Ganhou ao lado da equipa vencedora e nos pontos de quem perdeu. O resultado fica guardado e a pista fica livre.'),
+            image('petanca-pistas', 'Três ecrãs do telemóvel: chamar jogos para as pistas, carregar em Ganhou e escolher os pontos de quem perdeu'),
+        ],
         steps: [
             { text: 'Abra **Jogos e resultados**. Em cima estão as pistas, os jogos a decorrer e o próximo.' },
             { text: 'Carregue em **Chamar** num jogo, ou no botão grande para encher as pistas livres.', why: 'O site nunca chama uma equipa que ainda esteja a jogar. A chamada aparece no televisor e nos telemóveis.' },

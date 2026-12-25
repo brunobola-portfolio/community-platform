@@ -1,3 +1,4 @@
+import { image, video } from './media';
 import type { HelpTutorial } from './types';
 
 /** Prize draws: getting one ready, then selling the numbers and drawing on the day. */
@@ -39,6 +40,11 @@ export const RAFFLE_TUTORIALS: HelpTutorial[] = [
         featured: true,
         related: ['sorteio-organizar'],
         keywords: ['vender', 'números', 'pago', 'por pagar', 'caderno', 'vendedor', 'sortear', 'vencedor', 'ecrã', 'televisor', 'projetor', 'anular venda', 'excel'],
+        media: [
+            video('sorteio-vender', 'No telemóvel, toca-se nos números que a pessoa quer e carrega-se em Vender. Escreve-se o nome e o telemóvel, confirma-se se já pagou e grava-se. Os números ficam vendidos.'),
+            image('sorteio-vender', 'Três ecrãs do telemóvel: escolher os números, escrever o nome de quem comprou e conferir as contas'),
+            image('sorteio-ecra', 'Ecrã do sorteio no televisor com o prémio, o número sorteado e a lista de prémios'),
+        ],
         steps: [
             { text: 'Em **Números**, toque nos números que a pessoa quer e carregue em **Vender**.', why: 'Cada quadrado diz «livre», «pago» ou «deve», além da cor.' },
             { text: 'Escreva o nome e o telemóvel, confirme **Já pagou** e carregue em **Vender**.', tip: 'Se outra pessoa vendeu o mesmo número nesse instante, o site avisa e não grava nada.' },

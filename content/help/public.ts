@@ -13,7 +13,7 @@ export const PUBLIC_TUTORIALS: HelpTutorial[] = [
         featured: true,
         related: ['cancelar-inscricao', 'inscrever-com-conta'],
         keywords: ['inscrição', 'inscrever', 'evento', 'sem conta', 'bilhete', 'participar', 'torneio', 'esgotado', 'equipa', 'dupla', 'parceiro', 'prazo', 'não sócio'],
-        media: [image('evento-inscricao', 'Formulário de inscrição de um evento com nome, email, telemóvel e perguntas do evento')],
+        media: [image('evento-inscricao', 'Formulário de inscrição de uma equipa num torneio com nome, email, telemóvel, nome da equipa e segundo jogador')],
         steps: [
             { text: 'Abra **Eventos** no menu, ou o link do evento que recebeu.' },
             { text: 'No evento, carregue em **Ver e inscrever-me**.' },

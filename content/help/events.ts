@@ -37,7 +37,7 @@ export const EVENT_TUTORIALS: HelpTutorial[] = [
         relatedTabs: ['registrations'],
         related: ['gerir-inscricoes', 'partilhar-evento', 'rgpd-basico'],
         keywords: ['inscrições', 'aceitar inscrições', 'lotação', 'lugares', 'preço', 'perguntas extra', 'sem conta', 'esgotado', 'formulário', 'equipa', 'equipas', 'dupla', 'prazo', 'data limite', 'qualquer pessoa'],
-        media: [image('evento-inscricoes', 'Secção de inscrições do formulário de evento com lugares, preço e perguntas extra')],
+        media: [image('evento-inscricoes', 'Secção de inscrições do formulário de evento com inscrição por equipa, lugares, preço e prazo')],
         steps: [
             { text: 'Em **Eventos**, carregue em **Editar** no evento.' },
             { text: 'Marque **Aceitar inscrições pelo site**.' },
@@ -63,7 +63,7 @@ export const EVENT_TUTORIALS: HelpTutorial[] = [
         related: ['abrir-inscricoes', 'rgpd-basico', 'resolver-problemas'],
         keywords: ['inscrições', 'confirmar', 'confirmar pendentes', 'por confirmar', 'cancelar', 'lista para a porta', 'imprimir', 'excel', 'exportar', 'copiar emails', 'bcc', 'lotação', 'adicionar', 'telefone', 'acrescentar inscrição', 'fechar inscrições', 'equipas'],
         media: [
-            video('confirmar-inscricoes', 'No separador Inscrições escolhe-se o evento, vê-se quantas inscrições estão por confirmar, confirma-se uma inscrição com o botão Confirmar e depois aparecem os botões Lista para a porta, Exportar (Excel) e Copiar emails.'),
+            video('confirmar-inscricoes', 'No separador Inscrições escolhe-se o evento, vê-se quantas inscrições estão por confirmar, carrega-se em Confirmar pendentes e ficam todas confirmadas. Depois, Copiar emails junta os contactos para o campo Bcc.'),
             image('inscricoes', 'Separador Inscrições com o evento escolhido, contadores e botões de ação'),
         ],
         steps: [
