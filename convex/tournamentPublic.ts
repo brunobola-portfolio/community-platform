@@ -82,7 +82,7 @@ export const byEventSlug = query({
 export const publicSlugs = query({
     args: {},
     handler: async (ctx) => {
-        const tournaments = await ctx.db.query("tournaments").take(200);
+        const tournaments = await ctx.db.query("tournaments").order("desc").take(200);
         const slugs: string[] = [];
         for (const t of tournaments) {
             if (!t.publicResults || t.status === "setup") continue;

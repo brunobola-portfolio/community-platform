@@ -134,6 +134,7 @@ export default defineSchema({
     updatedAt: v.number(),
   })
     .index("by_slug", ["slug"])
+    .index("by_event", ["eventId"])
     .index("by_status", ["status"]),
 
   raffleTickets: defineTable({

@@ -65,7 +65,7 @@ export const listSummaries = query({
     handler: async (ctx) => {
         const access = await getAccess(ctx, "events");
         if (!access) return [];
-        const all = await ctx.db.query("tournaments").take(200);
+        const all = await ctx.db.query("tournaments").order("desc").take(200);
         const tournaments = access.clubIds === undefined ? all : await inScope(ctx, all, access.clubIds);
         return await Promise.all(tournaments.map(async (t) => {
             // Finished tournaments pile up over the years; only the live ones need counting

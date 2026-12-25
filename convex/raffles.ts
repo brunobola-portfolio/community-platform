@@ -3,8 +3,8 @@ import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { ConvexError, v } from "convex/values";
 import type { Infer } from "convex/values";
 import type { Id } from "./_generated/dataModel";
-import { getAccess, requireArea, type Access } from "./lib/auth";
-import { inClubScope } from "./lib/permissions";
+import { eventsOfClubs, getAccess, requireArea, type Access } from "./lib/auth";
+import { canUse, inClubScope } from "./lib/permissions";
 import { cleanupStorageOnDelete, reconcileImageUpdate } from "./lib/cascade";
 import { retainUrl } from "./lib/uploads";
 import { parseEventDate } from "./lib/time";
@@ -110,20 +110,24 @@ export const get = query({
     },
 });
 
+const FORM_EVENTS = 60;
+
 /** Clubs and coming events for the form, already cut to what the caller may use. */
 export const formOptions = query({
     args: {},
     handler: async (ctx) => {
         const access = await getAccess(ctx, "raffles");
         if (!access) return null;
+        const seesDrafts = canUse(access.user, "events");
         const [clubs, events] = await Promise.all([
             ctx.db.query("clubs").withIndex("by_order").take(200),
-            ctx.db.query("events").withIndex("by_date").order("desc").take(60),
+            access.clubIds === undefined ? ctx.db.query("events").withIndex("by_date").order("desc").take(FORM_EVENTS) : eventsOfClubs(ctx, access.clubIds),
         ]);
         return {
             mustPickClub: access.clubIds !== undefined,
             clubs: clubs.filter((c) => inClubScope(access.clubIds, c._id)).map((c) => ({ _id: c._id, name: c.name })),
-            events: events.filter((e) => inClubScope(access.clubIds, e.clubId)).map((e) => ({ _id: e._id, title: e.title, date: e.date })),
+            // Whoever has no access to events only sees what the site already shows
+            events: events.filter((e) => seesDrafts || e.status === "published").slice(0, FORM_EVENTS).map((e) => ({ _id: e._id, title: e.title, date: e.date })),
         };
     },
 });
@@ -169,7 +173,9 @@ export const update = mutation({
         const image: Record<string, unknown> = {};
         if (args.fields.externalImage !== undefined) image.externalImage = args.fields.externalImage;
         await reconcileImageUpdate(ctx, raffle, image, "image", "externalImage");
-        await ctx.db.patch(raffle._id, { ...data, ...image, prizes: merged.prizes, updatedAt: Date.now() });
+        // Taking out the only prize left to draw finishes the raffle
+        const finished = raffle.status === "open" && hasDraws(raffle) && merged.prizes.every(isDrawn);
+        await ctx.db.patch(raffle._id, { ...data, ...image, prizes: merged.prizes, ...(finished ? { status: "drawn" as const } : {}), updatedAt: Date.now() });
         await logRaffle(ctx, access, "update", `Sorteio alterado: ${data.title}`);
     },
 });

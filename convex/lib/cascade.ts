@@ -24,6 +24,13 @@ export async function cascadeDeleteEvent(ctx: MutationCtx, eventId: Id<"events">
     .first();
   if (tournament) await cascadeDeleteTournament(ctx, tournament._id);
 
+  // A prize draw outlives the event it was announced with
+  const raffles = await ctx.db
+    .query("raffles")
+    .withIndex("by_event", (q) => q.eq("eventId", eventId))
+    .collect();
+  for (const raffle of raffles) await ctx.db.patch(raffle._id, { eventId: undefined });
+
   // Clean up storage
   await cleanupStorageOnDelete(ctx, event, ["image"], ["externalImage"]);
 

@@ -131,7 +131,7 @@ export const tournamentSlug = internalQuery({
   handler: async (ctx, { now, ref }): Promise<string | null> => {
     const extrasOf = await namesFor(ctx);
     const [next, past] = await Promise.all([eventsOn(ctx, "futuros", now, MAX_EVENTS), eventsOn(ctx, "passados", now, MAX_EVENTS)]);
-    const tournaments = await ctx.db.query("tournaments").take(200);
+    const tournaments = await ctx.db.query("tournaments").order("desc").take(200);
     const visible = new Set(tournaments.filter((t) => t.publicResults && t.status !== "setup").map((t) => t.eventId));
     const all = [...next, ...past];
     const textOf = (e: Event) => eventText(e, extrasOf(e));
