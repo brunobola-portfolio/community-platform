@@ -9,7 +9,7 @@ import { assertCategoryExists, assertUniqueSlug, uniqueSlug, validateMaxLength, 
 // subscribes to the whole list, so the public query ships a plain-text excerpt
 // and the detail view loads the body on demand through getById.
 import { toExcerpt } from "./lib/text";
-import { assertFreshUpload, retainUrl } from "./lib/uploads";
+import { claimUpload, retainUrl } from "./lib/uploads";
 import { normalizeRegistrationSettings } from "./lib/registrationRules";
 
 export const list = query({
@@ -148,7 +148,7 @@ export const create = mutation({
         // Sanitize HTML description (defense-in-depth)
         const sanitizedDescription = sanitizeContentServer(args.description);
 
-        await assertFreshUpload(ctx, args.image);
+        await claimUpload(ctx, args.image);
         await retainUrl(ctx, args.externalImage);
         const eventId = await ctx.db.insert("events", { ...args, ...normalizeRegistrationSettings(args), slug, description: sanitizedDescription });
         return eventId;

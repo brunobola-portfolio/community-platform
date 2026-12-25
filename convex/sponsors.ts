@@ -5,7 +5,7 @@ import { requireArea, getAccess } from "./lib/auth";
 import { internal } from "./_generated/api";
 import { cleanupStorageOnDelete, reconcileImageUpdate } from "./lib/cascade";
 import { validateRequired, validateMaxLength } from "./lib/validation";
-import { assertFreshUpload, retainUrl } from "./lib/uploads";
+import { claimUpload, retainUrl } from "./lib/uploads";
 
 async function withLogoUrls(ctx: QueryCtx, sponsors: Doc<"sponsors">[]) {
     return Promise.all(
@@ -55,7 +55,7 @@ export const create = mutation({
             key: "content:create",
             userId,
         });
-        await assertFreshUpload(ctx, args.logo);
+        await claimUpload(ctx, args.logo);
         await retainUrl(ctx, args.externalLogo);
         return await ctx.db.insert("sponsors", args);
     },

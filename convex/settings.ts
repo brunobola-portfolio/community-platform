@@ -290,8 +290,9 @@ export const update = mutation({
         }
         const existing = await ctx.db.query("settings").first();
         // Site photos uploaded from the MediaStudio are counted like any record's image
-        if (args.heroImageUrl !== undefined) await swapUrl(ctx, existing?.heroImageUrl, args.heroImageUrl);
-        if (args.logoUrl !== undefined) await swapUrl(ctx, existing?.logoUrl, args.logoUrl);
+        const release = { leaving: [existing?._id], staying: [{ ...existing, ...args }] };
+        if (args.heroImageUrl !== undefined) await swapUrl(ctx, existing?.heroImageUrl, args.heroImageUrl, release);
+        if (args.logoUrl !== undefined) await swapUrl(ctx, existing?.logoUrl, args.logoUrl, release);
         if (existing) {
             const budgetPatch = args.aiMonthlyBudgetUsd === 0 ? { aiMonthlyBudgetUsd: undefined } : {};
             await ctx.db.patch(existing._id, { ...args, ...budgetPatch });
