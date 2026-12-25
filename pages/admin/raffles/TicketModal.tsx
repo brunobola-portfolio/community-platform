@@ -81,6 +81,12 @@ export const TicketModal: React.FC<TicketModalProps> = ({ raffle, ticket, notify
             }
         >
             <div className="space-y-5">
+                {won && (
+                    <div className="space-y-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4">
+                        <p className="text-sm text-amber-100">Este número já saiu num prémio. Para mudar os dados ou o pagamento, escreva primeiro o motivo.</p>
+                        <ReasonField value={reason} onChange={setReason} missing={missing} placeholder="Ex.: o nome estava mal escrito no talão" />
+                    </div>
+                )}
                 <div className="flex flex-wrap gap-2">
                     {raffle.ticketPrice > 0 && (
                         <Button variant={ticket.paid ? 'outline' : 'default'} disabled={busy} onClick={() => change(() => setPaid({ ...target, ...why, paid: !ticket.paid }), ticket.paid ? `Número ${ticket.number} por pagar.` : `Número ${ticket.number} pago.`)}>
@@ -96,12 +102,6 @@ export const TicketModal: React.FC<TicketModalProps> = ({ raffle, ticket, notify
                         <Field label="Telemóvel"><input type="tel" inputMode="tel" autoComplete="off" maxLength={40} value={phone} onChange={e => setPhone(e.target.value)} className={cn(STD_INPUT_CLASS, 'text-base')} /></Field>
                         <Field label="Vendedor"><input maxLength={80} autoComplete="off" value={seller} onChange={e => setSeller(e.target.value)} className={cn(STD_INPUT_CLASS, 'text-base')} /></Field>
                     </div>
-                    {won && (
-                        <div className="space-y-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4">
-                            <p className="text-sm text-amber-100">Este número já saiu num prémio. Para mudar os dados ou o pagamento, escreva primeiro o motivo.</p>
-                            <ReasonField value={reason} onChange={setReason} missing={missing} placeholder="Ex.: o nome estava mal escrito no talão" />
-                        </div>
-                    )}
                 </form>
                 {won && <TicketHistory raffle={raffle} number={ticket.number} />}
             </div>

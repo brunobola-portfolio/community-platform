@@ -1,5 +1,5 @@
 import React from 'react';
-import { Check, CircleDollarSign } from 'lucide-react';
+import { Check, Euro } from 'lucide-react';
 import type { TicketRow } from '../../../convex/lib/raffles/totals';
 import { cn } from '../../../utils/cn';
 
@@ -47,7 +47,7 @@ export const NumberGrid: React.FC<NumberGridProps> = ({ from, to, sold, selected
                         {n}
                         <span className="flex items-center gap-0.5 text-[11px] font-medium leading-tight">
                             {ticket && !owes && <Check size={10} aria-hidden="true" />}
-                            {owes && <CircleDollarSign size={10} aria-hidden="true" />}
+                            {owes && <Euro size={10} aria-hidden="true" />}
                             {state}
                         </span>
                     </button>

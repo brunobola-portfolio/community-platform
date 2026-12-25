@@ -31,7 +31,7 @@ export const PrizeList: React.FC<PrizeListProps> = ({ prizes, hidden, activeId, 
                     </span>
                     <span className="min-w-0 flex-1">
                         <span className={cn('block text-slate-500 dark:text-slate-400', large ? 'text-base' : 'text-xs')}>{i + 1}.º prémio</span>
-                        <span className={cn('block font-semibold text-slate-900 dark:text-white', large ? 'truncate text-2xl' : 'text-base')}>{p.name}</span>
+                        <span className={cn('block font-semibold text-slate-900 dark:text-white', large ? 'break-words text-2xl leading-snug lg:line-clamp-2' : 'text-base')}>{p.name}</span>
                         {!large && p.setAside.length > 0 && number !== undefined && (
                             <span className="block text-xs text-slate-600 dark:text-slate-400">Sorteado de novo: antes saiu o {p.setAside.join(', ')}.</span>
                         )}

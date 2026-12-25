@@ -82,8 +82,9 @@ export const RaffleScreen: React.FC<RaffleScreenProps> = ({ title, when, url, ra
                     {current ? (
                         <div className="text-center">
                             <p className="text-xl font-semibold uppercase tracking-[0.25em] text-brand-300 xl:text-2xl">{position}.º prémio</p>
-                            <p className="mt-2 font-serif text-4xl font-bold xl:text-6xl">{current.name}</p>
-                            <NumberReel key={`${current.id}:${current.winningNumber}`} result={current.winningNumber ?? 0} firstNumber={raffle.firstNumber} ticketCount={raffle.ticketCount} rolling={rolling} className="my-6 text-[9rem] xl:text-[16rem]" />
+                            {/* Sized by the screen in both directions: a 720p projector must show it all without scrolling */}
+                            <p className="mt-2 break-words font-serif text-4xl font-bold leading-tight lg:line-clamp-2 lg:text-[min(8vh,4vw)]">{current.name}</p>
+                            <NumberReel key={`${current.id}:${current.winningNumber}`} result={current.winningNumber ?? 0} firstNumber={raffle.firstNumber} ticketCount={raffle.ticketCount} rolling={rolling} className="my-6 text-[min(9rem,22vw)] lg:text-[min(32vh,15vw)]" />
                             <p className="text-xl text-slate-400 xl:text-2xl">
                                 {rolling ? 'A sortear…' : current.poolSize ? `Entraram ${plural(current.poolSize, 'número', 'números')} neste prémio` : ' '}
                             </p>
@@ -91,7 +92,7 @@ export const RaffleScreen: React.FC<RaffleScreenProps> = ({ title, when, url, ra
                     ) : <Welcome when={when} url={url} soldCount={raffle.soldCount} />}
                     <p role="status" className="sr-only">{current && !rolling ? `${current.name}: saiu o número ${current.winningNumber}.` : ''}</p>
                 </div>
-                <div className="custom-scrollbar lg:min-h-0 lg:overflow-y-auto">
+                <div className="custom-scrollbar -m-1 p-1 lg:min-h-0 lg:overflow-y-auto">
                     <PrizeList prizes={raffle.prizes} hidden={hidden} activeId={current?.id} large />
                 </div>
             </main>

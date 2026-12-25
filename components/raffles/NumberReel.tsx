@@ -17,6 +17,7 @@ const SLOWDOWN = 1.09;
 /** Any number of the raffle, for show: it is replaced by the real result and never chosen from. */
 const passing = (first: number, count: number) => first + Math.floor(Math.random() * count);
 
+/* leading-none comes last: cn drops a line height that is followed by a font size */
 export const NumberReel: React.FC<NumberReelProps> = ({ result, firstNumber, ticketCount, rolling, className }) => {
     const [shown, setShown] = useState(() => passing(firstNumber, ticketCount));
 
@@ -34,7 +35,7 @@ export const NumberReel: React.FC<NumberReelProps> = ({ result, firstNumber, tic
     }, [rolling, firstNumber, ticketCount]);
 
     return (
-        <span aria-hidden="true" className={cn('block font-bold leading-none tabular-nums transition-colors duration-500', rolling ? 'text-white/45' : 'text-white animate-fade-in-up', className)}>
+        <span aria-hidden="true" className={cn('block font-bold tabular-nums transition-colors duration-500', rolling ? 'text-white/45' : 'text-white animate-fade-in-up', className, 'leading-none')}>
             {rolling ? shown : result}
         </span>
     );
