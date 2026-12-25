@@ -78,7 +78,7 @@ export const PETANCA_TUTORIALS: HelpTutorial[] = [
             { text: 'Um torneio pode ter três quadros: **principal**, **consolação** e **complementar**.', why: 'São os nomes mais usados nos torneios entre clubes. Em algumas regiões, o segundo quadro já se chama complementar: diga em voz alta como é no seu.' },
             { text: 'Nas séries, as duas primeiras equipas vão ao principal e as outras duas à consolação.', why: 'Na eliminatória direta, vai à consolação quem perde o primeiro jogo.' },
             { text: 'À complementar vai quem perde o primeiro jogo da consolação.', tip: 'Só vale a pena com muitas equipas: a partir de 16.' },
-            { text: 'Em **Regras** › **Ajustar regras**, ligue **Consolação** e, se quiser, **Complementar**.', warning: 'Só se muda antes do sorteio. Decida também os prémios de cada quadro e anuncie-os.' },
+            { text: 'Em **Regras**, no quadro **E quem perde?**, ligue **Consolação** e, se quiser, **Complementar**.', warning: 'Só se muda antes do sorteio. Decida também os prémios de cada quadro e anuncie-os.' },
             { text: 'Há prémio para o 3.º lugar? Ligue **3.º e 4.º lugar também na consolação**.', why: 'Sem esse jogo, as duas equipas que perdem as meias-finais ficam as duas em 3.º.' },
             { text: 'A barragem joga-se a menos pontos? Escreva-os em **Na barragem**.', why: 'A barragem é o último jogo da série, entre quem ganhou um e perdeu um. Joga-se muitas vezes a 11.' },
             { text: 'No dia, lance os resultados como de costume, em **Jogos e resultados**.' },

@@ -12,6 +12,7 @@ import type { Event } from '../../../types';
 import { VariantPicker } from './VariantPicker';
 import { DayFields } from './rules/DayFields';
 import { FormatFields } from './rules/FormatFields';
+import { LosersFields } from './rules/LosersFields';
 import { ScoringFields } from './rules/ScoringFields';
 import { toArgs, withPreset, type RuleDraft } from './rules/draft';
 import { useRun, type Notify } from './useRun';
@@ -59,6 +60,8 @@ export const RulesView: React.FC<RulesViewProps> = ({ event, tournament, notify 
                 </Field>
                 <VariantPicker preset={draft.preset} disabled={locked} onPick={id => setDraft(d => withPreset(d, id))} />
             </fieldset>
+
+            <LosersFields {...section} />
 
             {variants.length ? (
                 <details className="group">

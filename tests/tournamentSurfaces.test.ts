@@ -72,7 +72,7 @@ describe('rounds as people read them', () => {
   });
 
   it('names each round inside a sentence', () => {
-    expect(['3.ª jornada', 'Meias-finais', 'Quartos de final', 'Final', 'Grupos · Barragem', 'Consolação · Final'].map(ofRound))
+    expect(['3.ª jornada', 'Meias-finais', 'Quartos de final', 'Final', 'Séries · Barragem', 'Consolação · Final'].map(ofRound))
       .toEqual(['da 3.ª jornada', 'das meias-finais', 'dos quartos de final', 'da final', 'das barragens', 'da consolação']);
   });
 

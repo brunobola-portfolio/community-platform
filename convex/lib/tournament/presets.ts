@@ -75,7 +75,7 @@ export const TOURNAMENT_PRESETS: TournamentPreset[] = [
         ...PETANCA, teamSizes: [...PETANCA.teamSizes], id: 'petanca-grupos', variant: 'Séries de 4 com consolação', format: 'groups',
         scoring: petancaScoring(13),
         rules: { groupMode: 'barrage', qualifiersPerGroup: 2, thirdPlace: true, consolation: true, freeTables: true },
-        hint: 'Grupos de 4 com barragem: passam 2 ao quadro principal e os outros 2 jogam a consolação. Habitual em torneios com equipas de outros clubes.',
+        hint: 'Séries de 4 com barragem: passam 2 ao quadro principal e os outros 2 jogam a consolação. Habitual em torneios com equipas de outros clubes.',
     },
     {
         ...PETANCA, teamSizes: [...PETANCA.teamSizes], id: 'petanca-pontos', variant: 'Jornadas por pontos marcados', format: 'rounds',

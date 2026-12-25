@@ -78,7 +78,7 @@ export function barragePlaces(matches: MatchState[], group: string): (string | u
 }
 
 export const BARRAGE_ROUND_LABEL: Record<number, string> = {
-    1: 'Grupos · 1.º jogo',
-    2: 'Grupos · 2.º jogo',
-    3: 'Grupos · barragem',
+    1: 'Séries · 1.º jogo',
+    2: 'Séries · 2.º jogo',
+    3: 'Séries · barragem',
 };

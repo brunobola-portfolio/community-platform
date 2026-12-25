@@ -7,13 +7,13 @@ export interface NextStep { step: number; text: string; action?: { label: string
 
 type StepTournament = FormatRules & { status: 'setup' | 'running' | 'finished'; preset?: string };
 
-/** "da 3.ª jornada", "das meias-finais", "dos quartos de final", "da final", "do 2.º jogo dos grupos", "da consolação", "da complementar". */
+/** "da 3.ª jornada", "das meias-finais", "dos quartos de final", "da final", "do 2.º jogo das séries", "da consolação", "da complementar". */
 export function ofRound(label: string): string {
     const lower = label.toLowerCase();
     const side = SIDE_STAGES.map(s => SIDE_LABEL[s].toLowerCase()).find(s => lower.startsWith(s));
     if (side) return `da ${side}`;
-    if (lower === 'grupos · barragem') return 'das barragens';
-    if (lower.startsWith('grupos · ')) return `do ${lower.replace('grupos · ', '')} dos grupos`;
+    if (lower === 'séries · barragem') return 'das barragens';
+    if (lower.startsWith('séries · ')) return `do ${lower.replace('séries · ', '')} das séries`;
     if (lower.startsWith('meias')) return `das ${lower}`;
     if (lower.startsWith('quartos') || lower.startsWith('oitavos')) return `dos ${lower}`;
     return `da ${lower}`;
@@ -25,7 +25,7 @@ function drawStep(tournament: StepTournament, teams: ViewTeam[], matches: ViewMa
     const draw = draws.find(d => d.kind !== 'consolation' && d.kind !== 'complementary') ?? (pending ? undefined : draws[0]);
     if (!draw) return null;
     if (draw.kind === 'knockout') {
-        const stage = tournament.format === 'groups' ? 'Fase de grupos terminada' : 'Jornadas terminadas';
+        const stage = tournament.groupMode === 'barrage' ? 'Séries terminadas' : tournament.format === 'groups' ? 'Fase de grupos terminada' : 'Jornadas terminadas';
         return { step: 3, text: `${stage}. Gere a fase final: os apurados entram no quadro.`, action: { label: 'Ir para a classificação', view: 'standings' } };
     }
     const text = {
