@@ -1,12 +1,13 @@
 import { mutation } from "./_generated/server";
 import { ConvexError, v } from "convex/values";
 import type { MutationCtx } from "./_generated/server";
-import type { Id } from "./_generated/dataModel";
 import { validateMaxLength } from "./lib/validation";
 import { MAX_TEAMS } from "./lib/tournament/rules";
 import { cleanPlayers, cleanTeamName as cleanName, isAutoName } from "./lib/tournament/teamNames";
 import { nextFreeCode } from "./lib/tournament/schedule";
-import { assertSetup, hasKnockout, matchesOf, settleWalkover, teamsOf, touch, getTournament, requireTournament, requireTeam, type Tournament } from "./lib/tournament/store";
+import { drawFinalIfReady } from "./lib/tournament/draw";
+import { assertOpen, setWithdrawn as withdrawInState } from "./lib/tournament/engine";
+import { assertSetup, change, teamsOf, touch, getTournament, refusing, requireTournament, requireTeam, type Tournament } from "./lib/tournament/store";
 
 /**
  * Teams of a tournament: brought in from the event's confirmed registrations
@@ -16,6 +17,12 @@ import { assertSetup, hasKnockout, matchesOf, settleWalkover, teamsOf, touch, ge
 async function assertRoom(ctx: MutationCtx, tournament: Tournament, adding: number) {
     const count = (await teamsOf(ctx, tournament._id)).length;
     if (count + adding > MAX_TEAMS) throw new ConvexError(`Um torneio tem no máximo ${MAX_TEAMS} equipas.`);
+}
+
+function cleanClub(club: string | undefined): string | undefined {
+    const clean = club?.trim().replace(/\s+/g, " ");
+    if (clean) validateMaxLength(clean, "clube", 80);
+    return clean || undefined;
 }
 
 /**
@@ -61,7 +68,7 @@ export const importRegistrations = mutation({
 });
 
 export const add = mutation({
-    args: { tournamentId: v.id("tournaments"), name: v.string(), players: v.array(v.string()), phone: v.optional(v.string()), paid: v.optional(v.boolean()) },
+    args: { tournamentId: v.id("tournaments"), name: v.string(), players: v.array(v.string()), phone: v.optional(v.string()), club: v.optional(v.string()), paid: v.optional(v.boolean()) },
     handler: async (ctx, args) => {
         const tournament = await requireTournament(ctx, args.tournamentId);
         assertSetup(tournament, "Acrescentar equipas");
@@ -76,6 +83,7 @@ export const add = mutation({
             name: cleanName(args.name, players, code),
             players,
             phone: args.phone?.trim() || undefined,
+            club: cleanClub(args.club),
             paid: args.paid ?? false,
             createdAt: Date.now(),
         });
@@ -84,13 +92,14 @@ export const add = mutation({
     },
 });
 
-/** Name, players, phone, payment and seed can be fixed at any time; nothing here touches results. */
+/** Name, players, club, phone, payment and seed can be fixed at any time; nothing here touches results. */
 export const update = mutation({
     args: {
         id: v.id("tournamentTeams"),
         name: v.optional(v.string()),
         players: v.optional(v.array(v.string())),
         phone: v.optional(v.string()),
+        club: v.optional(v.string()),
         paid: v.optional(v.boolean()),
         seed: v.optional(v.number()),
     },
@@ -109,6 +118,7 @@ export const update = mutation({
             ...(name !== undefined ? { name } : {}),
             ...(args.players !== undefined ? { players } : {}),
             ...(args.phone !== undefined ? { phone: args.phone.trim() || undefined } : {}),
+            ...(args.club !== undefined ? { club: cleanClub(args.club) } : {}),
             ...(args.paid !== undefined ? { paid: args.paid } : {}),
             ...(args.seed !== undefined ? { seed: args.seed || undefined } : {}),
         });
@@ -129,10 +139,8 @@ export const remove = mutation({
 });
 
 /**
- * A team leaves mid-tournament. Its league and group matches still to play are
- * void (they count for nobody, the old results stay); in a knockout its
- * opponent goes through, now or as soon as the opponent is known. Coming back
- * restores the void league matches, until the final stage has been drawn.
+ * A team leaves mid-tournament, or comes back. Its results stay; what happens
+ * to the matches it had left depends on the format (lib/tournament/engine.ts).
  */
 export const setWithdrawn = mutation({
     args: { id: v.id("tournamentTeams"), withdrawn: v.boolean() },
@@ -141,26 +149,10 @@ export const setWithdrawn = mutation({
         if (!team) throw new ConvexError("Equipa não encontrada.");
         const tournament = await getTournament(ctx, team.tournamentId);
         if (tournament.status === "setup") throw new ConvexError("Antes do sorteio, apague a equipa em vez de registar a desistência.");
-        if (tournament.status === "finished") throw new ConvexError("O torneio está terminado. Carregue em «Reabrir» para corrigir.");
-        const matches = await matchesOf(ctx, tournament._id);
-        const mine = matches.filter((m) => m.teamA === args.id || m.teamB === args.id);
-        const knockout = matches.filter((m) => m.stage === "knockout");
-        const now = Date.now();
-        if (!args.withdrawn && hasKnockout(matches) && mine.some((m) => m.status === "void")) {
-            throw new ConvexError("A fase final já foi gerada a partir destes resultados: a equipa não pode voltar.");
-        }
-        // Marked first: the walkovers below look the team up to know who goes through
-        await ctx.db.patch(args.id, { withdrawn: args.withdrawn || undefined });
-        for (const m of mine) {
-            if (args.withdrawn) {
-                if (m.status !== "scheduled" && m.status !== "postponed") continue;
-                if (m.stage === "knockout") await settleWalkover(ctx, knockout, m._id);
-                else await ctx.db.patch(m._id, { status: "void", updatedAt: now });
-            } else if (m.status === "void" && m.stage !== "knockout") {
-                const other = await ctx.db.get((m.teamA === args.id ? m.teamB : m.teamA) as Id<"tournamentTeams">);
-                if (!other?.withdrawn) await ctx.db.patch(m._id, { status: "scheduled", updatedAt: now });
-            }
-        }
-        await touch(ctx, tournament);
+        refusing(() => assertOpen(tournament.status));
+        await change(ctx, tournament, (state) => {
+            withdrawInState(state, args.id, args.withdrawn);
+            drawFinalIfReady(state, Math.random);
+        });
     },
 });

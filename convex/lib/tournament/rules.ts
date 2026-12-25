@@ -4,9 +4,19 @@
  * before saving and the server refuses the same things.
  */
 
+import { MAX_SCORE } from './constants';
+import { tieBreaksError } from './tieBreaks';
+
+export * from './constants';
+export { TOURNAMENT_PRESETS, findPreset, presetFamilies, presetForModality, presetRules, variantsOf, type PresetRules, type TournamentPreset } from './presets';
+
 export type TournamentFormat = 'league' | 'groups' | 'knockout' | 'rounds';
 /** "scored": the table follows total points scored (traditional Sueca); "points": 3/1/0 style. */
 export type RankBy = 'scored' | 'points';
+
+export type PairingMode = 'random' | 'swiss';
+export type GroupMode = 'all' | 'barrage';
+export type MatchStage = 'league' | 'group' | 'knockout' | 'consolation';
 
 export interface ScoringRules {
     /** Both scores of a match add up to this (Sueca: games × 120); unset = free scores. */
@@ -21,85 +31,30 @@ export interface ScoringRules {
     targetScore?: number;
     /** The knockout may be shorter (petanca: 11); unset = targetScore. */
     targetScoreKnockout?: number;
-    /** Tie-breaks in order; unset = the usual order of `rankBy`. */
+    /** Tie-breaks in order (names in tieBreaks.ts); unset = the usual order of `rankBy`. */
     tieBreaks?: string[];
 }
 
-export interface TournamentPreset {
-    id: string;
-    label: string;
-    /** People per team: 2 for Sueca, 1 for snooker. */
-    teamSize: number;
+/** Everything that decides who plays whom; a tournament document fits it as it is. */
+export interface FormatRules {
     format: TournamentFormat;
-    scoreLabel: string;
-    /** Sueca: games per match; the fixed total is games × 120. */
-    gamesPerMatch?: number;
+    legs: number;
     scoring: ScoringRules;
-    hint: string;
-}
-
-/** Points in one game of Sueca; a match of N games always adds up to N × 120. */
-export const SUECA_POINTS_PER_GAME = 120;
-export const SUECA_GAME_OPTIONS = [3, 5, 7, 9] as const;
-/** Highest score anyone may type; stops a slipped finger (6000 for 600) at the door. */
-export const MAX_SCORE = 9999;
-export const MAX_TEAMS = 128;
-export const MAX_TEAM_PLAYERS = 20;
-
-const LEAGUE_POINTS = { winPoints: 3, drawPoints: 1, lossPoints: 0 };
-
-export const TOURNAMENT_PRESETS: TournamentPreset[] = [
-    {
-        id: 'sueca', label: 'Sueca', teamSize: 2, format: 'league', scoreLabel: 'Pontos', gamesPerMatch: 5,
-        scoring: { fixedTotal: 5 * SUECA_POINTS_PER_GAME, rankBy: 'scored', ...LEAGUE_POINTS, allowDraws: true },
-        hint: 'Duplas, todos contra todos. Cada encontro soma jogos × 120 pontos e ganha quem junta mais pontos no total.',
-    },
-    {
-        id: 'sueca-vitorias', label: 'Sueca (por vitórias)', teamSize: 2, format: 'league', scoreLabel: 'Pontos', gamesPerMatch: 5,
-        scoring: { fixedTotal: 5 * SUECA_POINTS_PER_GAME, rankBy: 'points', ...LEAGUE_POINTS, allowDraws: true },
-        hint: 'Como a Sueca, mas a tabela conta vitórias (3), empates (1) e derrotas (0); os pontos servem de desempate.',
-    },
-    {
-        id: 'futsal', label: 'Futsal', teamSize: 5, format: 'groups', scoreLabel: 'Golos',
-        scoring: { rankBy: 'points', ...LEAGUE_POINTS, allowDraws: true },
-        hint: 'Grupos e depois eliminatórias. Vitória 3, empate 1, derrota 0.',
-    },
-    {
-        id: 'chinquilho', label: 'Chinquilho', teamSize: 2, format: 'league', scoreLabel: 'Pontos',
-        scoring: { rankBy: 'points', ...LEAGUE_POINTS, allowDraws: false },
-        hint: 'Duplas, todos contra todos. Cada encontro tem um vencedor.',
-    },
-    {
-        id: 'petanca', label: 'Petanca', teamSize: 2, format: 'groups', scoreLabel: 'Pontos',
-        scoring: { rankBy: 'points', ...LEAGUE_POINTS, allowDraws: false },
-        hint: 'Jogos a 13 pontos, grupos e eliminatórias.',
-    },
-    {
-        id: 'snooker', label: 'Snooker', teamSize: 1, format: 'knockout', scoreLabel: 'Frames',
-        scoring: { rankBy: 'points', ...LEAGUE_POINTS, allowDraws: false },
-        hint: 'Individual, eliminatória direta. O resultado é o número de frames ganhos.',
-    },
-    {
-        id: 'matraquilhos', label: 'Matraquilhos', teamSize: 2, format: 'knockout', scoreLabel: 'Golos',
-        scoring: { rankBy: 'points', ...LEAGUE_POINTS, allowDraws: false },
-        hint: 'Duplas, eliminatória direta.',
-    },
-    {
-        id: 'outro', label: 'Outra modalidade', teamSize: 1, format: 'league', scoreLabel: 'Pontos',
-        scoring: { rankBy: 'points', ...LEAGUE_POINTS, allowDraws: true },
-        hint: 'Regras genéricas: vitória 3, empate 1, derrota 0. Tudo pode ser ajustado.',
-    },
-];
-
-export function findPreset(id: string | undefined): TournamentPreset {
-    return TOURNAMENT_PRESETS.find((p) => p.id === id) ?? TOURNAMENT_PRESETS[TOURNAMENT_PRESETS.length - 1];
-}
-
-/** The preset that matches an event's free-text modality ("Sueca" → sueca). */
-export function presetForModality(modality: string | undefined): TournamentPreset {
-    const plain = (modality ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-    const hit = TOURNAMENT_PRESETS.find((p) => p.id !== 'outro' && plain.includes(p.id.split('-')[0]));
-    return hit ?? findPreset('outro');
+    groupCount?: number;
+    qualifiersPerGroup?: number;
+    /** "barrage": pools of 4 (or 3) with winners, losers and a decider; two go through. */
+    groupMode?: GroupMode;
+    /** Format "rounds": how many everyone plays, how they are paired and how many go on. */
+    roundCount?: number;
+    pairing?: PairingMode;
+    qualifiers?: number;
+    thirdPlace?: boolean;
+    /** Winners are drawn again at every knockout round instead of following a fixed bracket. */
+    redraw?: boolean;
+    consolation?: boolean;
+    tables?: number;
+    freeTables?: boolean;
+    timeLimitMinutes?: number;
 }
 
 export const FORMAT_LABELS: Record<TournamentFormat, string> = {
@@ -120,6 +75,11 @@ export function validateScoring(rules: ScoringRules): string | null {
     if (rules.winPoints < rules.drawPoints || rules.drawPoints < rules.lossPoints) {
         return 'Uma vitória não pode valer menos do que um empate, nem um empate menos do que uma derrota.';
     }
+    for (const target of [rules.targetScore, rules.targetScoreKnockout]) {
+        if (target !== undefined && (!Number.isInteger(target) || target < 1 || target > 999)) return 'Os pontos para ganhar um jogo vão de 1 a 999.';
+    }
+    if (rules.targetScore !== undefined && rules.fixedTotal !== undefined) return 'Escolha uma das regras: total fixo por encontro ou jogos até um número de pontos.';
+    if (rules.tieBreaks) return tieBreaksError(rules.tieBreaks);
     return null;
 }
 
@@ -129,6 +89,31 @@ export function complementScore(rules: Pick<ScoringRules, 'fixedTotal'>, value: 
     return rules.fixedTotal - value;
 }
 
+/** Points that win a match at this stage (petanca: 13, perhaps 11 in the final stage); undefined = free score. */
+export function matchTarget(rules: ScoringRules, stage: MatchStage): number | undefined {
+    const final = stage === 'knockout' || stage === 'consolation';
+    return final ? rules.targetScoreKnockout ?? rules.targetScore : rules.targetScore;
+}
+
+/**
+ * What a team without an opponent is given. Petanca: 13–7, the usual figure
+ * for an exempt team: a win worth having, but not a thrashing that would help
+ * on points difference. Up to 13 the seven stays (11–7), except in very short
+ * games; above 13, and with a fixed total, the same 13:7 share is kept. With
+ * free scores it is the smallest win, 1–0.
+ */
+export function byeScore(rules: Pick<ScoringRules, 'targetScore' | 'fixedTotal'>): { won: number; lost: number } {
+    if (rules.targetScore !== undefined) {
+        const target = rules.targetScore;
+        return { won: target, lost: target <= 13 ? Math.min(7, target - 1) : Math.round((target * 7) / 13) };
+    }
+    if (rules.fixedTotal !== undefined) {
+        const won = Math.round((rules.fixedTotal * 13) / 20);
+        return { won, lost: rules.fixedTotal - won };
+    }
+    return { won: 1, lost: 0 };
+}
+
 export interface ResultInput {
     scoreA: number;
     scoreB: number;
@@ -136,8 +121,25 @@ export interface ResultInput {
     winner?: 'A' | 'B';
 }
 
+export interface ResultOptions {
+    /** First to this many points wins. */
+    target?: number;
+    /** Played against the clock: the winner may stop short of the target. */
+    timed?: boolean;
+}
+
+/** The part of a result that depends on "first to 13". */
+function targetError({ scoreA, scoreB }: ResultInput, { target, timed }: ResultOptions): string | null {
+    if (target === undefined) return null;
+    const [high, low] = [Math.max(scoreA, scoreB), Math.min(scoreA, scoreB)];
+    if (high > target) return `O jogo acaba aos ${target}: ninguém pode ter ${high}.`;
+    if (low === target) return `Só uma equipa chega aos ${target}. Confirme os pontos de quem perdeu.`;
+    if (high < target && !timed) return `O jogo é até aos ${target}: quem ganhou tem de ter exatamente ${target}.`;
+    return null;
+}
+
 /** Why a result cannot be saved, in words for the person at the table; null when it can. */
-export function resultError(rules: ScoringRules, input: ResultInput, knockout: boolean): string | null {
+export function resultError(rules: ScoringRules, input: ResultInput, knockout: boolean, options: ResultOptions = {}): string | null {
     const { scoreA, scoreB } = input;
     if (!Number.isInteger(scoreA) || !Number.isInteger(scoreB)) return 'Escreva números inteiros, sem casas decimais.';
     if (scoreA < 0 || scoreB < 0) return 'Os resultados não podem ser negativos.';
@@ -147,6 +149,11 @@ export function resultError(rules: ScoringRules, input: ResultInput, knockout: b
     }
     if (rules.fixedTotal !== undefined && scoreA + scoreB !== rules.fixedTotal) {
         return `Os dois resultados têm de somar ${rules.fixedTotal} (agora somam ${scoreA + scoreB}).`;
+    }
+    const offTarget = targetError(input, options);
+    if (offTarget) return offTarget;
+    if (scoreA === scoreB && options.target !== undefined && (knockout ? !input.winner : !rules.allowDraws)) {
+        return 'Empate no fim do tempo: joga-se mais uma mão. Lance o resultado com o ponto que desempatou.';
     }
     if (scoreA === scoreB) {
         if (knockout && !input.winner) return 'Empate numa eliminatória: indique quem passa (jogo de desempate).';
@@ -160,4 +167,14 @@ export function resultSide(input: ResultInput): 'A' | 'B' | 'draw' {
     if (input.scoreA > input.scoreB) return 'A';
     if (input.scoreB > input.scoreA) return 'B';
     return input.winner ?? 'draw';
+}
+
+/** Barrage pools and knockouts need someone to go through; a league match may end level. */
+export function needsWinner(rules: Pick<FormatRules, 'groupMode'>, stage: MatchStage): boolean {
+    return stage === 'knockout' || stage === 'consolation' || (stage === 'group' && rules.groupMode === 'barrage');
+}
+
+/** The check of one match of one tournament: the same on the phone, before saving, and on the server. */
+export function matchResultError(rules: FormatRules, stage: MatchStage, input: ResultInput): string | null {
+    return resultError(rules.scoring, input, needsWinner(rules, stage), { target: matchTarget(rules.scoring, stage), timed: Boolean(rules.timeLimitMinutes) });
 }
